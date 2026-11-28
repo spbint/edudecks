@@ -1,0 +1,23 @@
+ FAIL  app/components/PublicLaunchTruthfulness.test.ts > public launch truthfulness > keeps the existing-session account-switch path on centralized sign-out cleanup
+AssertionError: expected 'import { redirect } from "next/naviga…' to contain 'You&apos;re already signed in'
+
+- Expected
++ Received
+
+- You&apos;re already signed in
++ import { redirect } from "next/navigation";
++ 
++ export default function StartFreePage() {
++   redirect("/signup");
++ }
++
+
+ ❯ app/components/PublicLaunchTruthfulness.test.ts:82:23
+     80|     const startFree = read("app/start-free/page.tsx");
+     81|
+     82|     expect(startFree).toContain("You&apos;re already signed in");
+       |                       ^
+     83|     expect(startFree).toContain("completeFamilySignOut");
+     84|     expect(startFree).toContain("handleSignOutForDifferentEmail");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/44]⎯

@@ -1,0 +1,1316 @@
+[
+  {
+    "ref": "origin/codex/build-community-category-and-thread-ui",
+    "head": "8568a59f68ec7f1713822b0a60975e19ad5bbff6",
+    "details": [
+      {
+        "path": "app/(auth)/community/[categorySlug]/[threadId]/page.tsx",
+        "total": 38,
+        "found": 0,
+        "missing": [
+          "import React, { useEffect, useState } from \"react\";",
+          "const [loadError, setLoadError] = useState(false);",
+          "setViewerId(userId);",
+          "const data = await loadThreadPageData(threadId, userId ?? null);",
+          "setLoadError(false);",
+          "setThread(null);",
+          "setReplies([]);",
+          "setCategory(data.category);",
+          "setCategory(null);",
+          "setLoadError(true);",
+          "if (!viewerId) {",
+          "setMessage(\"Please sign in to reply thoughtfully.\");",
+          "setMessage(\"Please sign in to support this idea.\");",
+          "<div style={{ fontSize: 20, fontWeight: 900, color: \"#0f172a\" }}>",
+          "{loadError ? \"We couldn’t open this conversation just now.\" : \"This conversation could not be found.\"}",
+          "<div style={{ fontSize: 14, lineHeight: 1.7, color: \"#475569\" }}>",
+          "? \"Try again in a moment. You can also return to the community area.\"",
+          ": \"It may have been removed or is not available right now.\"}",
+          "{replies.length === 0 ? (",
+          "padding: 20,",
+          "<div style={{ fontSize: 18, fontWeight: 900, color: \"#0f172a\" }}>No replies yet</div>",
+          "When someone responds, the conversation will appear here.",
+          "replies.map((reply) => (",
+          "key={reply.id}",
+          "border: \"1px solid #e5e7eb\",",
+          "background: \"#ffffff\",",
+          "borderRadius: 18,",
+          "padding: 16,",
+          "boxShadow: \"0 10px 30px rgba(15,23,42,0.04)\",",
+          "display: \"grid\",",
+          "<div style={{ fontSize: 12, color: \"#64748b\", fontWeight: 700 }}>",
+          "{reply.authorLabel} - {relativeTime(reply.created_at)}",
+          "<div style={{ fontSize: 14, lineHeight: 1.7, color: \"#334155\", whiteSpace: \"pre-wrap\" }}>",
+          "{reply.body}",
+          "{viewerId ? (",
+          "borderRadius: 22,",
+          "<div style={{ fontSize: 18, fontWeight: 900, color: \"#0f172a\" }}>Reply thoughtfully</div>",
+          "Sign in to add a reply to this conversation."
+        ]
+      },
+      {
+        "path": "app/(auth)/community/[categorySlug]/page.tsx",
+        "total": 30,
+        "found": 0,
+        "missing": [
+          "const [loadError, setLoadError] = useState(false);",
+          "const data = await loadCategoryPageData(slug, userId ?? null);",
+          "setCategory(data.category || null);",
+          "setThreads(data.threads || []);",
+          "setLoadError(false);",
+          "setCategory(null);",
+          "setThreads([]);",
+          "setLoadError(true);",
+          "const resolvedCategory = category;",
+          "heroTitle={resolvedCategory?.name || fallback.name}",
+          "heroText={resolvedCategory?.description || fallback.description}",
+          "{!resolvedCategory ? (",
+          "border: \"1px solid #e5e7eb\",",
+          "background: \"#ffffff\",",
+          "borderRadius: 20,",
+          "padding: 24,",
+          "display: \"grid\",",
+          "<div style={{ fontSize: 20, fontWeight: 900, color: \"#0f172a\" }}>",
+          "{loadError ? \"We couldn’t open this community area just now.\" : \"This community area could not be found.\"}",
+          "<div style={{ fontSize: 14, lineHeight: 1.7, color: \"#475569\" }}>",
+          "? \"Try again in a moment. You can also return to Community and choose another area.\"",
+          ": \"It may have been moved or is not available yet.\"}",
+          "href=\"/community\"",
+          "style={{ color: \"#2563eb\", fontWeight: 800, textDecoration: \"none\", fontSize: 14 }}",
+          "Back to Community",
+          "{resolvedCategory?.name}",
+          "{resolvedCategory?.description}",
+          "{resolvedCategory && loading ? (",
+          ") : resolvedCategory && threads.length === 0 ? (",
+          ") : resolvedCategory ? ("
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/build-community-posting-and-reply-flow",
+    "head": "1577b039d2c55316f0584697501576acffa97302",
+    "details": []
+  },
+  {
+    "ref": "origin/codex/check-and-update-public-landing-page-layout",
+    "head": "868f37f0ecbc88a57e7f691e3205cf79f5e66574",
+    "details": [
+      {
+        "path": "app/page.tsx",
+        "total": 3,
+        "found": 0,
+        "missing": [
+          "title: \"Reflect\",",
+          "text: \"Turn moments into useful evidence.\",",
+          "title: \"Grow\","
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/conduct-navigation-and-home-coherence-audit",
+    "head": "a97253227ced64c836bea4a5777d1fc619204677",
+    "details": [
+      {
+        "path": "app/components/FamilyTopNavShell.tsx",
+        "total": 1,
+        "found": 0,
+        "missing": [
+          "<nav className=\"flex min-w-0 items-center gap-1.5 overflow-x-auto rounded-full border border-slate-200/80 bg-slate-50/80 p-1\">"
+        ]
+      },
+      {
+        "path": "app/components/day/MyDayOverviewComponents.tsx",
+        "total": 8,
+        "found": 0,
+        "missing": [
+          "note: \"Start here to set the weekly rhythm that My Programs and My Plan use.\",",
+          "note: \"Build the longer sequence, then place it into that calendar rhythm.\",",
+          "note: \"Edit the live week so today has one clear next block.\",",
+          "note: \"Run the day and capture evidence while learning is still fresh.\",",
+          "<div className={LABEL}>Where to start</div>",
+          "Follow the core workflow in order",
+          "Progress for reflection. Community stays separate in the header so planning and discussion",
+          "do not compete."
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/consolidate-open-prs-for-my-programs",
+    "head": "c3594a6ff5dea5826625f06987e736b1acdd4573",
+    "details": [
+      {
+        "path": "app/components/programs/ProgramOverviewComponents.tsx",
+        "total": 2,
+        "found": 1,
+        "missing": [
+          "<p className={BODY}>Program generated into My Plan. Open My Plan to adjust the week.</p>"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/consolidate-outputs-dropdown-fixes",
+    "head": "50d9e7039e8afdeb2c7400d359f3d704d065a3f8",
+    "details": [
+      {
+        "path": "app/components/FamilyTopNavShell.tsx",
+        "total": 20,
+        "found": 5,
+        "missing": [
+          "const containerRef = React.useRef<HTMLDivElement | null>(null);",
+          "const menuId = React.useId();",
+          "if (!open) return undefined;",
+          "function handlePointerDown(event: MouseEvent) {",
+          "if (!containerRef.current?.contains(event.target as Node)) {",
+          "function handleEscape(event: KeyboardEvent) {",
+          "document.addEventListener(\"mousedown\", handlePointerDown);",
+          "document.addEventListener(\"keydown\", handleEscape);",
+          "document.removeEventListener(\"mousedown\", handlePointerDown);",
+          "document.removeEventListener(\"keydown\", handleEscape);",
+          "<div ref={containerRef} className=\"relative\">",
+          "aria-controls={menuId}",
+          "aria-label=\"Outputs\"",
+          "className=\"absolute right-0 z-50 mt-3 w-72 rounded-[22px] border border-slate-200/90 bg-white/98 p-2.5 shadow-[0_22px_50px_rgba(15,23,42,0.14)] backdrop-blur\"",
+          "<nav className=\"flex min-w-0 items-center gap-1.5 overflow-x-auto overflow-y-visible rounded-full border border-slate-200/80 bg-slate-50/80 p-1\">"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/consolidate-overlapping-prs-for-cleanup",
+    "head": "47626847967844b681ac76219eab34fd5cb066d3",
+    "details": [
+      {
+        "path": "docs/pr_cleanup_consolidation_2026-04-26.md",
+        "total": 26,
+        "found": 0,
+        "missing": [
+          "# PR Cleanup and Consolidation (2026-04-26)",
+          "Consolidate overlapping open pull requests for My Programs, navigation coherence, and Community flow.",
+          "## PRs inspected",
+          "- PR #18 — My Programs onboarding/gating/handoff copy",
+          "- PR #19 — Navigation and My Day start-path coherence",
+          "- PR #20 — My Programs flow messaging and gating",
+          "- PR #10 — Community posting/reply flow (already applied/obsolete)",
+          "## Consolidation decision",
+          "### PR #18 vs PR #20",
+          "- PR #20 is treated as the canonical My Programs polish PR.",
+          "- PR #18 is superseded by PR #20 and should be closed as superseded.",
+          "### PR #19 relationship",
+          "- PR #19 is separate from the My Programs copy/messaging scope.",
+          "- PR #19 should remain open and be merged before PR #20.",
+          "### PR #10 status",
+          "- PR #10 should be closed as already applied/obsolete, with no further code movement required.",
+          "## Recommended merge order",
+          "1. PR #19 (navigation and My Day start-path coherence)",
+          "2. PR #20 (canonical My Programs messaging/gating polish)",
+          "## Overlap/conflict summary",
+          "- Overlap exists between PR #18 and PR #20 in My Programs onboarding/gating/handoff copy.",
+          "- PR #19 is adjacent but non-overlapping in purpose and should land first to preserve navigation/start-path baseline.",
+          "- PR #10 has no remaining actionable diff in this consolidation flow.",
+          "## Code change policy",
+          "- No product functionality changes were introduced.",
+          "- This file records consolidation outcomes only."
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/enhance-curriculum-map-first-use-experience",
+    "head": "a954cdcbf263bce183e48489bbe30bb04addf2b9",
+    "details": [
+      {
+        "path": "app/components/FamilyCurriculumMapWorkspace.tsx",
+        "total": 11,
+        "found": 3,
+        "missing": [
+          "if (!trimmed) return \"Getting started\";",
+          "canView: Boolean(signal?.evidenceIds.length),",
+          ": undefined,",
+          "viewUnavailableReason: \"Capture evidence for this outcome to open a detailed view.\",",
+          "value: mapState === \"loading\" ? \"\" : mapState === \"empty\" ? \"Ready to begin\" : `${coverageConfidence}%`,",
+          "href: \"/capture\",",
+          "cta: \"Capture your first learning moment\",",
+          "cta: summaryCounts.needs_support > 0 ? \"Capture a learning moment\" : \"Open My Plan\","
+        ]
+      },
+      {
+        "path": "app/components/curriculum/CurriculumMapOverviewComponents.tsx",
+        "total": 26,
+        "found": 2,
+        "missing": [
+          "viewHref?: string;",
+          "canView: boolean;",
+          "viewUnavailableReason?: string;",
+          "label: \"Getting started\",",
+          "function subjectProgressSummary(subject: SubjectCoverageTabData) {",
+          "if (!subject.counts.understood && !subject.counts.in_progress) {",
+          "return \"No outcomes marked yet · Ready to begin\";",
+          "const understoodLabel = subject.counts.understood",
+          "? `${subject.counts.understood} understood`",
+          ": \"No outcomes marked yet\";",
+          "const inProgressLabel = subject.counts.in_progress",
+          "? `${subject.counts.in_progress} in progress`",
+          ": \"Ready to begin\";",
+          "return `${understoodLabel} / ${inProgressLabel}`;",
+          "<span className={META_TEXT}>{subjectProgressSummary(subject)}</span>",
+          "<div className={META_TEXT}>{outcome.lastTouchedAt || \"Getting started\"}</div>",
+          "{outcome.canView && outcome.viewHref ? (",
+          "className={`inline-flex cursor-not-allowed items-center justify-center rounded-full border border-slate-200 bg-slate-100 px-3 py-2 ${CTA_TEXT} text-slate-500`}",
+          "title={outcome.viewUnavailableReason || \"Add a capture to unlock this view.\"}",
+          "aria-disabled=\"true\"",
+          "<h2 className={SECTION_TITLE}>Start capturing learning moments to build curriculum coverage.</h2>",
+          "Add the first tagged moment for {learnerName} to start a calm, visible coverage trail.",
+          "href=\"/capture\"",
+          "Capture your first learning moment"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/fix-blank-panel-states-on-my-reports",
+    "head": "4d756111f56044a7abb9f091abd238d4a98b7580",
+    "details": [
+      {
+        "path": "app/components/FamilyReportsWorkspace.tsx",
+        "total": 42,
+        "found": 7,
+        "missing": [
+          "modelLoading: boolean;",
+          "if (input.workspaceLoading || input.modelLoading) return \"loading\";",
+          "if (!input.model) return \"placeholder\";",
+          "function hasMeaningfulReportData(model: ReportsBuilderModel | null) {",
+          "if (!model) return false;",
+          "return Boolean(",
+          "model.reportingPeriod ||",
+          "model.reportDocument ||",
+          "model.planCount > 0 ||",
+          "model.evidenceCount > 0 ||",
+          "model.subjectLogCount > 0 ||",
+          "model.notificationSummary.total > 0 ||",
+          "model.attendanceSummary.records > 0 ||",
+          "model.attendanceSummary.days > 0 ||",
+          "model.attendanceSummary.hours > 0,",
+          "const [modelLoading, setModelLoading] = useState(true);",
+          "setModelLoading(true);",
+          "setModelLoading(false);",
+          "modelLoading,",
+          "<DetailCard eyebrow=\"Reports workspace\" title=\"Preparing your report…\">",
+          "<div className=\"grid gap-4\">",
+          "We are organizing this learner&apos;s reporting details now.",
+          "<div className=\"h-32 animate-pulse rounded-[20px] bg-slate-100\" />",
+          ") : loadError ? (",
+          "<DetailCard eyebrow=\"Reports workspace\" title=\"Something didn’t load. Try again.\">",
+          "We couldn&apos;t load this report panel right now. Please refresh and try again.",
+          ") : !hasMeaningfulReportData(model) ? (",
+          "<DetailCard eyebrow=\"Reports workspace\" title=\"No report data yet. Start capturing learning to build your report.\">",
+          "Add evidence or continue your plan to start filling this reporting workspace.",
+          "<div className=\"flex flex-wrap gap-3\">",
+          "href=\"/capture\"",
+          "Capture Evidence",
+          "href=\"/my-plan\"",
+          "className=\"inline-flex items-center justify-center rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50\"",
+          "Open My Plan"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/fix-community-create-conversation-flow",
+    "head": "9720176fdabd93b728e77bcf512c8320ea3d414e",
+    "details": [
+      {
+        "path": "app/(auth)/community/[categorySlug]/page.tsx",
+        "total": 6,
+        "found": 0,
+        "missing": [
+          "setMessage(\"Sign in to start a conversation.\");",
+          "const nextMessage =",
+          "error instanceof Error && error.message",
+          "? error.message",
+          ": \"Something didn’t go through. Try again in a moment.\";",
+          "setMessage(nextMessage);"
+        ]
+      },
+      {
+        "path": "app/(auth)/community/new/page.tsx",
+        "total": 6,
+        "found": 0,
+        "missing": [
+          "setMessage(\"Sign in to start a conversation.\");",
+          "const nextMessage =",
+          "error instanceof Error && error.message",
+          "? error.message",
+          ": \"Something didn’t go through. Try again in a moment.\";",
+          "setMessage(nextMessage);"
+        ]
+      },
+      {
+        "path": "lib/communityForum.ts",
+        "total": 28,
+        "found": 7,
+        "missing": [
+          "const authViewerId = await requireCommunityUserId();",
+          "if (!authViewerId) {",
+          "const title = safe(input.title);",
+          "const body = safe(input.body);",
+          "if (!title || !body) {",
+          "throw new Error(\"Add a title and message to start the conversation.\");",
+          "const categorySlug = safe(input.category.slug);",
+          "if (!categorySlug) {",
+          "throw new Error(\"This category could not be found. Go back and try again.\");",
+          "let resolvedCategoryId = safe(input.category.id);",
+          ".eq(\"slug\", categorySlug)",
+          "resolvedCategoryId = safe((categoryResp.data as { id?: unknown } | null)?.id);",
+          "} catch (error: any) {",
+          "if (isMissingRelationOrColumn(error)) {",
+          "if (error?.code === \"42501\") {",
+          "if (!resolvedCategoryId) {",
+          "category_id: resolvedCategoryId,",
+          "user_id: authViewerId,",
+          "const errorCode = String((error as { code?: unknown })?.code ?? \"\");",
+          "if (errorCode === \"42501\") {",
+          "if (errorCode === \"23503\") {"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/fix-outputs-dropdown-clipping-issue",
+    "head": "ac073dbb48146c1d52cbbf52e3c62369a45267d0",
+    "details": [
+      {
+        "path": "app/components/FamilyTopNavShell.tsx",
+        "total": 13,
+        "found": 10,
+        "missing": [
+          "<nav className=\"relative flex min-w-0 items-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-50/80 p-1\">",
+          "<div className=\"flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto\">",
+          "<div className=\"shrink-0\">"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/fix-outputs-dropdown-visibility-clipping-issue",
+    "head": "50b2b9e021654cf144d31f2ee304093f1548b012",
+    "details": [
+      {
+        "path": "app/components/FamilyTopNavShell.tsx",
+        "total": 11,
+        "found": 9,
+        "missing": [
+          "<nav className=\"flex min-w-0 items-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-50/80 p-1\">",
+          "<div className=\"flex min-w-0 items-center gap-1.5 overflow-x-auto\">"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/fix-outputs-navigation-in-top-bar",
+    "head": "0e225c9cbfaa3fb9a020fe011b5f9de496dd051f",
+    "details": [
+      {
+        "path": "app/components/FamilyTopNavShell.tsx",
+        "total": 12,
+        "found": 10,
+        "missing": [
+          "<div className=\"min-w-0 overflow-x-auto\">",
+          "<nav className=\"flex min-w-max items-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-50/80 p-1\">"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/fix-outputs-top-nav-dropdown-functionality",
+    "head": "565f3b040f754679fc5c3a959eb0a0310d1eeb8e",
+    "details": [
+      {
+        "path": "app/components/FamilyTopNavShell.tsx",
+        "total": 20,
+        "found": 8,
+        "missing": [
+          "function handleClickOutside(event: MouseEvent) {",
+          "if (menuRef.current && !menuRef.current.contains(event.target as Node)) {",
+          "function handleEscape(event: KeyboardEvent) {",
+          "document.addEventListener(\"mousedown\", handleClickOutside);",
+          "document.addEventListener(\"keydown\", handleEscape);",
+          "document.removeEventListener(\"mousedown\", handleClickOutside);",
+          "document.removeEventListener(\"keydown\", handleEscape);",
+          "<div ref={menuRef} className=\"relative\">",
+          "aria-controls=\"outputs-menu\"",
+          "id=\"outputs-menu\"",
+          "aria-label=\"Outputs links\"",
+          "className=\"absolute right-0 z-50 mt-3 w-72 rounded-[22px] border border-slate-200/90 bg-white/98 p-2.5 shadow-[0_22px_50px_rgba(15,23,42,0.14)] backdrop-blur\""
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/fix-pr-#25-to-restore-my-programs-polish",
+    "head": "27153c69857d397a69d273b26e855d24c3d09553",
+    "details": [
+      {
+        "path": "app/components/FamilyProgramsWorkspace.tsx",
+        "total": 10,
+        "found": 8,
+        "missing": [
+          "hasProgramSegments &&",
+          "setStatus(\"Program generated into My Plan. Open My Plan to adjust the week.\");"
+        ]
+      },
+      {
+        "path": "app/components/programs/ProgramOverviewComponents.tsx",
+        "total": 2,
+        "found": 1,
+        "missing": [
+          "Program generated into My Plan. Open My Plan to adjust the week."
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/fix-pr-#25-to-restore-my-programs-polish-idhbox",
+    "head": "7065b8f2576dcee37fc5487b2bf841395dc2df2e",
+    "details": [
+      {
+        "path": "app/components/FamilyProgramsWorkspace.tsx",
+        "total": 10,
+        "found": 8,
+        "missing": [
+          "hasProgramSegments &&",
+          "setStatus(\"Program generated into My Plan. Open My Plan to adjust the week.\");"
+        ]
+      },
+      {
+        "path": "app/components/programs/ProgramOverviewComponents.tsx",
+        "total": 3,
+        "found": 1,
+        "missing": [
+          "count: _count,",
+          "<h2 className={H2}>Program generated into My Plan. Open My Plan to adjust the week.</h2>"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/fix-start-conversation-failure-messaging",
+    "head": "86e58cdcf573f1a0822bb2fc41c9b133edaafdfb",
+    "details": [
+      {
+        "path": "app/(auth)/community/[categorySlug]/page.tsx",
+        "total": 14,
+        "found": 0,
+        "missing": [
+          "function getCreateThreadMessage(error: unknown) {",
+          "const message = String((error as { message?: unknown } | null)?.message ?? \"\").toLowerCase();",
+          "if (message.includes(\"sign in\")) {",
+          "return \"Sign in to start a conversation.\";",
+          "if (message.includes(\"category could not be found\")) {",
+          "return \"This category could not be found. Go back to Community and choose a category again.\";",
+          "if (message.includes(\"title and message\")) {",
+          "return \"Add a title and message to start the conversation.\";",
+          "return \"We could not post this conversation yet. Check that you are signed in and try again.\";",
+          "setMessage(\"Sign in to start a conversation.\");",
+          "setMessage(getCreateThreadMessage(error));",
+          "disabled={savingThread || !viewerId}",
+          "cursor: savingThread ? \"wait\" : !viewerId ? \"not-allowed\" : \"pointer\",",
+          "opacity: savingThread || !viewerId ? 0.8 : 1,"
+        ]
+      },
+      {
+        "path": "lib/communityForum.ts",
+        "total": 22,
+        "found": 3,
+        "missing": [
+          "const title = safe(input.title);",
+          "const body = safe(input.body);",
+          "if (!title || !body) {",
+          "throw new Error(\"Add a title and message to start the conversation.\");",
+          "const categoryId = safe(input.category.id);",
+          "const categorySlug = safe(input.category.slug);",
+          "const hasCategoryContext = Boolean(categoryId && categorySlug);",
+          "if (!hasCategoryContext) {",
+          "throw new Error(\"This category could not be found.\");",
+          "const categoryLookupResp = await supabase",
+          ".select(\"id,slug\")",
+          ".eq(\"id\", categoryId)",
+          ".eq(\"slug\", categorySlug)",
+          "if (categoryLookupResp.error) {",
+          "if (!isMissingRelationOrColumn(categoryLookupResp.error)) {",
+          "console.error(\"Community thread category lookup failed\", categoryLookupResp.error);",
+          "throw categoryLookupResp.error;",
+          "if (!categoryLookupResp.data) {",
+          "excerpt: plainTextSnippet(body),"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/investigate-rls-insert-failure-in-community",
+    "head": "ebc6e6d797e65dc5e0ab0d5fb2d07bb1b8e58cc2",
+    "details": [
+      {
+        "path": "lib/communityForum.ts",
+        "total": 11,
+        "found": 0,
+        "missing": [
+          "async function requireCommunityAuthenticatedSession(expectedUserId: string) {",
+          "const [sessionResponse, userResponse] = await Promise.all([",
+          "supabase.auth.getSession(),",
+          "supabase.auth.getUser(),",
+          "const session = sessionResponse.data.session;",
+          "const user = userResponse.data.user;",
+          "if (!session?.access_token || !user?.id) {",
+          "throw new Error(\"Your sign-in session is missing. Sign out and sign in again before posting.\");",
+          "if (user.id !== expectedUserId) {",
+          "throw new Error(\"Your current sign-in changed. Refresh Community and try posting again.\");",
+          "await requireCommunityAuthenticatedSession(viewerId);"
+        ]
+      },
+      {
+        "path": "lib/supabaseClient.ts",
+        "total": 8,
+        "found": 2,
+        "missing": [
+          "const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;",
+          "const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;",
+          "\"Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY. Configure explicit Supabase environment values to avoid writing to the wrong project.\",",
+          "supabaseUrl as string,",
+          "supabaseAnonKey as string,",
+          "return createClient(supabaseUrl as string, supabaseAnonKey as string, {"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/perform-final-polish-sweep-on-mylearna",
+    "head": "e9bb10cac5c492a97e3d6402b9823c4c1b36ec38",
+    "details": [
+      {
+        "path": "app/(auth)/community/[categorySlug]/[threadId]/page.tsx",
+        "total": 7,
+        "found": 0,
+        "missing": [
+          "setMessage(\"Sign in to reply.\");",
+          "<div style={{ fontSize: 14, lineHeight: 1.6, color: \"#475569\" }}>",
+          "This discussion may have moved or been removed. Open Community to choose another",
+          "conversation.",
+          "? \"Sign in to support this idea.\"",
+          "? \"Sign in to reply.\"",
+          "{!canReply ? \"Sign in to reply.\" : replying ? \"Posting...\" : \"Post reply\"}"
+        ]
+      },
+      {
+        "path": "app/(auth)/community/[categorySlug]/page.tsx",
+        "total": 4,
+        "found": 0,
+        "missing": [
+          "setMessage(\"Sign in to start a conversation.\");",
+          "Back to Community",
+          "Sign in to start a conversation.",
+          "placeholder=\"Write one clear opening post for this discussion.\""
+        ]
+      },
+      {
+        "path": "app/(auth)/community/new/page.tsx",
+        "total": 5,
+        "found": 0,
+        "missing": [
+          "setMessage(\"Sign in to start a conversation.\");",
+          "Choose the right category, then write one clear opening post so other families can",
+          "follow and reply.",
+          "Back to category",
+          "{!canPost ? \"Sign in to start a conversation.\" : saving ? \"Posting...\" : \"Post discussion\"}"
+        ]
+      },
+      {
+        "path": "app/(auth)/community/page.tsx",
+        "total": 9,
+        "found": 0,
+        "missing": [
+          "setMessage(\"Sign in to start a conversation.\");",
+          "setMessage(\"Community is not loading just yet. Please try again in a moment.\");",
+          "Share ideas, ask questions, post resources, and encourage other parents in the category",
+          "that fits best.",
+          "featuredActions.map((action, index) => (",
+          "border: index === 0 ? \"1px solid #2563eb\" : \"1px solid #d1d5db\",",
+          "background: index === 0 ? \"#2563eb\" : \"#ffffff\",",
+          "color: index === 0 ? \"#ffffff\" : \"#334155\",",
+          "Sign in to start a conversation."
+        ]
+      },
+      {
+        "path": "app/components/MyDayWorkspace.tsx",
+        "total": 4,
+        "found": 0,
+        "missing": [
+          "My Day will fill in once you add a block in My Plan, shape your weekly rhythm in My",
+          "Calendar, or capture a learning moment for {learnerName}.",
+          "Start with one clear step. One planned block or one captured learning moment is enough to",
+          "make today visible."
+        ]
+      },
+      {
+        "path": "app/page.tsx",
+        "total": 6,
+        "found": 0,
+        "missing": [
+          "text: \"Set one clear learning step.\",",
+          "text: \"Record what happened while it is fresh.\",",
+          "title: \"Reflect\",",
+          "text: \"Review what helped and what to adjust next.\",",
+          "title: \"Grow\",",
+          "text: \"Build a stronger record over time.\","
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/polish-community-ux-for-clarity",
+    "head": "196b80bf5fc81808f241c12d8028df11c8870e6e",
+    "details": [
+      {
+        "path": "app/(auth)/community/[categorySlug]/[threadId]/page.tsx",
+        "total": 29,
+        "found": 0,
+        "missing": [
+          "const [replyMessage, setReplyMessage] = useState(\"\");",
+          "const [supportMessage, setSupportMessage] = useState(\"\");",
+          "setReplyMessage(\"Sign in to reply\");",
+          "setReplyMessage(\"Write your reply before posting.\");",
+          "setReplyMessage(\"\");",
+          "setReplyMessage(\"Reply posted. It now appears in this conversation.\");",
+          "setReplyMessage(\"Your reply could not be posted right now.\");",
+          "setSupportMessage(\"Sign in to support this idea.\");",
+          "setSupportMessage(\"\");",
+          "setSupportMessage(\"Thanks for supporting this idea.\");",
+          "setSupportMessage(\"Support could not be saved right now.\");",
+          "workflowHelperText=\"Community threads stay simple: one opening post, then clear and thoughtful replies.\"",
+          "<div style={{ fontSize: 12, color: \"#64748b\", fontWeight: 700 }}>",
+          "{thread.replyCount} repl{thread.replyCount === 1 ? \"y\" : \"ies\"} • Latest activity{\" \"}",
+          "{relativeTime(thread.latestActivityAt)}",
+          "{supportMessage ? (",
+          "<div style={{ fontSize: 12, lineHeight: 1.6, color: \"#64748b\", fontWeight: 700 }}>",
+          "{supportMessage}",
+          "<div style={{ fontSize: 12, fontWeight: 900, letterSpacing: 1.1, textTransform: \"uppercase\", color: \"#64748b\" }}>",
+          "No replies yet.",
+          "When someone responds, the conversation will appear here.",
+          "<div style={{ fontSize: 13, lineHeight: 1.6, color: \"#64748b\" }}>",
+          "Your reply is posted to this thread and shown in time order.",
+          "{!canReply ? (",
+          "<div style={{ fontSize: 13, color: \"#64748b\", fontWeight: 700 }}>Sign in to reply</div>",
+          "{replyMessage ? (",
+          "<div style={{ fontSize: 13, color: \"#475569\", fontWeight: 700 }}>{replyMessage}</div>",
+          "<div style={{ fontSize: 12, color: \"#64748b\", lineHeight: 1.6 }}>",
+          "Keep replies practical, kind, and family-focused."
+        ]
+      },
+      {
+        "path": "app/(auth)/community/[categorySlug]/page.tsx",
+        "total": 33,
+        "found": 0,
+        "missing": [
+          "relativeTime,",
+          "const latestActivityLabel = threads.length",
+          "? `Latest activity ${relativeTime(threads[0].latestActivityAt)}`",
+          ": \"No activity yet\";",
+          "setMessage(\"Add a title and opening post so families can quickly understand your conversation.\");",
+          "setMessage(\"Conversation posted. Opening your new thread...\");",
+          "workflowHelperText=\"Community categories stay calm and readable: scan recent conversations, then start one clear discussion when needed.\"",
+          "<div style={{ display: \"flex\", gap: 8, flexWrap: \"wrap\", marginTop: 10 }}>",
+          "border: \"1px solid #dbeafe\",",
+          "background: \"#eff6ff\",",
+          "color: \"#1d4ed8\",",
+          "borderRadius: 999,",
+          "padding: \"5px 10px\",",
+          "fontSize: 12,",
+          "fontWeight: 800,",
+          "{threads.length} conversation{threads.length === 1 ? \"\" : \"s\"}",
+          "border: \"1px solid #e2e8f0\",",
+          "background: \"#f8fafc\",",
+          "color: \"#475569\",",
+          "fontWeight: 700,",
+          "{latestActivityLabel}",
+          "<div style={{ fontSize: 13, lineHeight: 1.6, color: \"#64748b\" }}>",
+          "Start with one question, resource, or idea that could help another family.",
+          "placeholder={isFeatureCategory ? \"Idea title\" : \"Conversation title\"}",
+          "placeholder={",
+          "isFeatureCategory",
+          "? \"Describe what would help your family and why.\"",
+          ": \"Share the context and the question or resource you want to discuss.\"",
+          "<div style={{ fontSize: 12, color: \"#64748b\", lineHeight: 1.6 }}>",
+          "Keep conversations practical, kind, and family-focused.",
+          "No conversations here yet. This area is ready for the first question or resource.",
+          "<div style={{ fontSize: 12, fontWeight: 900, letterSpacing: 1.1, textTransform: \"uppercase\", color: \"#64748b\" }}>",
+          "Conversations"
+        ]
+      },
+      {
+        "path": "app/(auth)/community/new/page.tsx",
+        "total": 16,
+        "found": 0,
+        "missing": [
+          ": \"Start a conversation\";",
+          "? \"Question or conversation title\"",
+          ": \"Conversation title\";",
+          ": \"Share context so families can reply in a helpful way.\";",
+          "setMessage(\"Add a clear title so families can scan this conversation quickly.\");",
+          "setMessage(\"Add your opening message before posting.\");",
+          "setMessage(\"Your conversation could not be posted right now.\");",
+          "heroText=\"Start a calm, readable conversation with one clear opening post.\"",
+          "workflowHelperText=\"Choose the right category, share clear context, and help families reply with practical support.\"",
+          "New conversation",
+          "Choose the right category, then share one clear opening post so families can understand how to help.",
+          "<div style={{ fontSize: 12, lineHeight: 1.6, color: \"#64748b\", marginTop: 8 }}>",
+          "Keep posts practical, kind, and family-focused.",
+          "Back to category",
+          "<span style={{ fontSize: 13, fontWeight: 800, color: \"#334155\" }}>Opening post</span>",
+          "{!canPost ? \"Sign in to start a conversation\" : saving ? \"Posting...\" : \"Post conversation\"}"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/polish-my-programs-ux-clarity-and-flow",
+    "head": "1f986d0f7194692eb6cee23a0e23085625de1061",
+    "details": [
+      {
+        "path": "app/components/FamilyProgramsWorkspace.tsx",
+        "total": 27,
+        "found": 7,
+        "missing": [
+          "const selectedProgramHasSegments = (selectedProgram?.segments.length || 0) > 0;",
+          "selectedProgramHasSegments &&",
+          "setStatus(\"Your first program is ready. Add segments when you're ready.\");",
+          "setStatus(\"Program saved. Keep shaping segments, or generate it into My Plan when you're ready.\");",
+          "heroText=\"Build learning sequences before they become weekly plans.\"",
+          "heroAsideText=\"My Calendar sets your rhythm. Programs hold the sequence. My Plan becomes the live week.\"",
+          "primaryLabel={!hasCalendarTemplate ? \"Set up My Calendar\" : \"Create your first program\"}",
+          "hasProgram={hasPrograms}",
+          "title=\"Your weekly rhythm is ready. Next, create your first program.\"",
+          "note=\"Start with one subject, topic, or project you want to build over several weeks.\"",
+          "hasProgram={Boolean(selectedProgram)}",
+          "hasSegments={selectedProgramHasSegments}",
+          "hasLearner={Boolean(activeLearner?.id)}",
+          "? \"Set up My Calendar first so this program has a weekly rhythm.\"",
+          "? \"Create a program first, then choose where it should land each week.\"",
+          ": !selectedProgramHasSegments",
+          "? \"Add at least one program segment before generating.\"",
+          ": !activeLearner?.id",
+          "? \"Choose a learner to continue.\"",
+          ": \"Your sequence is ready. Generate it when your week is set.\")}"
+        ]
+      },
+      {
+        "path": "app/components/programs/ProgramOverviewComponents.tsx",
+        "total": 36,
+        "found": 12,
+        "missing": [
+          "note: hasCalendarTemplate",
+          "? \"My Calendar rhythm is ready.\"",
+          ": \"Create a weekly rhythm first, then use Programs to organise longer sequences.\",",
+          "note: hasProgram",
+          "? \"Your first sequence is ready to edit.\"",
+          ": \"Start with one subject, project, or topic you want to build over several weeks.\",",
+          "Use programs for topics, units, projects, or longer learning arcs before they become weekly plans.",
+          "{onLearnHow ? (",
+          "Learn how Programs work",
+          "? \"Create one program first, then break it into segments before generating it into My Plan.\"",
+          "Create program",
+          "hasProgram: boolean;",
+          ": !hasProgram",
+          "? \"blocked_program\"",
+          ": state === \"blocked_program\"",
+          "? \"Create your first program\"",
+          "? \"Choose a learner to continue\"",
+          "? \"Create a program first, then place it into your weekly rhythm.\"",
+          "? \"Add at least one program segment before generating into My Plan.\"",
+          "? \"Choose a learner so generation can prepare a live week for the right child.\"",
+          ") : !hasProgram ? (",
+          "<div className={META}>Create your first program to continue.</div>",
+          "<div className={META}>Add at least one program segment before generating.</div>",
+          "<div className={META}>Choose a learner to continue.</div>"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/polish-my-programs-ux-clarity-and-flow-q7rikf",
+    "head": "2973268a139a2a06fe5833f3290e0675eb876184",
+    "details": [
+      {
+        "path": "app/components/FamilyProgramsWorkspace.tsx",
+        "total": 32,
+        "found": 6,
+        "missing": [
+          "const hasSegments = Boolean(selectedProgram?.segments.length);",
+          "hasSegments &&",
+          "activeLearner?.id &&",
+          "setStatus(\"Program created. Add segments when you're ready.\");",
+          "setStatus(\"Program saved. Add segments when you're ready.\");",
+          "setStatus(\"Program generated into My Plan. Open My Plan to adjust the week.\");",
+          "heroText=\"Build learning sequences before they become weekly plans.\"",
+          "heroAsideText=\"Use programs for topics, units, projects, or longer learning arcs. Your calendar sets the rhythm, programs hold the sequence, and My Plan becomes the live week.\"",
+          "<ProgramsFirstRunCard",
+          "if (hasCalendarTemplate) {",
+          "router.push(\"/my-plan\");",
+          "primaryLabel={!hasCalendarTemplate ? \"Set up My Calendar\" : \"Create your first program\"}",
+          "secondaryLabel={!hasCalendarTemplate ? \"Learn how Programs work\" : \"Open My Plan\"}",
+          "title=\"Your weekly rhythm is ready. Create your first program next.\"",
+          "note=\"Start with one subject, project, or topic you want to build over several weeks.\"",
+          "{!isFirstRun && hasVisiblePrograms && !hasSegments && !showGenerationSuccess ? (",
+          "title=\"Add your first segment\"",
+          "note=\"Add at least one segment before generating this program into My Plan.\"",
+          "hasSegments={hasSegments}",
+          "hasLearner={Boolean(activeLearner?.id)}",
+          "? \"Set up My Calendar first so this program has a weekly rhythm.\"",
+          ": !activeLearner?.id",
+          "? \"Choose a learner to continue.\"",
+          ": !hasSegments",
+          "? \"Add at least one program segment before generating.\"",
+          ": \"Your sequence is ready. Generate it when your week is set.\")}"
+        ]
+      },
+      {
+        "path": "app/components/programs/ProgramOverviewComponents.tsx",
+        "total": 29,
+        "found": 14,
+        "missing": [
+          "primaryLabel = \"Set up My Calendar\",",
+          "secondaryLabel = \"Learn how Programs work\",",
+          "secondaryLabel?: string;",
+          "<h2 className={H2}>Build learning sequences before they become weekly plans</h2>",
+          "Your calendar sets the rhythm. Programs hold the sequence. My Plan becomes the live week.",
+          "{secondaryLabel}",
+          "const heading = firstRun ? \"Create your first program when your rhythm is ready\" : \"Shape the longer sequence before it reaches the live week\";",
+          "? \"Use programs for topics, units, projects, or longer learning arcs before they become weekly plans.\"",
+          "{!firstRun ? (",
+          "? \"Choose a learner to continue\"",
+          "? \"Add at least one segment before generating\"",
+          "? \"Choose a learner first so generated blocks can land in the right My Plan week.\"",
+          "? \"Add at least one program segment, then choose where it should land in your weekly rhythm.\"",
+          "<div className={META}>Choose a learner to continue.</div>",
+          "<div className={META}>Add at least one program segment before generating.</div>"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/refactor-familytopnavshell-component",
+    "head": "a5fce35a7ddac47b4234d21a207258786fff21fc",
+    "details": []
+  },
+  {
+    "ref": "origin/codex/refine-my-programs-ux-for-clarity",
+    "head": "c4918df00135efe0af4b33bc48023f378867315e",
+    "details": [
+      {
+        "path": "app/components/FamilyProgramsWorkspace.tsx",
+        "total": 30,
+        "found": 2,
+        "missing": [
+          "return \"My Programs is still loading. Your sequence is safe—try again in a moment.\";",
+          "return \"Program not saved yet. Keep shaping here, then try again in a moment.\";",
+          "return \"Generation is not ready yet. Check the slot and start date, then try again.\";",
+          "const hasSegments = (selectedProgram?.segments.length || 0) > 0;",
+          "heroText=\"Build the sequence here, map it in My Calendar, then generate it into My Plan.\"",
+          "heroAsideText=\"My Calendar sets rhythm. My Programs sets sequence. My Plan runs the live week.\"",
+          "title=\"You can set rhythm and sequence before choosing a learner\"",
+          "note=\"Choose a learner when you want generation to be specific in My Plan and My Day.\"",
+          "title=\"Rhythm is ready. Build your first program next.\"",
+          "note=\"Start with a sample, rename a few segments, then map it to one slot.\"",
+          "title=\"Map this program to a weekly slot\"",
+          "note=\"Pick one reusable My Calendar slot so this sequence can flow into the live week.\"",
+          "title=\"Sequence ready\"",
+          "note=\"Choose the start date, then generate into My Plan.\"",
+          "<p className={BODY}>Keep each segment light. Add only what helps when planning the live week.</p>",
+          "<p className={`mt-2 ${BODY}`}>Attach curriculum at the segment level so generation stays clear.</p>",
+          "<div className={`mt-2 ${H2}`}>Next step</div>",
+          "<div className=\"mt-3 grid gap-2\">",
+          "{hasCalendarTemplate ? \"Rhythm set\" : \"Set rhythm first in My Calendar\"}",
+          "{hasSegments ? \"Segments added\" : \"Add segments to this program\"}",
+          "{hasMapping ? \"Ready to generate\" : \"Map a slot and start date\"}",
+          "? \"Set rhythm in My Calendar first.\"",
+          ": !hasSegments",
+          "? \"Program saved. Add segments when you're ready.\"",
+          ": !assignmentSlotId",
+          "? \"Choose a reusable slot to continue.\"",
+          "? \"Choose a start date to finish setup.\"",
+          ": \"Sequence ready. Generate into My Plan when your week is set.\")}"
+        ]
+      },
+      {
+        "path": "app/components/programs/ProgramOverviewComponents.tsx",
+        "total": 29,
+        "found": 5,
+        "missing": [
+          "Set rhythm in My Calendar, build the sequence here, then generate the live week in My Plan.",
+          "<h2 className={H2}>Generated into My Plan</h2>",
+          "{count} planning block{count === 1 ? \"\" : \"s\"} {count === 1 ? \"is\" : \"are\"} ready.",
+          "<p className={META}>Open My Plan to adjust the week, or stay here and keep refining the sequence.</p>",
+          "? \"Start with the sample below, rename it, then map it to one slot.\"",
+          ": \"Build the sequence here, map it to My Calendar, then generate into My Plan.\";",
+          "<div className=\"mt-1 flex flex-wrap gap-2\">",
+          "className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] ${",
+          "? \"border-emerald-200 bg-emerald-50 text-emerald-700\"",
+          "? `${program.segments.length} segment${program.segments.length === 1 ? \"\" : \"s\"}`",
+          ": \"Add segments\"}",
+          "? \"border-violet-200 bg-violet-50 text-violet-700\"",
+          ": \"border-slate-200 bg-slate-100 text-slate-600\"",
+          "{program.scheduleMapping?.calendarTemplateSlotId ? \"Rhythm set\" : \"Map slot\"}",
+          "Rename the title, adjust a segment, then refine more after it reaches My Plan.",
+          "? \"Set the rhythm in My Calendar first, then place this sequence into one reusable slot.\"",
+          "? \"This template needs at least one slot before generation can begin.\"",
+          "? \"Pick the slot where this program should usually land.\"",
+          "? \"Choose the start date to unlock generation.\"",
+          "? \"Generate now to place segments into matching weeks in My Plan.\"",
+          ": \"Assign this program to a slot, then choose when to start.\";",
+          "? \"Ready to generate into My Plan.\"",
+          ": \"Generation unlocks when template, slot, and start date are set.\"}",
+          "Ready. Generate into My Plan when your week is set."
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/tighten-my-day-copy-and-check-layout",
+    "head": "93aff4af71a118d89cd2042b15e4c0b1d8785602",
+    "details": [
+      {
+        "path": "app/components/MyDayWorkspace.tsx",
+        "total": 1,
+        "found": 0,
+        "missing": [
+          "workflowHelperText=\"Set your rhythm in My Calendar. Build longer sequences in My Programs. Shape this week in My Plan. Capture today's learning here.\""
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/update-encouraging-wording-for-progress-state",
+    "head": "8eaa1faf95eb32f055ead30b0f24a240e2b5cb84",
+    "details": [
+      {
+        "path": "app/components/FamilyProgressWorkspace.tsx",
+        "total": 4,
+        "found": 1,
+        "missing": [
+          "return \"Coverage will grow here\";",
+          "return \"Ready for new evidence\";",
+          ": \"Reflection is building\""
+        ]
+      },
+      {
+        "path": "app/components/progress/ProgressOverviewComponents.tsx",
+        "total": 1,
+        "found": 0,
+        "missing": [
+          "<div className={CARD_TITLE}>Capture a few moments to start seeing progress</div>"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/update-login-page-branding-to-mylearna",
+    "head": "857c044728852a9004c9cdbd138b3a3d4cd06e0b",
+    "details": [
+      {
+        "path": "app/components/AuthModal.tsx",
+        "total": 1,
+        "found": 0,
+        "missing": [
+          "MyLearna now uses one password-first login flow. Continue there, then come back to finish what you were doing."
+        ]
+      },
+      {
+        "path": "app/components/EmailAuthPage.tsx",
+        "total": 8,
+        "found": 2,
+        "missing": [
+          "eyebrow=\"Sign in to MyLearna\"",
+          "heroTitle=\"Sign in to your family workspace\"",
+          "heroText=\"Use your email and password to return to your family workspace.\"",
+          "footerSecondaryCta={{ label: \"See how MyLearna works\", href: \"/get-started\" }}",
+          "asideText=\"MyLearna uses a single password-first login flow for everyday family use and repeated testing.\"",
+          "Sign in with your MyLearna email and password. If you need to set a new password, use the reset link below."
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/update-my-portfolio-empty-state-message",
+    "head": "830d6cc6c4772ac33d4ca8c2aee27182cb688c46",
+    "details": [
+      {
+        "path": "app/components/portfolio/PortfolioOverviewComponents.tsx",
+        "total": 2,
+        "found": 0,
+        "missing": [
+          "<h2 className={SECTION_TITLE}>Start capturing learning moments to build {learnerName}&rsquo;s portfolio.</h2>",
+          "This is where your learning story will grow over time."
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/update-public-landing-page-content-and-layout",
+    "head": "0245adae147b7f8ff3b935c3d5ffd75520665237",
+    "details": [
+      {
+        "path": "app/page.tsx",
+        "total": 3,
+        "found": 0,
+        "missing": [
+          "title: \"Reflect\",",
+          "text: \"Turn moments into useful evidence.\",",
+          "title: \"Grow\","
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/update-wording-for-progress-messaging",
+    "head": "ab2e5396d507b51dabc79773373d216e78e23c04",
+    "details": [
+      {
+        "path": "app/components/FamilyProgressWorkspace.tsx",
+        "total": 4,
+        "found": 1,
+        "missing": [
+          "return \"Coverage will grow here\";",
+          "return \"Ready for new evidence\";",
+          ": \"Reflection is building\""
+        ]
+      },
+      {
+        "path": "app/components/progress/ProgressOverviewComponents.tsx",
+        "total": 1,
+        "found": 0,
+        "missing": [
+          "<div className={CARD_TITLE}>Capture a few moments to start seeing progress</div>"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/verify-calendar-interactions-integrity",
+    "head": "6c7ffa462d91d0508e5e7cd04d1b1dd8ef429300",
+    "details": [
+      {
+        "path": "app/components/FamilyCalendarTemplateWorkspace.tsx",
+        "total": 6,
+        "found": 0,
+        "missing": [
+          "return \"We couldn't load your calendar template just now. Your weekly rhythm is safe—please try again in a moment.\";",
+          "return \"We couldn't save your calendar template yet. Please try saving again in a moment.\";",
+          "function handleAddSlot(dayOfWeek = 1) {",
+          "onAddFirstSlot={handleAddSlot}",
+          "? \"Add at least one slot before saving your template.\"",
+          "disabled={saving || !selectedTemplate || !templateReady}"
+        ]
+      },
+      {
+        "path": "app/components/calendar/CalendarTemplateOverviewComponents.tsx",
+        "total": 5,
+        "found": 1,
+        "missing": [
+          "onAddFirstSlot,",
+          "onAddFirstSlot: (dayOfWeek: number) => void;",
+          "onClick={() => onAddFirstSlot(day.value)}",
+          "className=\"rounded-[16px] border border-dashed border-slate-200 bg-white px-3 py-5 text-center text-[13px] font-medium text-slate-500 transition hover:border-slate-300 hover:bg-slate-50\""
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/verify-capture-interaction-integrity",
+    "head": "458fd438296c2eaebc17a03acbb1270a91f48ada",
+    "details": [
+      {
+        "path": "app/components/FamilyCaptureWorkspace.tsx",
+        "total": 12,
+        "found": 0,
+        "missing": [
+          "return \"We could not load linked plan blocks just now. You can still capture this learning moment and try again shortly.\";",
+          "const [linkedBlocksError, setLinkedBlocksError] = useState(\"\");",
+          "setLinkedBlocksError(\"\");",
+          "setLinkedBlocksError(friendlyCaptureMessage(\"load\"));",
+          "{loadingBlocks ? (",
+          "<div className={META_TEXT}>Loading linked plan blocks…</div>",
+          "{!loadingBlocks && !linkedBlocksError && canonicalReady && hasActiveLearner && linkedBlocks.length === 0 ? (",
+          "<div className=\"rounded-[14px] border border-blue-200 bg-blue-50 px-3 py-2 text-[13px] leading-5 text-blue-700\">",
+          "No linked plan blocks yet. You can still capture this learning moment now.",
+          "{linkedBlocksError ? (",
+          "<div className=\"rounded-[14px] border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] leading-5 text-rose-700\">",
+          "{linkedBlocksError}"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/verify-my-calendar-interaction-integrity",
+    "head": "fb0906853ae01367617a070451075363f40cb087",
+    "details": [
+      {
+        "path": "app/components/FamilyCalendarTemplateWorkspace.tsx",
+        "total": 6,
+        "found": 1,
+        "missing": [
+          "return \"We couldn't load your calendar template right now. Please try again.\";",
+          "return \"We couldn't save your calendar template right now. Please try again.\";",
+          "function handleAddSlot(dayOfWeek = 1) {",
+          "onAddFirstSlot={handleAddSlot}",
+          "disabled={saving || !selectedTemplate || !templateReady}"
+        ]
+      },
+      {
+        "path": "app/components/calendar/CalendarTemplateOverviewComponents.tsx",
+        "total": 5,
+        "found": 1,
+        "missing": [
+          "onAddFirstSlot,",
+          "onAddFirstSlot: (dayOfWeek: number) => void;",
+          "onClick={() => onAddFirstSlot(day.value)}",
+          "className=\"rounded-[16px] border border-dashed border-slate-200 bg-white px-3 py-5 text-center text-[13px] font-medium text-slate-500 transition hover:border-slate-300 hover:bg-slate-50\""
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/verify-my-plan-interaction-integrity",
+    "head": "ab57126869c433de96fd93adaa370c258b7ffc52",
+    "details": [
+      {
+        "path": "app/components/FamilyPlanWorkspace.tsx",
+        "total": 6,
+        "found": 0,
+        "missing": [
+          "? \"Needs setup\"",
+          "? \"No blocks yet\"",
+          "value: planState === \"loading\" ? \"\" : planState === \"live\" ? String(totalWeekBlocks) : hasActiveLearner ? \"No blocks yet\" : \"0\",",
+          "value: planState === \"loading\" ? \"\" : planState === \"live\" ? String(completedActions) : hasActiveLearner ? \"Not started\" : \"0\",",
+          "value: planState === \"loading\" ? \"\" : planState === \"live\" ? String(openDays) : hasActiveLearner ? \"Nothing scheduled yet\" : \"0\",",
+          "ctaHref: \"#weekly-planner\","
+        ]
+      },
+      {
+        "path": "app/components/plan/PlanOverviewComponents.tsx",
+        "total": 1,
+        "found": 0,
+        "missing": [
+          "id=\"weekly-planner\""
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/verify-my-programs-interaction-integrity",
+    "head": "cb23247480c566ff00ec2a7884f20244fafc56b6",
+    "details": [
+      {
+        "path": "app/components/FamilyProgramsWorkspace.tsx",
+        "total": 24,
+        "found": 6,
+        "missing": [
+          "return \"My Programs could not load right now. Your saved programs are safe—please try again.\";",
+          "return \"Program save did not complete. Add the required setup details, then try saving again.\";",
+          "return \"Generation did not complete. Confirm learner, segment, calendar slot, and start date, then try again.\";",
+          "const saveReady = Boolean(",
+          ": !hasProgramSegments",
+          "{!saveReady ? (",
+          "<div className={`mt-2 ${META}`}>",
+          "{!hasCalendarTemplate",
+          "? \"Open My Calendar and create a weekly template before saving this program.\"",
+          ": !assignmentSlotId",
+          "? \"Create or choose a calendar slot before saving this program.\"",
+          ": !assignmentStartDate",
+          "? \"Choose a start date before saving this program.\"",
+          ": !hasLearnerSelected",
+          "? \"Choose a learner before saving this program.\"",
+          "? \"Add at least one segment before saving this program.\"",
+          ": \"Finish setup steps before saving this program.\"}",
+          "disabled={saving || !saveReady}"
+        ]
+      },
+      {
+        "path": "app/components/programs/ProgramOverviewComponents.tsx",
+        "total": 9,
+        "found": 0,
+        "missing": [
+          "href=\"/my-calendar?returnTo=/my-programs\"",
+          "{templates.length && !slots.length ? (",
+          "<div className=\"rounded-[18px] border border-dashed border-slate-200 bg-slate-50 px-4 py-5\">",
+          "<div className={H3}>This template needs at least one slot</div>",
+          "<div className={`mt-2 ${BODY}`}>",
+          "Add a slot in My Calendar, then return here to generate this program into My Plan.",
+          "className=\"mt-4 inline-flex w-fit items-center justify-center rounded-full border border-slate-200 bg-white px-4 py-2 text-[14px] font-semibold text-slate-700 transition hover:bg-slate-50\"",
+          "Create a slot to continue",
+          "<div className={META}>Create a slot in My Calendar to continue.</div>"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/verify-supabase-environment-alignment",
+    "head": "bb4cab8ad285f7a5d61fc2ddd766aee97d651f31",
+    "details": [
+      {
+        "path": "lib/communityForum.ts",
+        "total": 11,
+        "found": 0,
+        "missing": [
+          "import { supabase, supabaseProjectRef } from \"@/lib/supabaseClient\";",
+          "const [userResponse, sessionResponse] = await Promise.all([",
+          "supabase.auth.getUser(),",
+          "supabase.auth.getSession(),",
+          "const userId = userResponse.data.user?.id || null;",
+          "const hasAccessToken = Boolean(sessionResponse.data.session?.access_token);",
+          "if (typeof window !== \"undefined\") {",
+          "console.info(\"[CommunityAuthDiag]\", {",
+          "supabaseProjectRef,",
+          "hasAccessToken,",
+          "return userId;"
+        ]
+      },
+      {
+        "path": "lib/supabaseClient.ts",
+        "total": 15,
+        "found": 5,
+        "missing": [
+          "const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;",
+          "const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;",
+          "if (!supabaseUrl || !supabaseAnonKey) {",
+          "\"Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY. Set both environment variables for the active deployment environment.\",",
+          "export const hasSupabaseEnv = true;",
+          "export function getSupabaseProjectRef(url: string) {",
+          "const match = url.match(/^https:\\/\\/([a-z0-9-]+)\\.supabase\\.co$/i);",
+          "return match?.[1] || \"unknown\";",
+          "export const supabaseProjectRef = getSupabaseProjectRef(supabaseUrl);",
+          "export const supabase = createClient(supabaseUrl, supabaseAnonKey, {"
+        ]
+      }
+    ]
+  },
+  {
+    "ref": "origin/codex/verify-supabase-environment-alignment-for-community",
+    "head": "4dc86756682d974431e444aa0a3b495abbcebc8c",
+    "details": [
+      {
+        "path": "lib/supabaseClient.ts",
+        "total": 5,
+        "found": 0,
+        "missing": [
+          "function extractSupabaseProjectRef(url: string) {",
+          "const match = url.match(/^https:\\/\\/([a-z0-9-]+)\\.supabase\\.co/i);",
+          "return match?.[1] ?? null;",
+          "export function getSupabaseProjectRef() {",
+          "return extractSupabaseProjectRef(supabaseUrl);"
+        ]
+      }
+    ]
+  }
+]

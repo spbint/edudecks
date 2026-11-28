@@ -1,0 +1,156 @@
+[
+  {
+    "file": "app/api/marketplace/cart/route.test.ts",
+    "same": false
+  },
+  {
+    "file": "app/api/marketplace/cart/route.ts",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/MarketplaceCartProvider.tsx",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/MarketplaceHeader.test.ts",
+    "same": false,
+    "oneSideMissing": true
+  },
+  {
+    "file": "app/marketplace/MarketplaceHeader.tsx",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/MarketplaceProductCard.test.ts",
+    "same": false,
+    "oneSideMissing": true
+  },
+  {
+    "file": "app/marketplace/MarketplaceProductCard.test.tsx",
+    "same": false,
+    "oneSideMissing": true
+  },
+  {
+    "file": "app/marketplace/MarketplaceProductCard.tsx",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/MylearnaCatalogueIntegration.test.ts",
+    "same": false,
+    "oneSideMissing": true
+  },
+  {
+    "file": "app/marketplace/MylearnaIncludedResourceCard.tsx",
+    "same": false,
+    "oneSideMissing": true
+  },
+  {
+    "file": "app/marketplace/cart/CartView.test.ts",
+    "same": false,
+    "oneSideMissing": true
+  },
+  {
+    "file": "app/marketplace/cart/CartView.test.tsx",
+    "same": false,
+    "oneSideMissing": true
+  },
+  {
+    "file": "app/marketplace/cart/CartView.tsx",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/cart/page.test.ts",
+    "same": false,
+    "oneSideMissing": true
+  },
+  {
+    "file": "app/marketplace/cart/page.tsx",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/collections/[handle]/page.tsx",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/collections/page.tsx",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/layout.tsx",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/mylearna/[handle]/page.tsx",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/page.tsx",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/products/[handle]/AddToCartPanel.test.ts",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/products/[handle]/AddToCartPanel.test.tsx",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/products/[handle]/AddToCartPanel.tsx",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/products/[handle]/ProductDescription.tsx",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/products/[handle]/page.test.ts",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/products/[handle]/page.test.tsx",
+    "same": false
+  },
+  {
+    "file": "app/marketplace/products/[handle]/page.tsx",
+    "same": false
+  },
+  {
+    "file": "lib/shopify/categories.ts",
+    "same": false
+  },
+  {
+    "file": "lib/shopify/client.test.ts",
+    "same": false
+  },
+  {
+    "file": "lib/shopify/client.ts",
+    "same": false
+  },
+  {
+    "file": "lib/shopify/description.test.ts",
+    "same": false,
+    "oneSideMissing": true
+  },
+  {
+    "file": "lib/shopify/description.ts",
+    "same": false,
+    "oneSideMissing": true
+  },
+  {
+    "file": "lib/shopify/inventory.test.ts",
+    "same": false
+  },
+  {
+    "file": "lib/shopify/inventory.ts",
+    "same": true
+  },
+  {
+    "file": "lib/shopify/money.test.ts",
+    "same": false
+  },
+  {
+    "file": "lib/shopify/money.ts",
+    "same": false
+  }
+]

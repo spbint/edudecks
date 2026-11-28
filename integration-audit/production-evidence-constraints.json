@@ -1,0 +1,670 @@
+{
+  "grants": [
+    {
+      "table": "evidence_entries",
+      "grantee": "anon",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "anon",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "anon",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "anon",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "anon",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "anon",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "anon",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "authenticated",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "authenticated",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "authenticated",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "authenticated",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "authenticated",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "authenticated",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "authenticated",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "service_role",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "service_role",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "service_role",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "service_role",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "service_role",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "service_role",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "evidence_entries",
+      "grantee": "service_role",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "anon",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "anon",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "anon",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "anon",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "anon",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "anon",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "anon",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "authenticated",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "authenticated",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "authenticated",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "authenticated",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "authenticated",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "authenticated",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "authenticated",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "service_role",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "service_role",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "service_role",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "service_role",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "service_role",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "service_role",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "evidence_entry_learner_links",
+      "grantee": "service_role",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "family_members",
+      "grantee": "anon",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "family_members",
+      "grantee": "anon",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "family_members",
+      "grantee": "anon",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "family_members",
+      "grantee": "anon",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "family_members",
+      "grantee": "anon",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "family_members",
+      "grantee": "anon",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "family_members",
+      "grantee": "anon",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "family_members",
+      "grantee": "authenticated",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "family_members",
+      "grantee": "authenticated",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "family_members",
+      "grantee": "authenticated",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "family_members",
+      "grantee": "authenticated",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "family_members",
+      "grantee": "authenticated",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "family_members",
+      "grantee": "authenticated",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "family_members",
+      "grantee": "authenticated",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "family_members",
+      "grantee": "service_role",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "family_members",
+      "grantee": "service_role",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "family_members",
+      "grantee": "service_role",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "family_members",
+      "grantee": "service_role",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "family_members",
+      "grantee": "service_role",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "family_members",
+      "grantee": "service_role",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "family_members",
+      "grantee": "service_role",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "anon",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "anon",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "anon",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "anon",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "anon",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "anon",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "anon",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "authenticated",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "authenticated",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "authenticated",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "authenticated",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "authenticated",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "authenticated",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "authenticated",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "service_role",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "service_role",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "service_role",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "service_role",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "service_role",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "service_role",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "family_profiles",
+      "grantee": "service_role",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "learners",
+      "grantee": "anon",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "learners",
+      "grantee": "anon",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "learners",
+      "grantee": "anon",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "learners",
+      "grantee": "anon",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "learners",
+      "grantee": "anon",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "learners",
+      "grantee": "anon",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "learners",
+      "grantee": "anon",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "learners",
+      "grantee": "authenticated",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "learners",
+      "grantee": "authenticated",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "learners",
+      "grantee": "authenticated",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "learners",
+      "grantee": "authenticated",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "learners",
+      "grantee": "authenticated",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "learners",
+      "grantee": "authenticated",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "learners",
+      "grantee": "authenticated",
+      "privilege": "TRIGGER"
+    },
+    {
+      "table": "learners",
+      "grantee": "service_role",
+      "privilege": "INSERT"
+    },
+    {
+      "table": "learners",
+      "grantee": "service_role",
+      "privilege": "SELECT"
+    },
+    {
+      "table": "learners",
+      "grantee": "service_role",
+      "privilege": "UPDATE"
+    },
+    {
+      "table": "learners",
+      "grantee": "service_role",
+      "privilege": "DELETE"
+    },
+    {
+      "table": "learners",
+      "grantee": "service_role",
+      "privilege": "TRUNCATE"
+    },
+    {
+      "table": "learners",
+      "grantee": "service_role",
+      "privilege": "REFERENCES"
+    },
+    {
+      "table": "learners",
+      "grantee": "service_role",
+      "privilege": "TRIGGER"
+    }
+  ],
+  "extensions": [
+    {
+      "name": "pgcrypto",
+      "schema": "extensions",
+      "version": "1.3"
+    }
+  ],
+  "constraints": [
+    {
+      "name": "family_profiles_default_learner_fk",
+      "type": "f",
+      "table": "family_profiles",
+      "definition": "FOREIGN KEY (default_learner_id) REFERENCES learners(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "family_profiles_pkey",
+      "type": "p",
+      "table": "family_profiles",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "family_profiles_reporting_mode_check",
+      "type": "c",
+      "table": "family_profiles",
+      "definition": "CHECK ((reporting_mode = ANY (ARRAY['family-summary'::text, 'progress-review'::text, 'compliance-support'::text])))"
+    },
+    {
+      "name": "family_profiles_week_start_check",
+      "type": "c",
+      "table": "family_profiles",
+      "definition": "CHECK ((week_start = ANY (ARRAY['monday'::text, 'sunday'::text])))"
+    },
+    {
+      "name": "family_members_family_id_fkey",
+      "type": "f",
+      "table": "family_members",
+      "definition": "FOREIGN KEY (family_id) REFERENCES family_profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "family_members_family_user_unique",
+      "type": "u",
+      "table": "family_members",
+      "definition": "UNIQUE (family_id, user_id)"
+    },
+    {
+      "name": "family_members_pkey",
+      "type": "p",
+      "table": "family_members",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "family_members_role_check",
+      "type": "c",
+      "table": "family_members",
+      "definition": "CHECK ((role = ANY (ARRAY['owner'::text, 'parent'::text, 'caregiver'::text])))"
+    },
+    {
+      "name": "learners_family_id_fkey",
+      "type": "f",
+      "table": "learners",
+      "definition": "FOREIGN KEY (family_id) REFERENCES family_profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "learners_family_id_id_key",
+      "type": "u",
+      "table": "learners",
+      "definition": "UNIQUE (family_id, id)"
+    },
+    {
+      "name": "learners_pkey",
+      "type": "p",
+      "table": "learners",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "evidence_entries_calendar_item_id_fkey",
+      "type": "f",
+      "table": "evidence_entries",
+      "definition": "FOREIGN KEY (calendar_item_id) REFERENCES calendar_items(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "evidence_entries_capture_source_check",
+      "type": "c",
+      "table": "evidence_entries",
+      "definition": "CHECK (((capture_source IS NULL) OR (capture_source = ANY (ARRAY['my_capture'::text, 'my_pathways'::text, 'my_assessments'::text, 'worksheet'::text, 'calendar'::text, 'portfolio'::text, 'reports'::text, 'manual'::text, 'quick_capture'::text, 'learning_chronicle'::text]))))"
+    },
+    {
+      "name": "evidence_entries_family_id_fkey",
+      "type": "f",
+      "table": "evidence_entries",
+      "definition": "FOREIGN KEY (family_id) REFERENCES family_profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "evidence_entries_learner_id_fkey",
+      "type": "f",
+      "table": "evidence_entries",
+      "definition": "FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "evidence_entries_pkey",
+      "type": "p",
+      "table": "evidence_entries",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "evidence_entries_program_id_fkey",
+      "type": "f",
+      "table": "evidence_entries",
+      "definition": "FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "evidence_entry_learner_links_evidence_entry_id_fkey",
+      "type": "f",
+      "table": "evidence_entry_learner_links",
+      "definition": "FOREIGN KEY (evidence_entry_id) REFERENCES evidence_entries(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "evidence_entry_learner_links_family_id_fkey",
+      "type": "f",
+      "table": "evidence_entry_learner_links",
+      "definition": "FOREIGN KEY (family_id) REFERENCES family_profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "evidence_entry_learner_links_learner_id_fkey",
+      "type": "f",
+      "table": "evidence_entry_learner_links",
+      "definition": "FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "evidence_entry_learner_links_pkey",
+      "type": "p",
+      "table": "evidence_entry_learner_links",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "evidence_entry_learner_links_unique",
+      "type": "u",
+      "table": "evidence_entry_learner_links",
+      "definition": "UNIQUE (evidence_entry_id, learner_id)"
+    }
+  ]
+}

@@ -1,0 +1,742 @@
+{
+  "columns": [
+    {
+      "name": "id",
+      "type": "uuid",
+      "table": "evidence_entries",
+      "default": "gen_random_uuid()",
+      "not_null": true
+    },
+    {
+      "name": "family_id",
+      "type": "uuid",
+      "table": "evidence_entries",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "learner_id",
+      "type": "uuid",
+      "table": "evidence_entries",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "program_id",
+      "type": "uuid",
+      "table": "evidence_entries",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "calendar_item_id",
+      "type": "uuid",
+      "table": "evidence_entries",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "observed_on",
+      "type": "date",
+      "table": "evidence_entries",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "title",
+      "type": "text",
+      "table": "evidence_entries",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "what_happened",
+      "type": "text",
+      "table": "evidence_entries",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "reflection",
+      "type": "text",
+      "table": "evidence_entries",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "learning_area",
+      "type": "text",
+      "table": "evidence_entries",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "curriculum_node_ids",
+      "type": "jsonb",
+      "table": "evidence_entries",
+      "default": "'[]'::jsonb",
+      "not_null": true
+    },
+    {
+      "name": "include_in_portfolio",
+      "type": "boolean",
+      "table": "evidence_entries",
+      "default": "true",
+      "not_null": true
+    },
+    {
+      "name": "include_in_report",
+      "type": "boolean",
+      "table": "evidence_entries",
+      "default": "true",
+      "not_null": true
+    },
+    {
+      "name": "created_by_user_id",
+      "type": "uuid",
+      "table": "evidence_entries",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "table": "evidence_entries",
+      "default": "now()",
+      "not_null": true
+    },
+    {
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "table": "evidence_entries",
+      "default": "now()",
+      "not_null": true
+    },
+    {
+      "name": "attachment_urls",
+      "type": "jsonb",
+      "table": "evidence_entries",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "image_url",
+      "type": "text",
+      "table": "evidence_entries",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "file_url",
+      "type": "text",
+      "table": "evidence_entries",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "audio_url",
+      "type": "text",
+      "table": "evidence_entries",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "capture_source",
+      "type": "text",
+      "table": "evidence_entries",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "id",
+      "type": "uuid",
+      "table": "evidence_entry_learner_links",
+      "default": "gen_random_uuid()",
+      "not_null": true
+    },
+    {
+      "name": "family_id",
+      "type": "uuid",
+      "table": "evidence_entry_learner_links",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "evidence_entry_id",
+      "type": "uuid",
+      "table": "evidence_entry_learner_links",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "learner_id",
+      "type": "uuid",
+      "table": "evidence_entry_learner_links",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "created_by_user_id",
+      "type": "uuid",
+      "table": "evidence_entry_learner_links",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "table": "evidence_entry_learner_links",
+      "default": "now()",
+      "not_null": true
+    },
+    {
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "table": "evidence_entry_learner_links",
+      "default": "now()",
+      "not_null": true
+    },
+    {
+      "name": "id",
+      "type": "uuid",
+      "table": "family_members",
+      "default": "gen_random_uuid()",
+      "not_null": true
+    },
+    {
+      "name": "family_id",
+      "type": "uuid",
+      "table": "family_members",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "user_id",
+      "type": "uuid",
+      "table": "family_members",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "role",
+      "type": "text",
+      "table": "family_members",
+      "default": "'owner'::text",
+      "not_null": true
+    },
+    {
+      "name": "created_by_user_id",
+      "type": "uuid",
+      "table": "family_members",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "table": "family_members",
+      "default": "now()",
+      "not_null": true
+    },
+    {
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "table": "family_members",
+      "default": "now()",
+      "not_null": true
+    },
+    {
+      "name": "id",
+      "type": "uuid",
+      "table": "family_profiles",
+      "default": "gen_random_uuid()",
+      "not_null": true
+    },
+    {
+      "name": "created_by_user_id",
+      "type": "uuid",
+      "table": "family_profiles",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "display_name",
+      "type": "text",
+      "table": "family_profiles",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "country_code",
+      "type": "text",
+      "table": "family_profiles",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "jurisdiction_code",
+      "type": "text",
+      "table": "family_profiles",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "curriculum_framework_id",
+      "type": "text",
+      "table": "family_profiles",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "reporting_mode",
+      "type": "text",
+      "table": "family_profiles",
+      "default": "'family-summary'::text",
+      "not_null": true
+    },
+    {
+      "name": "week_start",
+      "type": "text",
+      "table": "family_profiles",
+      "default": "'monday'::text",
+      "not_null": true
+    },
+    {
+      "name": "privacy_default",
+      "type": "text",
+      "table": "family_profiles",
+      "default": "'family'::text",
+      "not_null": true
+    },
+    {
+      "name": "export_style",
+      "type": "text",
+      "table": "family_profiles",
+      "default": "'calm'::text",
+      "not_null": true
+    },
+    {
+      "name": "default_learner_id",
+      "type": "uuid",
+      "table": "family_profiles",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "table": "family_profiles",
+      "default": "now()",
+      "not_null": true
+    },
+    {
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "table": "family_profiles",
+      "default": "now()",
+      "not_null": true
+    },
+    {
+      "name": "id",
+      "type": "uuid",
+      "table": "learners",
+      "default": "gen_random_uuid()",
+      "not_null": true
+    },
+    {
+      "name": "family_id",
+      "type": "uuid",
+      "table": "learners",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "first_name",
+      "type": "text",
+      "table": "learners",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "preferred_name",
+      "type": "text",
+      "table": "learners",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "surname",
+      "type": "text",
+      "table": "learners",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "year_level",
+      "type": "text",
+      "table": "learners",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "notes",
+      "type": "text",
+      "table": "learners",
+      "default": null,
+      "not_null": false
+    },
+    {
+      "name": "created_by_user_id",
+      "type": "uuid",
+      "table": "learners",
+      "default": null,
+      "not_null": true
+    },
+    {
+      "name": "created_at",
+      "type": "timestamp with time zone",
+      "table": "learners",
+      "default": "now()",
+      "not_null": true
+    },
+    {
+      "name": "updated_at",
+      "type": "timestamp with time zone",
+      "table": "learners",
+      "default": "now()",
+      "not_null": true
+    }
+  ],
+  "owner_function": "CREATE OR REPLACE FUNCTION public.is_family_owner(target_family_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select exists (\r\n    select 1\r\n    from public.family_members fm\r\n    where fm.family_id = target_family_id\r\n      and fm.user_id = auth.uid()\r\n      and fm.role = 'owner'\r\n  )\r\n$function$\n",
+  "member_function": "CREATE OR REPLACE FUNCTION public.is_family_member(target_family_id uuid)\n RETURNS boolean\n LANGUAGE sql\n STABLE SECURITY DEFINER\n SET search_path TO 'public'\nAS $function$\r\n  select exists (\r\n    select 1\r\n    from public.family_members fm\r\n    where fm.family_id = target_family_id\r\n      and fm.user_id = auth.uid()\r\n  )\r\n$function$\n",
+  "tables": [
+    {
+      "rls": true,
+      "name": "evidence_entries",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "evidence_entry_learner_links",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "family_members",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "family_profiles",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "learners",
+      "force_rls": false
+    }
+  ],
+  "policies": [
+    {
+      "cmd": "DELETE",
+      "name": "clean evidence entries delete own family",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "evidence_entries",
+      "using": "is_family_member(family_id)"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "clean evidence entries insert own family",
+      "check": "(is_family_member(family_id) AND (created_by_user_id = auth.uid()))",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "evidence_entries",
+      "using": null
+    },
+    {
+      "cmd": "SELECT",
+      "name": "clean evidence entries select own family",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "evidence_entries",
+      "using": "is_family_member(family_id)"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "clean evidence entries update own family",
+      "check": "is_family_member(family_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "evidence_entries",
+      "using": "is_family_member(family_id)"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "mylearna clean evidence entries select own family",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "evidence_entries",
+      "using": "is_family_member(family_id)"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "mylearna clean evidence entries update own family",
+      "check": "is_family_member(family_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "evidence_entries",
+      "using": "is_family_member(family_id)"
+    },
+    {
+      "cmd": "DELETE",
+      "name": "clean evidence learner links delete own family",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "evidence_entry_learner_links",
+      "using": "is_family_member(family_id)"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "clean evidence learner links insert own family",
+      "check": "(is_family_member(family_id) AND (created_by_user_id = auth.uid()))",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "evidence_entry_learner_links",
+      "using": null
+    },
+    {
+      "cmd": "SELECT",
+      "name": "clean evidence learner links select own family",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "evidence_entry_learner_links",
+      "using": "is_family_member(family_id)"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "clean evidence learner links update own family",
+      "check": "is_family_member(family_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "evidence_entry_learner_links",
+      "using": "is_family_member(family_id)"
+    },
+    {
+      "cmd": "DELETE",
+      "name": "clean family members delete own family",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "family_members",
+      "using": "is_family_owner(family_id)"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "clean family members insert own family",
+      "check": "(is_family_owner(family_id) OR ((user_id = auth.uid()) AND (role = 'owner'::text) AND (EXISTS ( SELECT 1\n   FROM family_profiles fp\n  WHERE ((fp.id = family_members.family_id) AND (fp.created_by_user_id = auth.uid()))))))",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "family_members",
+      "using": null
+    },
+    {
+      "cmd": "SELECT",
+      "name": "clean family members select own family",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "family_members",
+      "using": "is_family_member(family_id)"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "clean family members update own family",
+      "check": "is_family_owner(family_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "family_members",
+      "using": "is_family_owner(family_id)"
+    },
+    {
+      "cmd": "DELETE",
+      "name": "clean family profiles delete own",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "family_profiles",
+      "using": "is_family_owner(id)"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "clean family profiles insert own",
+      "check": "(created_by_user_id = auth.uid())",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "family_profiles",
+      "using": null
+    },
+    {
+      "cmd": "SELECT",
+      "name": "clean family profiles select own",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "family_profiles",
+      "using": "((created_by_user_id = auth.uid()) OR is_family_member(id))"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "clean family profiles update own",
+      "check": "((created_by_user_id = auth.uid()) OR is_family_owner(id))",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "family_profiles",
+      "using": "((created_by_user_id = auth.uid()) OR is_family_owner(id))"
+    },
+    {
+      "cmd": "DELETE",
+      "name": "clean learners delete own family",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "learners",
+      "using": "is_family_member(family_id)"
+    },
+    {
+      "cmd": "INSERT",
+      "name": "clean learners insert own family",
+      "check": "(is_family_member(family_id) AND (created_by_user_id = auth.uid()))",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "learners",
+      "using": null
+    },
+    {
+      "cmd": "SELECT",
+      "name": "clean learners select own family",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "learners",
+      "using": "is_family_member(family_id)"
+    },
+    {
+      "cmd": "UPDATE",
+      "name": "clean learners update own family",
+      "check": "is_family_member(family_id)",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "learners",
+      "using": "is_family_member(family_id)"
+    }
+  ],
+  "functions": [
+    {
+      "signature": "is_family_member(uuid)",
+      "security_definer": true
+    },
+    {
+      "signature": "digest(text,text)",
+      "security_definer": false
+    },
+    {
+      "signature": "digest(bytea,text)",
+      "security_definer": false
+    }
+  ],
+  "constraints": [
+    {
+      "name": "learners_family_id_fkey",
+      "table": "learners",
+      "definition": "FOREIGN KEY (family_id) REFERENCES family_profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "learners_family_id_id_key",
+      "table": "learners",
+      "definition": "UNIQUE (family_id, id)"
+    },
+    {
+      "name": "learners_pkey",
+      "table": "learners",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "evidence_entries_calendar_item_id_fkey",
+      "table": "evidence_entries",
+      "definition": "FOREIGN KEY (calendar_item_id) REFERENCES calendar_items(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "evidence_entries_family_id_fkey",
+      "table": "evidence_entries",
+      "definition": "FOREIGN KEY (family_id) REFERENCES family_profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "evidence_entries_learner_id_fkey",
+      "table": "evidence_entries",
+      "definition": "FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "evidence_entries_pkey",
+      "table": "evidence_entries",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "evidence_entries_program_id_fkey",
+      "table": "evidence_entries",
+      "definition": "FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "evidence_entry_learner_links_evidence_entry_id_fkey",
+      "table": "evidence_entry_learner_links",
+      "definition": "FOREIGN KEY (evidence_entry_id) REFERENCES evidence_entries(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "evidence_entry_learner_links_family_id_fkey",
+      "table": "evidence_entry_learner_links",
+      "definition": "FOREIGN KEY (family_id) REFERENCES family_profiles(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "evidence_entry_learner_links_learner_id_fkey",
+      "table": "evidence_entry_learner_links",
+      "definition": "FOREIGN KEY (learner_id) REFERENCES learners(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "evidence_entry_learner_links_pkey",
+      "table": "evidence_entry_learner_links",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "evidence_entry_learner_links_unique",
+      "table": "evidence_entry_learner_links",
+      "definition": "UNIQUE (evidence_entry_id, learner_id)"
+    }
+  ]
+}

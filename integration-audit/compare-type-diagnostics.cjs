@@ -1,0 +1,4 @@
+const fs=require('fs');
+function read(name){let s=fs.readFileSync(`integration-audit/${name}-test-types.log`,'utf8').replace(/\r/g,'');let m=[...s.matchAll(/^(.+?)\((\d+),(\d+)\): error (TS\d+):/gm)],out=[];
+ for(let i=0;i<m.length;i++){let end=i+1<m.length?m[i+1].index:s.length;let block=s.slice(m[i].index,end).trim().replace(/\(\d+,\d+\): error/,'(line,column): error').replace(/edu-dashboard[\\/]\.w[\\/]/g,'edu-dashboard/').replace(/\s+$/gm,'');out.push(block)}return new Set(out)}
+let a=read('main'),b=read('feature'),c=read('publish-candidate');let diff=[...c].filter(x=>!a.has(x)&&!b.has(x));fs.writeFileSync('integration-audit/type-diagnostic-comparison.json',JSON.stringify({main:a.size,feature:b.size,candidate:c.size,different:diff},null,2));console.log(JSON.stringify({main:a.size,feature:b.size,candidate:c.size,different:diff.length}));

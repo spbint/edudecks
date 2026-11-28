@@ -1,0 +1,61 @@
+
+> edu-dashboard@0.1.0 typecheck:tests
+> tsc --noEmit -p tsconfig.test.json
+
+app/api/reports/submission-pack/route.test.ts(15,7): error TS2554: Expected 0 arguments, but got 1.
+lib/clean/coach/coachVisibility.test.ts(5,7): error TS2739: Type '{ id: string; category: "setup"; priority: number; audience: "new-family"; title: string; body: string; reason: string; primaryActionLabel: string; primaryRoute: string; mandatorySetup: true; canSnooze: false; }' is missing the following properties from type 'CoachRecommendation': learnerId, canSpotlight
+lib/clean/curriculum/learningIntelligenceSummary.test.ts(164,11): error TS2739: Type '{ id: string; familyId: string; learnerId: string; programId: null; calendarItemId: null; observedOn: string; title: string; whatHappened: string; reflection: string; learningArea: string; curriculumNodeIds: string[]; ... 4 more ...; updatedAt: string; }' is missing the following properties from type 'CleanEvidenceEntry': attachmentUrls, imageUrl
+lib/clean/evidence/curriculumContext.test.ts(67,7): error TS2345: Argument of type 'CleanPathwayCaptureContext | null' is not assignable to parameter of type 'CleanPathwayCaptureContext'.
+  Type 'null' is not assignable to type 'CleanPathwayCaptureContext'.
+lib/clean/evidence/curriculumContext.test.ts(83,7): error TS2345: Argument of type 'CleanPathwayCaptureContext | null' is not assignable to parameter of type 'CleanPathwayCaptureContext'.
+  Type 'null' is not assignable to type 'CleanPathwayCaptureContext'.
+lib/clean/evidence/curriculumContext.test.ts(87,7): error TS2345: Argument of type 'CleanPathwayCaptureContext | null' is not assignable to parameter of type 'CleanPathwayCaptureContext'.
+  Type 'null' is not assignable to type 'CleanPathwayCaptureContext'.
+lib/clean/evidence/curriculumContext.test.ts(100,7): error TS2345: Argument of type 'CleanPathwayCaptureContext | null' is not assignable to parameter of type 'CleanPathwayCaptureContext'.
+  Type 'null' is not assignable to type 'CleanPathwayCaptureContext'.
+lib/clean/evidence/curriculumContext.test.ts(111,59): error TS2345: Argument of type 'CleanPathwayCaptureContext | null' is not assignable to parameter of type 'CleanPathwayCaptureContext'.
+  Type 'null' is not assignable to type 'CleanPathwayCaptureContext'.
+lib/clean/evidence/unifiedCapture.test.ts(235,5): error TS2349: This expression is not callable.
+  Type 'never' has no call signatures.
+lib/clean/evidence/unifiedCapture.test.ts(259,29): error TS2322: Type 'Mock<(_familyId: string, _entryId: string, input: CleanEvidenceEntryInput) => Promise<CleanEvidenceEntry>>' is not assignable to type '((familyId: string, entryId: string, input: Partial<CleanEvidenceEntryInput>) => Promise<CleanEvidenceEntry>) | undefined'.
+  Type 'Mock<(_familyId: string, _entryId: string, input: CleanEvidenceEntryInput) => Promise<CleanEvidenceEntry>>' is not assignable to type '(familyId: string, entryId: string, input: Partial<CleanEvidenceEntryInput>) => Promise<CleanEvidenceEntry>'.
+    Types of parameters 'input' and 'input' are incompatible.
+      Type 'Partial<CleanEvidenceEntryInput>' is not assignable to type 'CleanEvidenceEntryInput'.
+        Types of property 'learnerId' are incompatible.
+          Type 'string | undefined' is not assignable to type 'string'.
+            Type 'undefined' is not assignable to type 'string'.
+lib/clean/evidence/unifiedCapture.test.ts(282,29): error TS2322: Type 'Mock<(_familyId: string, _entryId: string, input: CleanEvidenceEntryInput) => Promise<CleanEvidenceEntry>>' is not assignable to type '((familyId: string, entryId: string, input: Partial<CleanEvidenceEntryInput>) => Promise<CleanEvidenceEntry>) | undefined'.
+  Type 'Mock<(_familyId: string, _entryId: string, input: CleanEvidenceEntryInput) => Promise<CleanEvidenceEntry>>' is not assignable to type '(familyId: string, entryId: string, input: Partial<CleanEvidenceEntryInput>) => Promise<CleanEvidenceEntry>'.
+    Types of parameters 'input' and 'input' are incompatible.
+      Type 'Partial<CleanEvidenceEntryInput>' is not assignable to type 'CleanEvidenceEntryInput'.
+        Types of property 'learnerId' are incompatible.
+          Type 'string | undefined' is not assignable to type 'string'.
+            Type 'undefined' is not assignable to type 'string'.
+lib/clean/generation/materialize.test.ts(76,19): error TS2740: Type '{ plannedDate: string; title: string; learnerId: string; startsAt: string; endsAt: string; learningArea: string; sourceTemplateBlockId: string; skippedReason: null; }' is missing the following properties from type 'CleanGeneratedWeekSuggestion': programId, programSegmentId, sourceType, sourceProgramSegmentId, and 2 more.
+lib/clean/generation/materialize.test.ts(76,28): error TS2740: Type '{ plannedDate: string; title: string; learningArea: string; sourceTemplateBlockId: string; learnerId: string; startsAt: string; endsAt: string; skippedReason: null; }' is missing the following properties from type 'CleanGeneratedWeekSuggestion': programId, programSegmentId, sourceType, sourceProgramSegmentId, and 2 more.
+lib/clean/generation/materialize.test.ts(77,31): error TS2740: Type '{ plannedDate: string; title: string; learnerId: string; startsAt: string; endsAt: string; learningArea: string; sourceTemplateBlockId: string; skippedReason: null; }' is missing the following properties from type 'CleanGeneratedWeekSuggestion': programId, programSegmentId, sourceType, sourceProgramSegmentId, and 2 more.
+lib/clean/generation/materialize.test.ts(97,19): error TS2740: Type '{ plannedDate: string; title: string; learnerId: string; startsAt: string; endsAt: string; learningArea: string; sourceTemplateBlockId: string; skippedReason: null; }' is missing the following properties from type 'CleanGeneratedWeekSuggestion': programId, programSegmentId, sourceType, sourceProgramSegmentId, and 2 more.
+lib/clean/generation/materialize.test.ts(98,31): error TS2740: Type '{ plannedDate: string; title: string; learnerId: string; startsAt: string; endsAt: string; learningArea: string; sourceTemplateBlockId: string; skippedReason: null; }' is missing the following properties from type 'CleanGeneratedWeekSuggestion': programId, programSegmentId, sourceType, sourceProgramSegmentId, and 2 more.
+lib/clean/generation/materialize.test.ts(119,19): error TS2740: Type '{ plannedDate: string; title: string; learnerId: string; startsAt: null; endsAt: null; learningArea: string; sourceTemplateBlockId: string; skippedReason: null; }' is missing the following properties from type 'CleanGeneratedWeekSuggestion': programId, programSegmentId, sourceType, sourceProgramSegmentId, and 2 more.
+lib/clean/guidance/guidedMissions.test.ts(38,43): error TS2322: Type '"continue-settings"' is not assignable to type 'GuidedStartStep'.
+lib/clean/learna/whereWeAre.test.ts(88,3): error TS2739: Type '{ id: string; familyId: string; learnerId: string; sourceType: "pathway_step"; subjectKey: PathwaySubjectKey; strandKey: string; stageKey: string; stepKey: string; pathwayStepId: string; ... 5 more ...; updatedAt: string; }' is missing the following properties from type 'LearningQueueItem': customLearningItemId, customTitle, customLearningArea, customNote, resources
+lib/clean/media/mediaManager.test.ts(64,31): error TS2558: Expected 0 type arguments, but got 1.
+lib/clean/onDeck/learningQueue.test.ts(25,3): error TS2322: Type '{ id: string; familyId: string; learnerId: string; sourceType: LearningQueueSourceType; subjectKey: PathwaySubjectKey | null; ... 15 more ...; updatedAt: string | null; }' is not assignable to type 'LearningQueueItem'.
+  Types of property 'customLearningItemId' are incompatible.
+    Type 'string | null | undefined' is not assignable to type 'string | null'.
+      Type 'undefined' is not assignable to type 'string | null'.
+lib/clean/outputs/pdf.test.ts(226,21): error TS2339: Property 'durationMs' does not exist on type 'never'.
+lib/clean/outputs/pdf.test.ts(227,21): error TS2339: Property 'imagePreparationMs' does not exist on type 'never'.
+lib/clean/outputs/pdf.test.ts(228,21): error TS2339: Property 'pdfAssemblyMs' does not exist on type 'never'.
+lib/clean/outputs/weeklyPlannerEntries.test.ts(10,7): error TS2739: Type '{ id: string; familyId: string; learnerId: string; programId: null; programSegmentId: null; title: string; description: null; startsAt: string; endsAt: string; plannedDate: string; learningArea: string; ... 8 more ...; updatedAt: null; }' is missing the following properties from type 'CleanCalendarItem': marketplaceResourceId, completedAt
+lib/clean/pathways/learningObservationHistory.test.ts(27,3): error TS2322: Type '{ id: string; familyId: string; learnerId: string; subjectKey: string; strandKey: string; stageKey: string; pathwayStepId: string; stepKey: string; progressionBandKey: string | null; ... 14 more ...; updatedAt: string | null; }' is not assignable to type 'CleanAssessmentAttempt'.
+  Types of property 'subjectKey' are incompatible.
+    Type 'string' is not assignable to type 'PathwaySubjectKey'.
+lib/clean/pathways/pathwayStepState.test.ts(189,11): error TS2739: Type '{ id: string; familyId: string; learnerId: string; programId: null; calendarItemId: null; observedOn: string; title: string; whatHappened: string; reflection: string; learningArea: string; curriculumNodeIds: string[]; ... 4 more ...; updatedAt: string; }' is missing the following properties from type 'CleanEvidenceEntry': attachmentUrls, imageUrl
+lib/clean/pathways/pathwayStepState.test.ts(556,11): error TS2739: Type '{ id: string; familyId: string; learnerId: string; programId: null; calendarItemId: null; observedOn: string; title: string; whatHappened: string; reflection: string; learningArea: string; curriculumNodeIds: string[]; ... 4 more ...; updatedAt: string; }' is missing the following properties from type 'CleanEvidenceEntry': attachmentUrls, imageUrl
+lib/clean/planning/cache.test.ts(84,43): error TS2739: Type '{ id: string; familyId: string; learnerId: null; programId: null; programSegmentId: null; title: string; description: null; startsAt: null; endsAt: null; plannedDate: string; learningArea: null; sessionLabel: null; ... 7 more ...; updatedAt: null; }' is missing the following properties from type 'CleanCalendarItem': marketplaceResourceId, completedAt
+lib/clean/workspace/client.loading.test.ts(66,29): error TS2554: Expected 0 arguments, but got 1.
+lib/marketplace/classicalCatalogueProjection.test.ts(369,7): error TS2345: Argument of type '{ external_product_id: string; external_variant_id: string; is_active: boolean; handle: string; thumbnail_url: string; resource_format: string; metadata: { pathway_step_id: string; pdf_href: string; ... 16 more ...; future_physical_pack_supported: boolean; }; ... 7 more ...; updated_at: string; }' is not assignable to parameter of type 'MarketplaceResourcesRow'.
+  Type '{ external_product_id: string; external_variant_id: string; is_active: boolean; handle: string; thumbnail_url: string; resource_format: string; metadata: { pathway_step_id: string; pdf_href: string; ... 16 more ...; future_physical_pack_supported: boolean; }; ... 7 more ...; updated_at: string; }' is not assignable to type 'Partial<Readonly<{ source: "mylearna"; external_product_id: string; external_variant_id: null; handle: string; title: string; thumbnail_url: string; marketplace_area: string; primary_collection: string; subcollection: string; resource_format: string; is_active: true; metadata: Readonly<...>; }>>'.
+    Types of property 'external_variant_id' are incompatible.
+      Type 'string' is not assignable to type 'null | undefined'.

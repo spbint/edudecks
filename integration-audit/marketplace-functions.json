@@ -1,0 +1,75 @@
+[
+  {
+    "file": "lib/shopify/client.ts",
+    "same": [
+      "marketplaceCountry",
+      "normalizeProduct",
+      "normalizeCart",
+      "isMarketplaceCartValid",
+      "getCollections",
+      "getCollection",
+      "getProduct",
+      "isMarketplaceVariantEligible",
+      "getCart",
+      "removeCartLine",
+      "ensureCartCountryById",
+      "updateCartBuyerIdentity"
+    ],
+    "different": [
+      "text",
+      "connectionNodes",
+      "normalizeProductSummary",
+      "normalizeCollection",
+      "assertCartLineQuantity",
+      "config",
+      "request",
+      "userErrors",
+      "warnings",
+      "getHome",
+      "getMarketplaceVariantAvailability",
+      "createCart",
+      "addCartLine",
+      "updateCartLine",
+      "ensureCartCountry"
+    ],
+    "mainOnly": [],
+    "oldOnly": []
+  },
+  {
+    "file": "lib/shopify/inventory.ts",
+    "same": [
+      "effectiveMarketplaceQuantityLimit",
+      "remainingMarketplaceQuantity"
+    ],
+    "different": [],
+    "mainOnly": [],
+    "oldOnly": []
+  },
+  {
+    "file": "app/api/marketplace/cart/route.ts",
+    "same": [
+      "clearCartCookies",
+      "deleteLegacyCookie"
+    ],
+    "different": [
+      "safeError",
+      "response",
+      "setCartCookie",
+      "validCartResponse",
+      "quantityUnavailableResponse",
+      "GET",
+      "POST"
+    ],
+    "mainOnly": [],
+    "oldOnly": []
+  },
+  {
+    "file": "app/marketplace/products/[handle]/AddToCartPanel.tsx",
+    "same": [],
+    "different": [
+      "AddToCartPanel"
+    ],
+    "mainOnly": [],
+    "oldOnly": []
+  }
+]

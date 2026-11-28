@@ -1,0 +1,23 @@
+ FAIL  app/components/PublicLaunchTruthfulness.test.ts > public launch truthfulness > preserves the Start Free form contract while using secure-email presentation
+AssertionError: expected 'import { redirect } from "next/naviga…' to contain 'heroTitle="Create your private family…'
+
+- Expected
++ Received
+
+- heroTitle="Create your private family space"
++ import { redirect } from "next/navigation";
++ 
++ export default function StartFreePage() {
++   redirect("/signup");
++ }
++
+
+ ❯ app/components/PublicLaunchTruthfulness.test.ts:74:23
+     72|   it("preserves the Start Free form contract while using secure-email …
+     73|     const startFree = read("app/start-free/page.tsx");
+     74|     expect(startFree).toContain('heroTitle="Create your private family…
+       |                       ^
+     75|     expect(startFree).toContain("Enter a few setup details. Next, we’l…
+     76|     expect(startFree).toContain("No password");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/20]⎯

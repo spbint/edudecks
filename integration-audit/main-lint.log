@@ -1,0 +1,344 @@
+
+> edu-dashboard@0.1.0 lint
+> eslint
+
+
+C:\Users\seanb\edu-dashboard\app\(auth)\(family)\profile\page.tsx
+   78:10  warning  'status' is assigned a value but never used           @typescript-eslint/no-unused-vars
+   80:10  warning  'warning' is assigned a value but never used          @typescript-eslint/no-unused-vars
+   81:10  warning  'busyChildId' is assigned a value but never used      @typescript-eslint/no-unused-vars
+   82:10  warning  'adding' is assigned a value but never used           @typescript-eslint/no-unused-vars
+   83:10  warning  'showCaptureForm' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   86:10  warning  'savingCapture' is assigned a value but never used    @typescript-eslint/no-unused-vars
+   89:10  warning  'editingChildId' is assigned a value but never used   @typescript-eslint/no-unused-vars
+  175:18  warning  'handleSwitchLearner' is defined but never used       @typescript-eslint/no-unused-vars
+  204:18  warning  'handleAddLearner' is defined but never used          @typescript-eslint/no-unused-vars
+  295:18  warning  'handleCaptureLearning' is defined but never used     @typescript-eslint/no-unused-vars
+  357:18  warning  'handleSaveLearner' is defined but never used         @typescript-eslint/no-unused-vars
+  401:18  warning  'handleRemoveChild' is defined but never used         @typescript-eslint/no-unused-vars
+
+C:\Users\seanb\edu-dashboard\app\(auth)\portfolio\share\[token]\page.tsx
+    3:28  warning  'useMemo' is defined but never used                      @typescript-eslint/no-unused-vars
+   19:16  error    Unexpected any. Specify a different type                 @typescript-eslint/no-explicit-any
+   29:16  error    Unexpected any. Specify a different type                 @typescript-eslint/no-explicit-any
+   49:17  error    Unexpected any. Specify a different type                 @typescript-eslint/no-explicit-any
+   50:16  error    Unexpected any. Specify a different type                 @typescript-eslint/no-explicit-any
+   53:6   warning  'FrameworkMapRow' is defined but never used              @typescript-eslint/no-unused-vars
+   61:16  error    Unexpected any. Specify a different type                 @typescript-eslint/no-explicit-any
+   64:6   warning  'GoalRow' is defined but never used                      @typescript-eslint/no-unused-vars
+   70:16  error    Unexpected any. Specify a different type                 @typescript-eslint/no-explicit-any
+   73:6   warning  'NotesRow' is defined but never used                     @typescript-eslint/no-unused-vars
+   77:16  error    Unexpected any. Specify a different type                 @typescript-eslint/no-explicit-any
+   80:6   warning  'EnrichedEvidence' is defined but never used             @typescript-eslint/no-unused-vars
+   89:18  error    Unexpected any. Specify a different type                 @typescript-eslint/no-explicit-any
+   93:10  warning  'isMissingRelationOrColumn' is defined but never used    @typescript-eslint/no-unused-vars
+   93:41  error    Unexpected any. Specify a different type                 @typescript-eslint/no-explicit-any
+  113:33  error    Unexpected any. Specify a different type                 @typescript-eslint/no-explicit-any
+  116:10  warning  'locked' is assigned a value but never used              @typescript-eslint/no-unused-vars
+  116:18  warning  'setLocked' is assigned a value but never used           @typescript-eslint/no-unused-vars
+  117:10  warning  'enteredPassword' is assigned a value but never used     @typescript-eslint/no-unused-vars
+  117:27  warning  'setEnteredPassword' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  118:10  warning  'passwordError' is assigned a value but never used       @typescript-eslint/no-unused-vars
+  118:25  warning  'setPasswordError' is assigned a value but never used    @typescript-eslint/no-unused-vars
+  122:10  warning  'share' is assigned a value but never used               @typescript-eslint/no-unused-vars
+  146:19  error    Unexpected any. Specify a different type                 @typescript-eslint/no-explicit-any
+
+C:\Users\seanb\edu-dashboard\app\(auth)\reports\presets\page.tsx
+   35:14  error    Unexpected any. Specify a different type          @typescript-eslint/no-explicit-any
+   43:18  error    Unexpected any. Specify a different type          @typescript-eslint/no-explicit-any
+   57:36  error    Unexpected any. Specify a different type          @typescript-eslint/no-explicit-any
+   73:20  warning  'setTemplate' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   74:20  warning  'setDateFrom' is assigned a value but never used  @typescript-eslint/no-unused-vars
+   75:18  warning  'setDateTo' is assigned a value but never used    @typescript-eslint/no-unused-vars
+   77:20  warning  'setSections' is assigned a value but never used  @typescript-eslint/no-unused-vars
+  128:17  error    Unexpected any. Specify a different type          @typescript-eslint/no-explicit-any
+  175:17  error    Unexpected any. Specify a different type          @typescript-eslint/no-explicit-any
+  193:17  error    Unexpected any. Specify a different type          @typescript-eslint/no-explicit-any
+
+C:\Users\seanb\edu-dashboard\app\components\CohortSnapshot.tsx
+   4:12  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  45:26  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  94:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\seanb\edu-dashboard\app\components\FamilyGuidanceDebugPanel.tsx
+  44:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\seanb\edu-dashboard\app\components\FamilyGuidanceDebugPanel.tsx:44:5
+  42 |     }
+  43 |
+> 44 |     setEvents([...(window.__EDUDECKS_FAMILY_GUIDANCE_EVENTS__ || [])].slice(-25).reverse());
+     |     ^^^^^^^^^ Avoid calling setState() directly within an effect
+  45 |     setSnapshot(window.__EDUDECKS_FAMILY_GUIDANCE_SNAPSHOT__ || null);
+  46 |
+  47 |     function handleEvent(event: Event) {  react-hooks/set-state-in-effect
+
+C:\Users\seanb\edu-dashboard\app\components\FamilyHandoffNote.tsx
+  38:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\seanb\edu-dashboard\app\components\FamilyHandoffNote.tsx:38:5
+  36 |
+  37 |   useEffect(() => {
+> 38 |     setArrivalActed(acted);
+     |     ^^^^^^^^^^^^^^^ Avoid calling setState() directly within an effect
+  39 |     previousActedRef.current = false;
+  40 |     lastRenderedRef.current = "";
+  41 |   }, [acted, handoffKey]);  react-hooks/set-state-in-effect
+
+C:\Users\seanb\edu-dashboard\app\components\FamilyPlanWorkspace.tsx
+  138:10  warning  'calendarWindow' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\seanb\edu-dashboard\app\components\FamilyProfileMenu.tsx
+  55:5  warning  Do not use `window.location.assign()` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination
+
+C:\Users\seanb\edu-dashboard\app\components\MyMonthWorkspace.tsx
+  299:50  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`  react/no-unescaped-entities
+
+C:\Users\seanb\edu-dashboard\app\components\clean\CleanLearningMomentShareCard.tsx
+  333:112  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\seanb\edu-dashboard\app\components\clean\CleanNumberAssessmentPlayer.tsx
+  2491:10  warning  'renderEarlyNumberVisual' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\seanb\edu-dashboard\app\components\clean\CleanResourceCupboardWorkspace.tsx
+  139:1155  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\seanb\edu-dashboard\app\components\clean\assessment-lab\TrustedAssetProof.tsx
+  19:7  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\seanb\edu-dashboard\app\components\clean\assessment-lab\TrustedAssetProof.tsx:19:7
+  17 |     } catch {
+  18 |       container.current.replaceChildren();
+> 19 |       setFailed(true);
+     |       ^^^^^^^^^ Avoid calling setState() directly within an effect
+  20 |     }
+  21 |   }, [items]);
+  22 |   return (  react-hooks/set-state-in-effect
+
+C:\Users\seanb\edu-dashboard\app\components\clean\evidence\EvidenceThumbnail.tsx
+  75:9  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\seanb\edu-dashboard\app\components\day\MyDayOverviewComponents.tsx
+  192:16  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`  react/no-unescaped-entities
+
+C:\Users\seanb\edu-dashboard\app\components\family\compliance\AttendanceComplianceCard.tsx
+  131:10  warning  'summarizeAttendanceDays' is defined but never used                                                         @typescript-eslint/no-unused-vars
+  455:16  warning  'err' is defined but never used                                                                             @typescript-eslint/no-unused-vars
+  469:6   warning  React Hook useEffect has a missing dependency: 'learner'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\seanb\edu-dashboard\app\components\family\compliance\NotificationComplianceCard.tsx
+   84:10  warning  'statusTone' is defined but never used                                                                      @typescript-eslint/no-unused-vars
+  188:18  error    Unexpected any. Specify a different type                                                                    @typescript-eslint/no-explicit-any
+  200:18  error    Unexpected any. Specify a different type                                                                    @typescript-eslint/no-explicit-any
+  212:18  error    Unexpected any. Specify a different type                                                                    @typescript-eslint/no-explicit-any
+  340:16  warning  'err' is defined but never used                                                                             @typescript-eslint/no-unused-vars
+  353:6   warning  React Hook useEffect has a missing dependency: 'learner'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+
+C:\Users\seanb\edu-dashboard\app\components\family\compliance\SubjectsPlanComplianceCard.tsx
+   69:6   warning  'SubjectRow' is defined but never used                                                                                          @typescript-eslint/no-unused-vars
+  206:10  warning  'saving' is assigned a value but never used                                                                                     @typescript-eslint/no-unused-vars
+  206:18  warning  'setSaving' is assigned a value but never used                                                                                  @typescript-eslint/no-unused-vars
+  219:5   warning  React Hook useMemo has a missing dependency: 'ruleSet?.requiresLearningPlan'. Either include it or remove the dependency array  react-hooks/exhaustive-deps
+  304:16  warning  'err' is defined but never used                                                                                                 @typescript-eslint/no-unused-vars
+  319:6   warning  React Hook useEffect has a missing dependency: 'learner'. Either include it or remove the dependency array                      react-hooks/exhaustive-deps
+
+C:\Users\seanb\edu-dashboard\app\components\guided\PostOnboardingPanel.tsx
+   89:30  error  Unexpected any. Specify a different type                                                                                                                                                     @typescript-eslint/no-explicit-any
+  120:46  error  Unexpected any. Specify a different type                                                                                                                                                     @typescript-eslint/no-explicit-any
+  203:19  error  React Hook "useMemo" is called conditionally. React Hooks must be called in the exact same order in every component render                                                                   react-hooks/rules-of-hooks
+  218:3   error  React Hook "useEffect" is called conditionally. React Hooks must be called in the exact same order in every component render. Did you accidentally call a React Hook after an early return?  react-hooks/rules-of-hooks
+
+C:\Users\seanb\edu-dashboard\app\components\premium\UpgradeCard.tsx
+  166:3  warning  'primaryHrefOverride' is defined but never used    @typescript-eslint/no-unused-vars
+  167:3  warning  'secondaryHrefOverride' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\seanb\edu-dashboard\app\founder\FounderSignOutButton.tsx
+  17:11  warning  Do not use `window.location.assign()` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination
+
+C:\Users\seanb\edu-dashboard\app\marketplace\MarketplaceProductCard.tsx
+  24:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\seanb\edu-dashboard\app\marketplace\MylearnaIncludedResourceCard.tsx
+  18:11  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\seanb\edu-dashboard\app\marketplace\cart\CartView.tsx
+  53:15  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\seanb\edu-dashboard\app\marketplace\collections\page.tsx
+  16:499  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\seanb\edu-dashboard\app\marketplace\mylearna\[handle]\page.tsx
+  42:13  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\seanb\edu-dashboard\app\marketplace\page.tsx
+  23:291  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\seanb\edu-dashboard\app\marketplace\products\[handle]\page.tsx
+  21:234  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+C:\Users\seanb\edu-dashboard\app\sign-out\page.tsx
+  12:7  warning  Do not use `window.location.assign()` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination
+  18:9  warning  Do not use `window.location.assign()` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination
+  26:9  warning  Do not use `window.location.assign()` to navigate to internal Next.js pages. Use `redirect()` in the render phase, or `useRouter().push()` in Client Components' event handlers instead. See: https://nextjs.org/docs/messages/no-location-assign-relative-destination  @next/next/no-location-assign-relative-destination
+
+C:\Users\seanb\edu-dashboard\lib\assessmentEngine.ts
+  83:3  warning  '_filters' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\seanb\edu-dashboard\lib\authorityConfidence.ts
+  19:10  warning  'daysBetween' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\seanb\edu-dashboard\lib\authorityExportSnapshots.ts
+  22:16  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  37:23  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  69:15  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\seanb\edu-dashboard\lib\authorityPackData.ts
+   19:41  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  108:16  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  117:45  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  126:32  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\seanb\edu-dashboard\lib\authorityPackDocx.ts
+  170:10  warning  'smallLabel' is defined but never used    @typescript-eslint/no-unused-vars
+  277:18  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  277:47  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  278:18  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  278:45  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\seanb\edu-dashboard\lib\authorityPackPdf.ts
+  243:12  warning  'addBodyAt' is defined but never used     @typescript-eslint/no-unused-vars
+  334:20  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  334:49  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  335:20  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  335:47  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\seanb\edu-dashboard\lib\communityForum.ts
+  182:48  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\seanb\edu-dashboard\lib\complianceReadiness.ts
+    3:3   warning  'getRequiredArtifactSeeds' is defined but never used  @typescript-eslint/no-unused-vars
+  401:21  warning  'T' is defined but never used                         @typescript-eslint/no-unused-vars
+  404:53  error    Unexpected any. Specify a different type              @typescript-eslint/no-explicit-any
+  411:28  warning  'T' is defined but never used                         @typescript-eslint/no-unused-vars
+  414:53  error    Unexpected any. Specify a different type              @typescript-eslint/no-explicit-any
+
+C:\Users\seanb\edu-dashboard\lib\curriculumSignals.ts
+  164:9  warning  'library' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\seanb\edu-dashboard\lib\guidedStartPdf.ts
+  204:9  warning  'childName' is assigned a value but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\seanb\edu-dashboard\lib\reportCompletionGate.ts
+  315:10  warning  'sectionIssueLabel' is defined but never used   @typescript-eslint/no-unused-vars
+  319:10  warning  'artifactIssueLabel' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\seanb\edu-dashboard\lib\reportDrafts.ts
+  144:27  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  154:38  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  171:28  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\seanb\edu-dashboard\lib\reportEvidenceMapping.ts
+  128:10  warning  'asArray' is defined but never used       @typescript-eslint/no-unused-vars
+  156:53  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\seanb\edu-dashboard\lib\reportSectionActions.ts
+  84:59  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\seanb\edu-dashboard\lib\reportSectionAutofill.ts
+  199:53  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  211:53  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\seanb\edu-dashboard\lib\reporting.ts
+    12:8   warning  'RequiredArtifactSeed' is defined but never used  @typescript-eslint/no-unused-vars
+   274:10  warning  'asStringArray' is defined but never used         @typescript-eslint/no-unused-vars
+   326:10  warning  'terminologyLabelFor' is defined but never used   @typescript-eslint/no-unused-vars
+   653:53  error    Unexpected any. Specify a different type          @typescript-eslint/no-explicit-any
+   663:53  error    Unexpected any. Specify a different type          @typescript-eslint/no-explicit-any
+   675:53  error    Unexpected any. Specify a different type          @typescript-eslint/no-explicit-any
+  1765:62  error    Unexpected any. Specify a different type          @typescript-eslint/no-explicit-any
+
+C:\Users\seanb\edu-dashboard\lib\reporting\buildHomeschoolReport.ts
+   25:16  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   36:16  error    Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  547:15  warning  '_' is defined but never used             @typescript-eslint/no-unused-vars
+
+C:\Users\seanb\edu-dashboard\lib\reporting\intelligence.ts
+  27:3  warning  '_mode' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\seanb\edu-dashboard\lib\studentEvidenceCuration.ts
+  160:46  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\seanb\edu-dashboard\lib\studentProfileSnapshots.ts
+  29:16  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  31:18  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  32:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  33:24  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  34:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  37:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+C:\Users\seanb\edu-dashboard\scripts\assessment-proof\http-harness.cjs
+  3:42  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  4:12  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  4:36  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  4:60  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  5:27  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  8:13  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  9:35  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\seanb\edu-dashboard\scripts\assessment-proof\test-delivery.cjs
+  1:25  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  2:12  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  2:40  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  2:73  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  4:55  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  5:60  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  6:13  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\seanb\edu-dashboard\scripts\assessment-proof\test-integration.cjs
+   1:31   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+   2:10   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+   2:35   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+   2:64   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+   2:101  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+   4:36   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+   5:36   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+   6:60   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+   7:13   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+   8:12   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  74:14   error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\seanb\edu-dashboard\scripts\assessment-proof\test-loader.cjs
+  2:12  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  3:14  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  4:16  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  6:12  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  7:14  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  7:32  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+C:\Users\seanb\edu-dashboard\scripts\assessment-proof\test-logic.cjs
+  1:14  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  2:12  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  3:14  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  4:13  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  5:47  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+  6:10  error  A `require()` style import is forbidden  @typescript-eslint/no-require-imports
+
+✖ 184 problems (107 errors, 77 warnings)
+
