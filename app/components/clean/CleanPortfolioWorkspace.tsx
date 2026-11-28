@@ -641,6 +641,11 @@ function CleanPortfolioWorkspaceBody() {
     [workspace.learners],
   );
   const learnerIdFromQuery = searchParams.get("learner_id") || searchParams.get("learnerId") || "";
+  useEffect(() => {
+    if (!workspace.loading && selectedLearnerId && !workspace.learners.some((learner) => learner.id === selectedLearnerId)) {
+      setSelectedLearnerId("");
+    }
+  }, [selectedLearnerId, workspace.learners, workspace.loading]);
   const latestEvidenceIdFromQuery =
     searchParams.get("latestEvidenceId") || searchParams.get("evidence_entry_id") || "";
   const sourceFromQuery = searchParams.get("source") || "";

@@ -150,4 +150,19 @@ describe("Portfolio scope isolation", () => {
     await settle([record("family-a", "a2", "Mobile Alex record")]);
     expect(screen.getAllByText(/Mobile Alex record/).length).toBeGreaterThan(0);
   });
+
+  it("clears a learner from the previous family and loads the new family", async () => {
+    const view = render(<CleanPortfolioWorkspace />);
+    await waitFor(() => expect(state.requests.length).toBeGreaterThan(0));
+    await settle([record("family-a", "a1", "Alice record")]);
+    fireEvent.change(screen.getByRole("combobox", { name: "Choose learner for learning story" }), { target: { value: "a1" } });
+    await waitFor(() => expect(latest().learner).toBe("a1"));
+    state.family = "family-b";
+    view.rerender(<CleanPortfolioWorkspace />);
+    await waitFor(() => expect(latest().family).toBe("family-b"));
+    await waitFor(() => expect(latest().learner).toBe(""));
+    await settle([record("family-b", "b1", "Bailey family record")]);
+    expect(screen.getAllByText(/Bailey family record/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Alice record/)).toBeNull();
+  });
 });
