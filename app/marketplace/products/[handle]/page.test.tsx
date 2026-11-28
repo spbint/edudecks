@@ -58,5 +58,6 @@ describe("Marketplace product route isolation", () => {
     render(await ProductPage({ params: Promise.resolve({ handle: product.handle }) }));
     expect(screen.getByRole("heading", { name: "Maths Counting Bears" })).toBeTruthy();
     expect(screen.queryByText(/gofindgod\.com/i)).toBeNull();
+    expect(screen.getByRole("link", { name: "Back to collections" }).getAttribute("href")).toBe("/marketplace/collections");
   });
 });
