@@ -33,7 +33,7 @@ describe("Quick Capture doorway", () => {
     expect(shellSource).not.toContain('aria-label="Open help and community"');
     expect(shellSource).not.toContain("<CleanCommunityNotificationsMenu />");
     expect(shellSource).toContain("const quickCaptureReturnPath = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : \"\"}`;");
-    expect(shellSource).toContain("encodeURIComponent(quickCaptureReturnPath)");
+    expect(shellSource).toContain("returnTo: quickCaptureReturnPath");
     const floatingClassName = ["mylearna", "mobile", "quick", "capture"].join("-");
     expect(shellSource).not.toContain(floatingClassName);
     expect(shellSource).not.toMatch(/href=\{`https?:/);

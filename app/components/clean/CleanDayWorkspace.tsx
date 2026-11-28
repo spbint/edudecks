@@ -2693,11 +2693,11 @@ function CleanDayWorkspaceBody() {
               ) : null}
               {myDayPresentationState === "READY_FOR_FIRST_VALUE" ? (
                 <>
-                  <h1 id="my-day-activation-title" style={{ margin: 0, color: "#17204b", fontSize: 28 }}>{isViewingToday ? "Today&apos;s learning" : "Learning on this day"}</h1>
-                  <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>Add one thing to get started. You can plan more whenever you need to.</p>
+                  <h1 id="my-day-activation-title" style={{ margin: 0, color: "#17204b", fontSize: 28 }}>{isViewingToday ? "Today’s learning" : "Learning on this day"}</h1>
+                  <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>Keep a note about something you did together, or plan what comes next.</p>
                   <div style={{ display: "grid", gap: 10, width: "min(100%, 480px)" }}>
-                    <button type="button" onClick={() => { trackFirstValueChoice("add-today"); openQuickAdd(); }} style={primaryButtonStyle}>{isViewingToday ? "Add something for today" : "Add something for this day"}</button>
-                    <Link href={quickCaptureHref} onClick={() => trackFirstValueChoice("capture")} style={{ ...secondaryButtonStyle, textDecoration: "none", textAlign: "center" }}>Capture something you already did</Link>
+                    <Link href={quickCaptureHref} onClick={() => trackFirstValueChoice("capture")} style={{ ...primaryButtonStyle, textDecoration: "none", textAlign: "center" }}>Capture a learning moment</Link>
+                    <button type="button" onClick={() => { trackFirstValueChoice("add-today"); openQuickAdd(); }} style={secondaryButtonStyle}>Plan an activity</button>
                     <Link href={calendarPathBase} onClick={() => trackFirstValueChoice("plan-master-week")} style={{ color: "#1d4ed8", fontWeight: 700, fontSize: 14 }}>Plan our Master Week</Link>
                   </div>
                 </>

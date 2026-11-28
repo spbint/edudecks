@@ -45,8 +45,16 @@ describe("My Day activation safeguards", () => {
     expect(source).toContain("myDayPresentationState ? (");
   });
 
-  it("makes adding today's learning the first-value action", () => {
-    expect(source).toContain("Today&apos;s learning");
+  it("offers capture before planning in the first-value panel", () => {
+    const start = source.indexOf('{myDayPresentationState === "READY_FOR_FIRST_VALUE" ? (');
+    const panel = source.slice(start, source.indexOf('{false ? (', start));
+    expect(panel).toContain("Today’s learning");
+    expect(panel).not.toContain("Today&apos;s learning");
+    expect(panel).toContain("Keep a note about something you did together, or plan what comes next.");
+    expect(panel.indexOf("Capture a learning moment")).toBeLessThan(panel.indexOf("Plan an activity"));
+    expect(panel.indexOf("Plan an activity")).toBeLessThan(panel.indexOf("Plan our Master Week"));
+    expect(panel).toContain("...primaryButtonStyle");
+    expect(panel).toContain("style={secondaryButtonStyle}");
     expect(source).toContain("Learning on this day");
     expect(source).toContain("Add something for today");
     expect(source).toContain("Add something for this day");
