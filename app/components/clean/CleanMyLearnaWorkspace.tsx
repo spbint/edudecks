@@ -268,7 +268,7 @@ function EmptyWorkspace({
 }) {
   return (
     <section style={cardStyle}>
-      <h2 style={{ margin: 0, color: "#17204b", fontSize: 20 }}>{title}</h2>
+      <h2 className="family-section-heading" style={{ margin: 0, color: "#17204b", }}>{title}</h2>
       <p style={{ ...quietTextStyle, margin: "10px 0 0" }}>{body}</p>
       {href && label ? <div style={{ marginTop: 16 }}><Link href={href} style={primaryActionStyle}>{label}</Link></div> : null}
     </section>
@@ -307,7 +307,7 @@ function WhereWeAreSection({
     >
       <div style={{ display: "grid", gap: 5, padding: "4px 2px" }}>
         <p style={{ margin: 0, color: "#6c4df6", fontSize: 12, fontWeight: 850, letterSpacing: "0.08em", textTransform: "uppercase" }}>Learning overview</p>
-        <h2 id="where-we-are-heading" style={{ margin: 0, color: "#17204b", fontSize: 24 }}>What we currently know about {learnerName}&apos;s learning</h2>
+        <h2 className="family-section-heading" id="where-we-are-heading" style={{ margin: 0, color: "#17204b", }}>What we currently know about {learnerName}&apos;s learning</h2>
         <p style={{ ...quietTextStyle, margin: 0 }}>See the current learning position, the evidence around it and the next useful step for each active area.</p>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
@@ -940,7 +940,7 @@ export default function CleanMyLearnaWorkspace() {
           </label>
           <div>
             <p style={{ margin: 0, color: "#6c4df6", fontSize: 12, fontWeight: 850, letterSpacing: "0.08em", textTransform: "uppercase" }}>My Learna</p>
-            <h1 id="my-learna-heading" style={{ margin: "6px 0 0", color: "#17204b", fontSize: "clamp(28px, 6vw, 46px)", lineHeight: 1.05 }}>What we currently know about {selectedLearnerName}&apos;s learning</h1>
+            <h1 className="family-page-title" id="my-learna-heading" style={{ margin: "6px 0 0", color: "#17204b", }}>What we currently know about {selectedLearnerName}&apos;s learning</h1>
             <p style={{ ...quietTextStyle, margin: "12px 0 0", fontSize: 16 }}>Understand what the evidence suggests, what the family has seen in everyday learning, what remains unknown and what to do next.</p>
           </div>
         </div>
@@ -971,7 +971,7 @@ export default function CleanMyLearnaWorkspace() {
       <section aria-labelledby="current-learning-heading" style={{ display: "grid", gap: 12 }}>
         <div style={{ display: "grid", gap: 5, padding: "4px 2px" }}>
           <p style={{ margin: 0, color: "#6c4df6", fontSize: 12, fontWeight: 850, letterSpacing: "0.08em", textTransform: "uppercase" }}>Current learning</p>
-          <h2 id="current-learning-heading" style={{ margin: 0, color: "#17204b", fontSize: 24 }}>What {selectedLearnerName} is working on</h2>
+          <h2 className="family-section-heading" id="current-learning-heading" style={{ margin: 0, color: "#17204b", }}>What {selectedLearnerName} is working on</h2>
           <p style={{ ...quietTextStyle, margin: 0 }}>Assessment checks and family confirmation provide the current learning view. Everyday learning records add context without changing the judgement automatically.</p>
           <p style={{ ...quietTextStyle, margin: 0, fontSize: 13 }}>The trusted assessment view is starting with Maths Starting Point — Number &amp; Operations. Other areas show family-confirmed pathways and saved learning evidence without claiming equivalent assessment coverage.</p>
         </div>
@@ -983,7 +983,7 @@ export default function CleanMyLearnaWorkspace() {
         {attemptsLoading ? <p role="status" style={{ ...quietTextStyle, margin: 0, fontSize: 13 }}>Loading completed checks...</p> : null}
       </section>
       {readOnlyIntelligence.currentProfile || latestJudgement ? <section style={{ ...cardStyle, display: "grid", gap: 10 }}>
-        <h2 style={{ margin: 0, color: "#17204b", fontSize: 21 }}>Why MyLearna thinks that</h2>
+        <h2 className="family-section-heading" style={{ margin: 0, color: "#17204b", }}>Why MyLearna thinks that</h2>
         {readOnlyIntelligence.currentProfile ? <>
           <p style={{ ...quietTextStyle, margin: 0 }}>The latest Number &amp; Operations check is interpreted across five separate learning areas. Each view below comes from the accepted assessment evidence for that area.</p>
           <div role="list" aria-label="Assessment evidence explanations" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 210px), 1fr))", gap: 10 }}>

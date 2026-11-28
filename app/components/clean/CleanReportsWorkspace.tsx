@@ -191,7 +191,7 @@ function ReportReadinessCard({
     <section aria-labelledby="report-readiness-title" style={{ ...helperCardStyle, borderColor: "#bfdbfe" }}>
       <div style={{ display: "grid", gap: 5 }}>
         <p style={{ margin: 0, color: "#2563eb", fontSize: 12, fontWeight: 850, letterSpacing: "0.08em", textTransform: "uppercase" }}>Your learning record</p>
-        <h2 id="report-readiness-title" style={{ margin: 0, color: "#17204b", fontSize: 21 }}>Your report is already taking shape.</h2>
+        <h2 className="family-section-heading" id="report-readiness-title" style={{ margin: 0, color: "#17204b", }}>Your report is already taking shape.</h2>
         <p style={{ margin: 0, color: "#475569", lineHeight: 1.55, fontSize: 14 }}>{period ? `${learnerLabel} · ${period.title}` : "Learning records available for your reports."}</p>
       </div>
       {!summary.recordCount ? (
@@ -596,7 +596,7 @@ function ReportBuildStepCard({
             Step {stepNumber}
           </div>
           <div style={{ display: "grid", gap: 6 }}>
-            <h2 style={{ margin: 0, color: "#0f172a", fontSize: 22 }}>{title}</h2>
+            <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a", }}>{title}</h2>
             <p style={{ margin: 0, color: "#475569", lineHeight: 1.7 }}>{helperText}</p>
           </div>
         </div>
@@ -1571,7 +1571,7 @@ function CleanReportsWorkspaceBody() {
             >
               Prepare a report
               </div>
-              <h1 style={{ margin: 0, fontSize: 26, color: "#17204B", fontWeight: 650 }}>My Reports</h1>
+              <h1 className="family-page-title" style={{ margin: 0, color: "#17204B", }}>My Reports</h1>
               <p style={{ margin: 0, color: "#334155", lineHeight: 1.6, fontWeight: 700 }}>
                 Create a clear learning report.
               </p>
@@ -1621,7 +1621,7 @@ function CleanReportsWorkspaceBody() {
 
         {!workspace.loading && !workspace.schemaMissing && workspace.requiresFamilyCreation ? (
           <section style={cardStyle}>
-            <h2 style={{ marginTop: 0, color: "#0f172a" }}>Create family profile first</h2>
+            <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Create family profile first</h2>
             <p style={{ margin: 0, color: "#475569" }}>
               Create your family profile first, then prepare reports here.
             </p>
@@ -1630,7 +1630,7 @@ function CleanReportsWorkspaceBody() {
 
         {readyForReports && !workspace.learners.length ? (
           <section style={cardStyle}>
-            <h2 style={{ marginTop: 0, color: "#0f172a" }}>Add a learner first</h2>
+            <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Add a learner first</h2>
             <p style={{ margin: 0, color: "#475569" }}>
               Add a learner before starting a report.
             </p>
@@ -1642,7 +1642,7 @@ function CleanReportsWorkspaceBody() {
             {brentModeActive ? (
               <section style={cardStyle}>
                 <div style={{ display: "grid", gap: 8 }}>
-                  <h2 style={{ margin: 0, color: "#0f172a" }}>
+                  <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>
                     Brent evidence pathway active
                   </h2>
                   <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>
@@ -1655,7 +1655,7 @@ function CleanReportsWorkspaceBody() {
             <section className="mylearna-reports-setup" style={cardStyle}>
               <div style={{ display: "grid", gap: 12 }}>
                 <div>
-                  <h2 style={{ margin: 0, color: "#0f172a" }}>Report setup</h2>
+                  <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>Report setup</h2>
                   <p style={{ margin: "8px 0 0", color: "#475569", lineHeight: 1.6 }}>
                     Choose the learner and dates.
                   </p>
@@ -2643,7 +2643,7 @@ function CleanReportsWorkspaceBody() {
                         >
                           Active report
                         </div>
-                        <h2 style={{ margin: 0, color: "#0f172a", fontSize: 22 }}>
+                        <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a", }}>
                           {selectedReport.title}
                         </h2>
                         <p style={{ margin: 0, color: "#475569", lineHeight: 1.7 }}>
@@ -2864,7 +2864,7 @@ function CleanReportsWorkspaceBody() {
                   }}
                 >
                   <div>
-                    <h2 style={{ margin: 0, color: "#0f172a" }}>Historical reports</h2>
+                    <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>Historical reports</h2>
                     <p style={{ margin: "8px 0 0", color: "#475569", lineHeight: 1.6 }}>
                       Previous learning records stay here if you need them. Keep the current learning year flow above as the main parent view.
                     </p>
@@ -3039,9 +3039,9 @@ function CleanReportsWorkspaceBody() {
             }}
           >
             <div style={{ display: "grid", gap: 8 }}>
-              <h2
+              <h2 className="family-section-heading"
                 id="report-action-confirmation-title"
-                style={{ margin: 0, color: "#0f172a", fontSize: 24 }}
+                style={{ margin: 0, color: "#0f172a", }}
               >
                 {pendingReportAction.type === "delete"
                   ? "Delete this report?"

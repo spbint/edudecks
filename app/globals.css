@@ -1,5 +1,42 @@
 @import "tailwindcss";
 
+/* Shared family workspace typography; public hero and print layouts retain their own rules. */
+:root {
+  --family-title-size: 28px;
+  --family-section-size: 21px;
+  --family-body-size: 16px;
+  --family-label-size: 14px;
+}
+
+.family-page-title {
+  font-size: var(--family-title-size);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.family-section-heading {
+  font-size: var(--family-section-size);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.mylearna-v2-content-main {
+  font-size: var(--family-body-size);
+  line-height: 1.5;
+}
+
+.mylearna-v2-content-main :where(input, select, textarea) {
+  font-family: inherit;
+  font-size: var(--family-body-size);
+  line-height: 1.5;
+}
+
+@media (max-width: 767px) {
+  :root { --family-title-size: 24px; --family-section-size: 20px; }
+}
+
 @font-face {
   font-family: "Nunito";
   src: url("/fonts/nunito-latin.woff") format("woff");

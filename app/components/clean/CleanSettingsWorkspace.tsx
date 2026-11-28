@@ -837,7 +837,7 @@ function CleanSettingsWorkspaceBody() {
             >
               Family settings
             </div>
-            <h1 style={{ margin: 0, fontSize: 26, color: "#17204B", fontWeight: 650 }}>{settingsHeading}</h1>
+            <h1 className="family-page-title" style={{ margin: 0, color: "#17204B", }}>{settingsHeading}</h1>
             <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>
               Set curriculum, reporting, and planning preferences.
             </p>
@@ -894,7 +894,7 @@ function CleanSettingsWorkspaceBody() {
         {!workspace.loading && !workspace.schemaMissing && workspace.profile ? (
           <>
             <section className="mylearna-settings-summary" style={cardStyle}>
-              <h2 style={{ marginTop: 0, color: "#0f172a" }}>Current family settings</h2>
+              <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Current family settings</h2>
               <p style={{ marginTop: 0, color: "#475569", lineHeight: 1.6 }}>
                 These settings shape how MyLearna frames planning, portfolios, and reports for your family.
               </p>
@@ -974,7 +974,7 @@ function CleanSettingsWorkspaceBody() {
 
             {signupPrefill && !safe(workspace.profile.countryCode) ? (
               <section className="mylearna-settings-signup-context" style={{ ...cardStyle, borderColor: "#bfdbfe", background: "#f8fbff" }}>
-                <h2 style={{ marginTop: 0, color: "#0f172a" }}>Signup context</h2>
+                <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Signup context</h2>
                 <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>
                   You shared this while starting your account. Use it as a guide when choosing your
                   country, region and reporting context below.
@@ -1005,7 +1005,7 @@ function CleanSettingsWorkspaceBody() {
                 data-guidance-id="settings-region-curriculum"
                 style={cardStyle}
               >
-                <h2 style={{ marginTop: 0, color: "#0f172a" }}>Edit family settings</h2>
+                <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Edit family settings</h2>
                 <p className="mylearna-settings-form-copy" style={{ marginTop: 0, color: "#475569", lineHeight: 1.6 }}>
                   Keep this simple: choose your family context, how you want weeks to start, and how MyLearna should frame reports.
                 </p>
@@ -1342,7 +1342,7 @@ function CleanSettingsWorkspaceBody() {
             ) : null}
 
             <section id="setup-status" style={cardStyle}>
-              <h2 style={{ marginTop: 0, color: "#0f172a" }}>Setup status</h2>
+              <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Setup status</h2>
               {brentModeActive ? (
                 <div style={{ display: "grid", gap: 8 }}>
                   <strong style={{ color: "#0f172a" }}>Authority template ready</strong>
@@ -1361,7 +1361,7 @@ function CleanSettingsWorkspaceBody() {
 
             {!firstSetupMode ? (
             <section data-guidance-id="settings-next-calendar" style={cardStyle}>
-              <h2 style={{ marginTop: 0, color: "#0f172a" }}>Next step: Planning Setup</h2>
+              <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Next step: Planning Setup</h2>
               <p style={{ marginTop: 0, color: "#475569", lineHeight: 1.6 }}>
                 After your settings are saved, set your learning year, periods and usual week.
               </p>
