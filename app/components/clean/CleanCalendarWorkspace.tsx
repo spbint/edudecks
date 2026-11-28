@@ -640,7 +640,7 @@ function CleanRhythmBlockPopover({
           >
             Master Week
           </div>
-          <h2 style={{ margin: 0, color: "#0f172a" }}>
+          <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>
             {mode === "edit" ? "Edit Master Week block" : "Add Master Week block"}
           </h2>
           <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>
@@ -1032,7 +1032,7 @@ function MobileCalendarContent({
       style={{ maxWidth: 680, margin: "0 auto", display: "grid", gap: 14, minWidth: 0 }}
     >
       <header style={{ display: "grid", gap: 5 }}>
-        <h1 id="mobile-calendar-title" style={{ margin: 0, color: "#17204b", fontSize: 24, lineHeight: 1.15 }}>
+        <h1 className="family-page-title" id="mobile-calendar-title" style={{ margin: 0, color: "#17204b", }}>
           Calendar
         </h1>
         <p style={{ margin: 0, color: "#64748b", fontSize: 14, lineHeight: 1.45 }}>
@@ -4010,7 +4010,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
           <section className="mylearna-planning-setup-intro" style={cardStyle}>
             <div style={{ display: "grid", gap: 8 }}>
               <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", color: "#64748b", textTransform: "uppercase" }}>Account setup</div>
-              <h1 style={{ margin: 0, fontSize: 28, color: "#0f172a" }}>Planning Setup</h1>
+              <h1 className="family-page-title" style={{ margin: 0, color: "#0f172a" }}>Planning Setup</h1>
               <p style={{ ...secondaryTextStyle, margin: 0 }}>Set the structure you usually follow. Changes apply to upcoming weeks; adjust this week in My Plan.</p>
             </div>
           </section>
@@ -4039,7 +4039,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
               >
                 Calendar
               </div>
-              <h1 style={{ margin: 0, fontSize: 28, color: "#0f172a" }}>Current Calendar</h1>
+              <h1 className="family-page-title" style={{ margin: 0, color: "#0f172a" }}>Current Calendar</h1>
               <p style={{ ...secondaryTextStyle, margin: 0, fontWeight: 700 }}>
                 {formatWeekRangeLabel(selectedWeekStart, selectedWeekEnd)}
               </p>
@@ -4085,7 +4085,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
               >
                 Calendar
               </span>
-              <h2 style={{ margin: 0, color: "#0f172a" }}>Choose a planning view</h2>
+              <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>Choose a planning view</h2>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <button
                   type="button"
@@ -4143,7 +4143,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
 
         {!workspace.loading && workspace.schemaMissing ? (
           <section style={cardStyle}>
-            <h2 style={{ marginTop: 0, color: "#0f172a" }}>Planning setup not ready yet</h2>
+            <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Planning setup not ready yet</h2>
             <p style={secondaryTextStyle}>
               The planning tools are not ready on this install yet, so this page cannot load.
             </p>
@@ -4159,7 +4159,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
 
         {!workspace.loading && !workspace.schemaMissing && workspace.requiresFamilyCreation ? (
           <section style={cardStyle}>
-            <h2 style={{ marginTop: 0, color: "#0f172a" }}>Create family profile first</h2>
+            <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Create family profile first</h2>
             <p style={secondaryTextStyle}>
               This calendar is family-based. Create your family profile first on{" "}
               <Link href="/my-profile">My Profile</Link>.
@@ -4169,7 +4169,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
 
         {readyForCalendar && !workspace.learners.length ? (
           <section style={cardStyle}>
-            <h2 style={{ marginTop: 0, color: "#0f172a" }}>Add a learner first</h2>
+            <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Add a learner first</h2>
             <p style={secondaryTextStyle}>
               Add at least one learner on <Link href="/my-profile">My Profile</Link> before
                       setting learning periods or building your Master Week.
@@ -4207,7 +4207,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                     >
                       Calendar
                     </span>
-                    <h2 style={{ margin: 0, color: "#0f172a" }}>
+                    <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>
                       Your planning view is ready
                     </h2>
                     <p style={{ ...secondaryTextStyle, margin: 0 }}>
@@ -4301,7 +4301,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                     >
                       Current Calendar
                     </div>
-                    <h2 style={{ margin: 0, color: "#0f172a" }}>Current Calendar</h2>
+                    <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>Current Calendar</h2>
                     <p style={{ ...secondaryTextStyle, margin: 0 }}>
                       Real planned learning, by date. Today&apos;s blocks flow through to My Day.
                     </p>
@@ -4879,7 +4879,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
             <section style={cardStyle}>
               <div style={{ display: "grid", gap: 14 }}>
                 <div>
-                  <h2 style={{ margin: 0, color: "#0f172a" }}>What this means</h2>
+                  <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>What this means</h2>
                   <p style={{ ...secondaryTextStyle, marginTop: 8 }}>
                     Keep the planning terms. Use the short notes below when you need a quick
                     reminder of what belongs where.
@@ -4991,7 +4991,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                     }}
                   >
                     <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
-                      <h2 style={{ margin: 0, color: "#0f172a" }}>Calendar settings</h2>
+                      <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>Calendar settings</h2>
                       <p style={{ ...secondaryTextStyle, margin: 0 }}>
                         Set learning dates, terms and breaks when you need them.
                       </p>
@@ -6018,7 +6018,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                 {calendarHandoffState === "year" ? (
                   <div style={{ display: "grid", gap: 12 }}>
                     <div>
-                      <h2 style={{ margin: 0, color: "#0f172a" }}>Set your learning year</h2>
+                      <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>Set your learning year</h2>
                       <p style={{ ...secondaryTextStyle, marginTop: 8 }}>
                         Choose the date range MyLearna should plan inside.
                       </p>
@@ -6033,7 +6033,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                   calendarHandoffState === "period-after-break" ? (
                   <div style={{ display: "grid", gap: 12 }}>
                     <div>
-                      <h2 style={{ margin: 0, color: "#0f172a" }}>
+                      <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>
                         Add your first learning period
                       </h2>
                       <p style={{ ...secondaryTextStyle, marginTop: 8 }}>
@@ -6055,7 +6055,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                 ) : calendarHandoffState === "master-week" ? (
                   <div style={{ display: "grid", gap: 12 }}>
                     <div>
-                      <h2 style={{ margin: 0, color: "#0f172a" }}>
+                      <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>
                         Add your first weekly learning block
                       </h2>
                       <p style={{ ...secondaryTextStyle, marginTop: 8 }}>
@@ -6083,7 +6083,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                 ) : (
                   <div style={{ display: "grid", gap: 12 }}>
                     <div>
-                      <h2 style={{ margin: 0, color: "#0f172a" }}>
+                      <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>
                         Your first learning plan is ready
                       </h2>
                       <p style={{ ...secondaryTextStyle, marginTop: 8 }}>
@@ -6116,7 +6116,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                   }}
                 >
                   <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
-                    <h2 style={{ margin: 0, color: "#0f172a" }}>Master Week</h2>
+                    <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>Master Week</h2>
                     <p style={{ ...secondaryTextStyle, margin: 0 }}>
                       Set up the week you normally follow. Current Calendar remains the real dated plan.
                     </p>
@@ -7494,7 +7494,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
 
             {!firstSetupMode && shouldShowCalendarNextStep ? (
             <section data-guidance-id="calendar-next-day" style={cardStyle}>
-              <h2 style={{ marginTop: 0, color: "#0f172a" }}>Next step: My Day</h2>
+              <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Next step: My Day</h2>
               <p style={secondaryTextStyle}>
                 Open My Day when you are ready to focus on today&apos;s learning.
               </p>
@@ -7561,9 +7561,9 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
             }}
           >
             <div style={{ display: "grid", gap: 8 }}>
-              <h2
+              <h2 className="family-section-heading"
                 id="calendar-delete-confirmation-title"
-                style={{ margin: 0, color: "#0f172a", fontSize: 24 }}
+                style={{ margin: 0, color: "#0f172a", }}
               >
                 {pendingDelete.type === "academic-year"
                   ? "Delete this learning year?"

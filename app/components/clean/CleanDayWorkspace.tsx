@@ -353,7 +353,7 @@ function AddCustomLearningSection({
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
         <div style={{ display: "grid", gap: 4 }}>
           <p style={{ margin: 0, color: "#2563eb", fontSize: 12, fontWeight: 850, letterSpacing: "0.08em", textTransform: "uppercase" }}>Add learning</p>
-          <h2 id={compact ? "mobile-add-learning-title" : "add-learning-title"} style={{ margin: 0, color: "#17204b", fontSize: compact ? 16 : 20 }}>Bring your own learning into focus.</h2>
+          <h2 className="family-section-heading" id={compact ? "mobile-add-learning-title" : "add-learning-title"} style={{ margin: 0, color: "#17204b", }}>Bring your own learning into focus.</h2>
         </div>
         <button type="button" onClick={() => { setOpen((value) => !value); setError(null); }} style={secondaryButtonStyle}>{open ? "Close" : "Add learning"}</button>
       </div>
@@ -504,9 +504,9 @@ function OnDeckSection({
         >
           On deck
         </p>
-        <h2
+        <h2 className="family-section-heading"
           id={compact ? "mobile-on-deck-title" : "on-deck-title"}
-          style={{ margin: 0, color: "#17204b", fontSize: compact ? 16 : 20 }}
+          style={{ margin: 0, color: "#17204b", }}
         >
           Keep the next few pieces of learning in focus.
         </h2>
@@ -725,7 +725,7 @@ function RecoverMyWeekSection({
         <p style={{ margin: 0, color: "#2563eb", fontSize: 12, fontWeight: 850, letterSpacing: "0.08em", textTransform: "uppercase" }}>
           Recover my week
         </p>
-        <h2 id="recover-my-week-title" style={{ margin: 0, color: "#17204b", fontSize: 20 }}>
+        <h2 className="family-section-heading" id="recover-my-week-title" style={{ margin: 0, color: "#17204b", }}>
           Plans change. Choose what still matters.
         </h2>
         <p style={{ margin: 0, color: "#475569", lineHeight: 1.55, fontSize: 14 }}>
@@ -977,7 +977,7 @@ function MobileTodayContent({
       style={{ maxWidth: 680, margin: "0 auto", display: "grid", gap: 14, minWidth: 0 }}
     >
       <header style={{ display: "grid", gap: 5 }}>
-        <h1 id="mobile-today-title" style={{ margin: 0, color: "#17204b", fontSize: 24, lineHeight: 1.15 }}>
+        <h1 className="family-page-title" id="mobile-today-title" style={{ margin: 0, color: "#17204b", }}>
           Today
         </h1>
         <p style={{ margin: 0, color: "#64748b", fontSize: 14, fontWeight: 650 }}>
@@ -2611,7 +2611,7 @@ function CleanDayWorkspaceBody() {
               >
                 Today
               </span>
-              <h2 style={{ margin: 0, color: "#0f172a" }}>Today&apos;s plan</h2>
+              <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>Today&apos;s plan</h2>
               <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>
                 Your family workspace is connecting. This page is ready for today&apos;s plan
                 and will fill in the learner details as they arrive.
@@ -2682,7 +2682,7 @@ function CleanDayWorkspaceBody() {
               </p>
               {myDayPresentationState === "SETUP_INCOMPLETE" ? (
                 <>
-                  <h1 id="my-day-activation-title" style={{ margin: 0, color: "#17204b", fontSize: 28 }}>Let&apos;s get MyLearna ready for your family.</h1>
+                  <h1 className="family-page-title" id="my-day-activation-title" style={{ margin: 0, color: "#17204b", }}>Let&apos;s get MyLearna ready for your family.</h1>
                   <Link href={accountSetup.nextAction.href} style={primaryButtonStyle}>{accountSetup.nextAction.label}</Link>
                   {accountSetup.hasLearner ? (
                     <Link href={quickCaptureHref} style={{ ...secondaryButtonStyle, textDecoration: "none", width: "fit-content" }}>
@@ -2693,7 +2693,7 @@ function CleanDayWorkspaceBody() {
               ) : null}
               {myDayPresentationState === "READY_FOR_FIRST_VALUE" ? (
                 <>
-                  <h1 id="my-day-activation-title" style={{ margin: 0, color: "#17204b", fontSize: "clamp(1.5rem, 4vw, 1.75rem)", lineHeight: 1.15, fontWeight: 800, textWrap: "balance" }}>{isViewingToday ? "Today’s learning" : "Learning on this day"}</h1>
+                  <h1 className="family-page-title" id="my-day-activation-title" style={{ margin: 0, color: "#17204b", textWrap: "balance" }}>{isViewingToday ? "Today’s learning" : "Learning on this day"}</h1>
                   <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>Keep a note about something you did together, or plan what comes next.</p>
                   <div style={{ display: "grid", gap: 10, width: "min(100%, 480px)" }}>
                     <Link href={quickCaptureHref} onClick={() => trackFirstValueChoice("capture")} style={{ ...primaryButtonStyle, textDecoration: "none", textAlign: "center" }}>Capture a learning moment</Link>
@@ -2704,7 +2704,7 @@ function CleanDayWorkspaceBody() {
               ) : null}
               {false ? (
                 <>
-                  <h1 id="my-day-activation-title" style={{ margin: 0, color: "#17204b", fontSize: 28 }}>{isViewingToday ? "Nothing scheduled for today yet." : "Nothing scheduled for this day yet."}</h1>
+                  <h1 className="family-page-title" id="my-day-activation-title" style={{ margin: 0, color: "#17204b", }}>{isViewingToday ? "Nothing scheduled for today yet." : "Nothing scheduled for this day yet."}</h1>
                   <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>{isViewingToday ? "Add something for today, capture learning that already happened, or open My Calendar." : "Add something for this day, capture learning that already happened, or open My Calendar."}</p>
                   <button type="button" onClick={openQuickAdd} style={{ ...primaryButtonStyle, width: "fit-content" }}>{isViewingToday ? "Add something for today" : "Add something for this day"}</button>
                   <Link href={quickCaptureHref} style={{ ...secondaryButtonStyle, textDecoration: "none", width: "fit-content" }}>
@@ -2747,7 +2747,7 @@ function CleanDayWorkspaceBody() {
                     <p style={{ margin: 0, color: "#64748b", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>
                       My Day
                     </p>
-                    <h1 style={{ margin: 0, color: "#17204b", fontSize: 28, lineHeight: 1.15, letterSpacing: "-0.02em" }}>
+                    <h1 className="family-page-title" style={{ margin: 0, color: "#17204b", letterSpacing: "-0.02em" }}>
                       {isViewingToday ? "Today’s learning" : "Learning for this day"}
                     </h1>
                     <p style={{ margin: 0, color: "#475569", fontWeight: 650 }}>
@@ -2808,12 +2808,10 @@ function CleanDayWorkspaceBody() {
                       >
                         {isViewingToday ? "Today’s flow" : "Family day"}
                       </div>
-                      <h2
+                      <h2 className="family-section-heading"
                         style={{
                           margin: 0,
                           color: "#0f172a",
-                          fontSize: 30,
-                          lineHeight: 1.08,
                           letterSpacing: "-0.03em",
                         }}
                       >
@@ -3408,7 +3406,7 @@ function CleanDayWorkspaceBody() {
                   <p style={{ margin: 0, color: "#2563eb", fontWeight: 800, fontSize: 13 }}>
                     Next step
                   </p>
-                  <h2 style={{ margin: 0, color: "#0f172a", fontSize: 20 }}>
+                  <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a", }}>
                     Explore My Pathways
                   </h2>
                   <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>

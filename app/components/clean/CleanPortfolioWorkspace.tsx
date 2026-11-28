@@ -437,7 +437,7 @@ function MobilePortfolioContent({
       style={{ maxWidth: 680, margin: "0 auto", display: "grid", gap: 14, minWidth: 0 }}
     >
       <header style={{ display: "grid", gap: 5 }}>
-        <h1 id="mobile-portfolio-title" style={{ margin: 0, color: "#17204b", fontSize: 24, lineHeight: 1.15 }}>
+        <h1 className="family-page-title" id="mobile-portfolio-title" style={{ margin: 0, color: "#17204b", }}>
           Recent learning
         </h1>
         <p style={{ margin: 0, color: "#64748b", fontSize: 14, lineHeight: 1.45 }}>
@@ -1413,7 +1413,7 @@ function CleanPortfolioWorkspaceBody() {
             >
               {showPortfolioGuidance ? "Best evidence" : "My Portfolio"}
             </div>
-            <h1 style={{ margin: 0, fontSize: hasPortfolioEvidence ? 24 : 26, color: "#17204B", fontWeight: 650 }}>{portfolioHeading}</h1>
+            <h1 className="family-page-title" style={{ margin: 0, color: "#17204B", }}>{portfolioHeading}</h1>
             {showPortfolioGuidance ? (
               <>
                 <p style={{ margin: 0, color: "#334155", lineHeight: 1.6, fontWeight: 700 }}>
@@ -1484,7 +1484,7 @@ function CleanPortfolioWorkspaceBody() {
 
         {!workspace.loading && !workspace.schemaMissing && workspace.requiresFamilyCreation ? (
           <section style={cardStyle}>
-            <h2 style={{ marginTop: 0, color: "#0f172a" }}>Create family profile first</h2>
+            <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Create family profile first</h2>
             <p style={{ margin: 0, color: "#475569" }}>
               Create your family profile first, then build the portfolio.
             </p>
@@ -1493,7 +1493,7 @@ function CleanPortfolioWorkspaceBody() {
 
         {readyForPortfolio && !workspace.learners.length ? (
           <section style={cardStyle}>
-            <h2 style={{ marginTop: 0, color: "#0f172a" }}>Add a learner first</h2>
+            <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Add a learner first</h2>
             <p style={{ margin: 0, color: "#475569" }}>
               Add a learner before choosing portfolio evidence.
             </p>
@@ -1547,7 +1547,7 @@ function CleanPortfolioWorkspaceBody() {
                   >
                     Learning story
                   </div>
-                  <h2 style={{ margin: 0, color: "#0f172a", fontSize: 24 }}>
+                  <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a", }}>
                     {selectedLearnerLabel
                       ? `${selectedLearnerLabel}'s recent learning`
                       : "Your family's recent learning"}
@@ -1684,7 +1684,7 @@ function CleanPortfolioWorkspaceBody() {
                     >
                       Just captured
                     </div>
-                    <h2 style={{ margin: 0, color: "#0f172a", fontSize: 22 }}>
+                    <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a", }}>
                       {portfolioCardTitle(justCapturedItem)}
                     </h2>
                     <div style={{ color: "#0f766e", lineHeight: 1.6 }}>
@@ -1793,7 +1793,7 @@ function CleanPortfolioWorkspaceBody() {
                   >
                     Learning story
                   </div>
-                  <h2 style={{ margin: 0, color: "#0f172a", fontSize: 20 }}>
+                  <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a", }}>
                     Highlights and recent learning
                   </h2>
                   <p style={{ margin: 0, color: "#475569", lineHeight: 1.5 }}>
@@ -1906,7 +1906,7 @@ function CleanPortfolioWorkspaceBody() {
                 }}
               >
                 <div>
-                  <h2 style={{ margin: 0, color: "#0f172a", fontSize: 20, fontWeight: 650 }}>Portfolio filters</h2>
+                  <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a", }}>Portfolio filters</h2>
                   <p style={{ margin: "8px 0 0", color: "#475569" }}>
                     Find the best pieces quickly.
                   </p>
@@ -2011,7 +2011,7 @@ function CleanPortfolioWorkspaceBody() {
             <section data-guidance-id="portfolio-evidence-list" style={cardStyle}>
               {assessmentEvidenceEvents.length || !hasPortfolioEvidence ? (
                 <>
-                  <h2 style={{ marginTop: 0, color: "#0f172a" }}>Pathway checks</h2>
+                  <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Pathway checks</h2>
                   <p style={{ marginTop: 0, color: "#64748b", lineHeight: 1.6 }}>
                     Recent pathway check-ins are shown here for reference alongside other
                     evidence notes.
@@ -2091,7 +2091,7 @@ function CleanPortfolioWorkspaceBody() {
                 </div>
               ) : null}
 
-              <h2 style={{ marginTop: 0, color: "#0f172a" }}>Captured evidence</h2>
+              <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Captured evidence</h2>
               <p style={{ marginTop: 0, color: "#64748b", lineHeight: 1.6 }}>
                 Everything shown here has been added to Portfolio. Feature the examples you
                 want to stand out.
@@ -2469,7 +2469,7 @@ function CleanPortfolioWorkspaceBody() {
               }}
             >
               <div style={{ display: "grid", gap: 6 }}>
-                <h2 id="portfolio-pathway-link-title" style={{ margin: 0, color: "#0f172a", fontSize: 21 }}>
+                <h2 className="family-section-heading" id="portfolio-pathway-link-title" style={{ margin: 0, color: "#0f172a", }}>
                   Link to a Pathway step
                 </h2>
                 <p style={{ margin: 0, color: "#475569", lineHeight: 1.5 }}>
@@ -2543,7 +2543,7 @@ function CleanPortfolioWorkspaceBody() {
               }}
             >
               <div style={{ display: "grid", gap: 8 }}>
-                <h2 style={{ margin: 0, color: "#0f172a", fontSize: 24 }}>
+                <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a", }}>
                   Delete this evidence note?
                 </h2>
                 <p style={{ margin: 0, color: "#475569", lineHeight: 1.7 }}>

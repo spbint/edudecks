@@ -2701,7 +2701,7 @@ function CleanCaptureWorkspaceBody() {
             >
               Learning moments
             </div>
-            <h1 style={{ margin: 0, fontSize: 26, color: "#17204B", fontWeight: 650 }}>Capture learning</h1>
+            <h1 className="family-page-title" style={{ margin: 0, color: "#17204B", }}>Capture learning</h1>
             <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>
               Save a learning moment privately. It starts in your Portfolio, and you can add more detail later.
             </p>
@@ -2820,7 +2820,7 @@ function CleanCaptureWorkspaceBody() {
 
         {!workspace.loading && !workspace.schemaMissing && workspace.requiresFamilyCreation ? (
           <section style={cardStyle}>
-            <h2 style={{ marginTop: 0, color: "#0f172a" }}>Create family profile first</h2>
+            <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Create family profile first</h2>
             <p style={{ margin: 0, color: "#475569" }}>
               Create your family profile first, then save learning moments here.
             </p>
@@ -2829,7 +2829,7 @@ function CleanCaptureWorkspaceBody() {
 
         {readyForCapture && !workspace.learners.length ? (
           <section style={cardStyle}>
-            <h2 style={{ marginTop: 0, color: "#0f172a" }}>Add a learner first</h2>
+            <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Add a learner first</h2>
             <p style={{ margin: 0, color: "#475569" }}>
               Add a learner before saving a learning moment.
             </p>
@@ -2901,7 +2901,7 @@ function CleanCaptureWorkspaceBody() {
                 }}
               >
                 <div>
-                  <h2 data-guidance-id="capture-evidence-type" style={{ margin: 0, color: "#0f172a", fontSize: 20, fontWeight: 650 }}>
+                  <h2 className="family-section-heading" data-guidance-id="capture-evidence-type" style={{ margin: 0, color: "#0f172a", }}>
                     {worksheetEvidenceMode ? "Record completed work" : "Record learning"}
                   </h2>
                   <p className="mylearna-capture-form-intro" style={{ margin: "8px 0 0", color: "#475569" }}>
@@ -4239,7 +4239,7 @@ function CleanCaptureWorkspaceBody() {
             !workspace.setupLoading &&
             !workspace.setupStatus.hasEvidence ? (
             <section data-guidance-id="capture-next-portfolio" style={cardStyle}>
-              <h2 style={{ marginTop: 0, color: "#0f172a" }}>Next step: My Portfolio</h2>
+              <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Next step: My Portfolio</h2>
               <p style={{ marginTop: 0, color: "#475569", lineHeight: 1.6 }}>
                 After you capture useful evidence, review it in My Portfolio and choose
                 what should support reporting later.
@@ -4276,7 +4276,7 @@ function CleanCaptureWorkspaceBody() {
                 >
                   <div style={{ display: "grid", gap: 6 }}>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-                      <h2 style={{ margin: 0, color: "#0f172a", fontSize: 22 }}>
+                      <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a", }}>
                         Recent learning
                       </h2>
                       <span
