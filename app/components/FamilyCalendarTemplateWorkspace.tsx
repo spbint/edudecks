@@ -1164,6 +1164,7 @@ export default function FamilyCalendarTemplateWorkspace() {
                   slots={selectedTemplate?.slots || []}
                   selectedSlotId={selectedSlotId}
                   onSelectSlot={setSelectedSlotId}
+                  onAddSlot={handleAddSlot}
                 />
 
                 <div className="xl:sticky xl:top-4 xl:self-start">

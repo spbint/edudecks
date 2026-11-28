@@ -20,9 +20,9 @@ export const WEEKDAY_OPTIONS = [
 ];
 
 const DAYPARTS = [
-  { id: "morning", label: "Morning" },
-  { id: "midday", label: "Midday" },
-  { id: "afternoon", label: "Afternoon" },
+  { id: "morning", label: "Morning", defaultStartTime: "09:00" },
+  { id: "midday", label: "Midday", defaultStartTime: "12:00" },
+  { id: "afternoon", label: "Afternoon", defaultStartTime: "14:00" },
 ] as const;
 
 type DaypartId = (typeof DAYPARTS)[number]["id"];
@@ -130,10 +130,12 @@ export function CalendarTemplateGrid({
   slots,
   selectedSlotId,
   onSelectSlot,
+  onAddSlot,
 }: {
   slots: TemplateSlot[];
   selectedSlotId?: string | null;
   onSelectSlot: (slotId: string) => void;
+  onAddSlot: (defaults: Pick<TemplateSlot, "dayOfWeek" | "startTime">) => void;
 }) {
   const hasSlots = slots.length > 0;
   const dayColumns = WEEKDAY_OPTIONS.map((day) => {
@@ -191,9 +193,14 @@ export function CalendarTemplateGrid({
                   if (!daypartSlots.length) {
                     return (
                       <div key={`${day.value}-${daypart.id}`} className="border-l border-slate-200 p-2">
-                        <div className="flex h-full min-h-[104px] items-center justify-center rounded-[16px] border border-dashed border-slate-200 bg-white/70 text-[12px] font-semibold text-slate-400">
+                        <button
+                          type="button"
+                          aria-label={`Add ${day.label} ${daypart.label.toLowerCase()} slot`}
+                          onClick={() => onAddSlot({ dayOfWeek: day.value, startTime: daypart.defaultStartTime })}
+                          className="flex h-full min-h-[104px] w-full items-center justify-center rounded-[16px] border border-dashed border-slate-200 bg-white/70 text-[12px] font-semibold text-slate-600 transition hover:border-slate-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
+                        >
                           + Add slot
-                        </div>
+                        </button>
                       </div>
                     );
                   }
@@ -247,7 +254,7 @@ export function CalendarTemplateGrid({
 
       {!hasSlots ? (
         <div className="rounded-[18px] border border-dashed border-slate-200 bg-slate-50 px-4 py-3 text-[13px] font-semibold text-slate-500">
-          Use the slot editor to add the first block.
+          Choose a cell or use the slot editor to add the first block.
         </div>
       ) : null}
     </section>
