@@ -95,7 +95,7 @@ export default function RootLayout({
     <html lang="en">
       <body
         style={{
-          fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif",
+          fontFamily: "Nunito, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif",
         }}
       >
         <script

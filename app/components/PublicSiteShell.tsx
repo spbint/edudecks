@@ -119,7 +119,7 @@ function shellButtonStyle(primary = false): React.CSSProperties {
     gap: 8,
     whiteSpace: "nowrap",
     boxShadow: primary ? "0 12px 24px rgba(37,99,235,0.14)" : "none",
-    fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    fontFamily: 'Nunito, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   };
 }
 
@@ -139,7 +139,7 @@ function shellNavStyle(active: boolean): React.CSSProperties {
     alignItems: "center",
     justifyContent: "center",
     whiteSpace: "nowrap",
-    fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    fontFamily: 'Nunito, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   };
 }
 
@@ -157,7 +157,7 @@ function shellPillStyle(
     color,
     whiteSpace: "nowrap",
     border: `1px solid ${borderColor || background}`,
-    fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    fontFamily: 'Nunito, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   };
 }
 
@@ -273,7 +273,7 @@ export default function PublicSiteShell({
         position: "relative",
         isolation: "isolate",
         fontFamily:
-          'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+          'Nunito, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
       }}
     >
       <header
@@ -801,7 +801,7 @@ export function publicButtonStyle(primary = false) {
     justifyContent: "center",
     gap: 8,
     whiteSpace: "nowrap",
-    fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    fontFamily: 'Nunito, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   } as React.CSSProperties;
 }
 
@@ -815,6 +815,6 @@ export function publicPill(bg: string, color: string) {
     color,
     whiteSpace: "nowrap",
     border: `1px solid ${bg}`,
-    fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+    fontFamily: 'Nunito, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   } as React.CSSProperties;
 }
