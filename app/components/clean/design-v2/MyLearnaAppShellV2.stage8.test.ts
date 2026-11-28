@@ -58,7 +58,7 @@ describe("mobile companion shell", () => {
   });
 
   it("keeps the mobile header compact while preserving the account control", () => {
-    expect(shellSource).toContain("<MyLearnaBrandMark compact showBeta={false} />");
+    expect(shellSource).toContain("<MyLearnaBrandMark compact showBeta={false} homeHref={buildShellLearnerHref(\"/my-day\", shellLearnerId)} />");
     expect(shellSource).toContain("showBeta ? (");
     expect(shellSource).not.toContain('aria-label="Open help and community"');
     expect(shellSource).not.toContain("<CleanCommunityNotificationsMenu />");

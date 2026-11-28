@@ -2693,7 +2693,7 @@ function CleanDayWorkspaceBody() {
               ) : null}
               {myDayPresentationState === "READY_FOR_FIRST_VALUE" ? (
                 <>
-                  <h1 id="my-day-activation-title" style={{ margin: 0, color: "#17204b", fontSize: 28 }}>{isViewingToday ? "Today’s learning" : "Learning on this day"}</h1>
+                  <h1 id="my-day-activation-title" style={{ margin: 0, color: "#17204b", fontSize: "clamp(1.5rem, 4vw, 1.75rem)", lineHeight: 1.15, fontWeight: 800, textWrap: "balance" }}>{isViewingToday ? "Today’s learning" : "Learning on this day"}</h1>
                   <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>Keep a note about something you did together, or plan what comes next.</p>
                   <div style={{ display: "grid", gap: 10, width: "min(100%, 480px)" }}>
                     <Link href={quickCaptureHref} onClick={() => trackFirstValueChoice("capture")} style={{ ...primaryButtonStyle, textDecoration: "none", textAlign: "center" }}>Capture a learning moment</Link>

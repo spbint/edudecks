@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React from "react";
@@ -293,19 +293,7 @@ function MyLearnaBrandMark({
         className="mylearna-v2-brand-link"
         style={{ display: "block", textDecoration: "none", flexShrink: 0 }}
       >
-        <Image
-          src="/branding/MyLearna Logo.png"
-          alt="MyLearna"
-          width={1916}
-          height={821}
-          priority={!compact}
-          className="mylearna-v2-brand-logo"
-          style={{
-            width: compact ? 68 : 154,
-            height: "auto",
-            display: "block",
-          }}
-        />
+        <MyLearnaIdentity compact={compact} />
       </Link>
       {showBeta ? (
         <span
@@ -1398,7 +1386,10 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
           aria-labelledby="mylearna-mobile-more-title"
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-            <p id="mylearna-mobile-more-title" className="mylearna-v2-mobile-sheet-title">MORE</p>
+            <div style={{ display: "grid", gap: 6 }}>
+              <MyLearnaIdentity compact />
+              <p id="mylearna-mobile-more-title" className="mylearna-v2-mobile-sheet-title">MORE</p>
+            </div>
             <button
               ref={moreCloseRef}
               type="button"

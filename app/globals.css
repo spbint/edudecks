@@ -1,5 +1,18 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Nunito";
+  src: url("/fonts/nunito-latin.woff") format("woff");
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+
 /* --- App palette tokens (soft, family-friendly) --- */
 :root {
   --bg-top: 248 250 252;
@@ -298,7 +311,7 @@ a:hover {
   border-radius: 18px;
   box-shadow: 0 22px 56px rgba(15, 23, 42, 0.18);
   color: #475569;
-  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  font-family: Nunito, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
   max-width: min(380px, calc(100vw - 28px));
   padding: 18px;
 }
