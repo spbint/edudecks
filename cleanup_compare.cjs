@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- This inventory tool runs as CommonJS. */
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
