@@ -1,0 +1,130 @@
+{
+  "summaries": {
+    "C:\\Users\\seanb\\Edudecks Archive\\edu-dashboard (10).zip": {
+      "entries": 25231,
+      "samePath": 19804,
+      "otherArchive": 5376,
+      "unique": 51,
+      "uniqueResources": 0
+    },
+    "C:\\Users\\seanb\\Edudecks Archive\\edu-dashboard (11).zip": {
+      "entries": 25217,
+      "samePath": 19804,
+      "otherArchive": 5360,
+      "unique": 53,
+      "uniqueResources": 0
+    },
+    "C:\\Users\\seanb\\Edudecks Archive\\edu-dashboard (12).zip": {
+      "entries": 25253,
+      "samePath": 19806,
+      "otherArchive": 5365,
+      "unique": 82,
+      "uniqueResources": 0
+    },
+    "C:\\Users\\seanb\\Edudecks Archive\\edu-dashboard (2).zip": {
+      "entries": 24205,
+      "samePath": 19484,
+      "otherArchive": 4495,
+      "unique": 226,
+      "uniqueResources": 0
+    },
+    "C:\\Users\\seanb\\Edudecks Archive\\edu-dashboard (3).zip": {
+      "entries": 25002,
+      "samePath": 19730,
+      "otherArchive": 4592,
+      "unique": 680,
+      "uniqueResources": 0
+    },
+    "C:\\Users\\seanb\\Edudecks Archive\\edu-dashboard (4).zip": {
+      "entries": 23406,
+      "samePath": 19730,
+      "otherArchive": 3582,
+      "unique": 94,
+      "uniqueResources": 0
+    },
+    "C:\\Users\\seanb\\Edudecks Archive\\edu-dashboard (5).zip": {
+      "entries": 24932,
+      "samePath": 19730,
+      "otherArchive": 3896,
+      "unique": 1306,
+      "uniqueResources": 0
+    },
+    "C:\\Users\\seanb\\Edudecks Archive\\edu-dashboard (6).zip": {
+      "entries": 22830,
+      "samePath": 19730,
+      "otherArchive": 3072,
+      "unique": 28,
+      "uniqueResources": 0
+    },
+    "C:\\Users\\seanb\\Edudecks Archive\\edu-dashboard (7).zip": {
+      "entries": 22879,
+      "samePath": 19730,
+      "otherArchive": 3108,
+      "unique": 41,
+      "uniqueResources": 0
+    },
+    "C:\\Users\\seanb\\Edudecks Archive\\edu-dashboard (8).zip": {
+      "entries": 25195,
+      "samePath": 19804,
+      "otherArchive": 5210,
+      "unique": 181,
+      "uniqueResources": 0
+    },
+    "C:\\Users\\seanb\\Edudecks Archive\\edu-dashboard (9).zip": {
+      "entries": 25211,
+      "samePath": 19804,
+      "otherArchive": 5321,
+      "unique": 86,
+      "uniqueResources": 0
+    },
+    "C:\\Users\\seanb\\Edudecks Archive\\edu-dashboard.zip": {
+      "entries": 23399,
+      "samePath": 19484,
+      "otherArchive": 3671,
+      "unique": 244,
+      "uniqueResources": 0
+    },
+    "C:\\Users\\seanb\\edu-dashboard_cleanup_quarantine\\edu-dashboard (2).zip": {
+      "entries": 30426,
+      "samePath": 25009,
+      "otherArchive": 5341,
+      "unique": 76,
+      "uniqueResources": 0
+    },
+    "C:\\Users\\seanb\\edu-dashboard_cleanup_quarantine\\edu-dashboard (3).zip": {
+      "entries": 28333,
+      "samePath": 24938,
+      "otherArchive": 3182,
+      "unique": 213,
+      "uniqueResources": 0
+    },
+    "C:\\Users\\seanb\\edu-dashboard_cleanup_quarantine\\edu-dashboard (4).zip": {
+      "entries": 38319,
+      "samePath": 28078,
+      "otherArchive": 3087,
+      "unique": 7154,
+      "uniqueResources": 2
+    },
+    "C:\\Users\\seanb\\edu-dashboard_cleanup_quarantine\\edu-dashboard.zip": {
+      "entries": 25317,
+      "samePath": 19806,
+      "otherArchive": 5386,
+      "unique": 125,
+      "uniqueResources": 0
+    }
+  },
+  "uniqueResources": [
+    {
+      "path": "app/(auth)/curriculum/page.tsx",
+      "sha256": "ae8a84433123c623340b3e49ed79ee4e67b8d493b91ba2066b3b3d727de34cf3",
+      "archive": "C:\\Users\\seanb\\edu-dashboard_cleanup_quarantine\\edu-dashboard (4).zip",
+      "size": 222
+    },
+    {
+      "path": "app/components/curriculum/CurriculumMapOverviewComponents.tsx",
+      "sha256": "94eb99261cc490c05ad1a7d2df8929308108d7e8870c21a32d85549c3bb8935d",
+      "archive": "C:\\Users\\seanb\\edu-dashboard_cleanup_quarantine\\edu-dashboard (4).zip",
+      "size": 12888
+    }
+  ]
+}
