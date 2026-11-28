@@ -33,9 +33,9 @@ describe("Stage 7 final web integration", () => {
       "GROW",
     ]);
     expect(finalProductNavSections.map((section) => section.items.map((item) => item.label))).toEqual([
-      ["My Calendar", "My Pathways", "Resource Cupboard"],
+      ["My Calendar"],
       ["Quick Capture", "My Portfolio"],
-      ["My Learna", "My Reports"],
+      ["My Learna", "My Reports", "My Settings"],
     ]);
     expect(shellSource).toContain("dayNavItem");
     expect(shellSource).toContain("settingsNavItem");
@@ -45,13 +45,10 @@ describe("Stage 7 final web integration", () => {
     const primaryLabels = [
       "My Day",
       ...finalProductNavSections.flatMap((section) => section.items.map((item) => item.label)),
-      "My Settings",
     ];
     expect(primaryLabels).toEqual([
       "My Day",
       "My Calendar",
-      "My Pathways",
-      "Resource Cupboard",
       "Quick Capture",
       "My Portfolio",
       "My Learna",

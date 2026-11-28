@@ -121,10 +121,39 @@ describe("MyLearna mobile More navigation accessibility", () => {
     expect(document.activeElement).toBe(lastLink);
 
     const dialog = within(screen.getByRole("dialog", { hidden: true }));
-    expect(dialog.queryByRole("link", { name: "My Settings", hidden: true })).toBeNull();
+    expect(dialog.getByRole("link", { name: /My Settings/, hidden: true })).toBeTruthy();
     const account = dialog.getByRole("link", { name: "Account", hidden: true });
     expect(account.getAttribute("href")).toBe("/my-profile");
     fireEvent.click(account);
+    await waitFor(() => expect(screen.queryByRole("dialog", { hidden: true })).toBeNull());
+  });
+
+  it("uses the same ordered family destinations in the sidebar and mobile drawer", async () => {
+    renderShell();
+    const sidebar = screen.getByRole("navigation", { name: "MyLearna sections", hidden: true });
+    const destinations = ["/my-day", "/my-calendar", "/my-capture", "/my-portfolio", "/my-learna", "/my-reports", "/my-settings"];
+    const hrefs = (container: HTMLElement) => Array.from(container.querySelectorAll("a")).map((link) => new URL(link.href).pathname);
+    expect(hrefs(sidebar)).toEqual(destinations);
+    expect(sidebar.querySelector('[href^="/my-calendar"]')?.getAttribute("aria-current")).toBeNull();
+    expect(sidebar.querySelector('[href^="/my-day"]')?.getAttribute("aria-current")).toBe("page");
+    const desktopPlan = within(sidebar).getByRole("button", { name: "My Plan", hidden: true });
+    fireEvent.click(desktopPlan);
+    expect(sidebar.querySelector('[href^="/my-day"]')).toBeNull();
+    fireEvent.click(desktopPlan);
+    expect(hrefs(sidebar)).toEqual(destinations);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open More navigation", hidden: true }));
+    const dialog = await screen.findByRole("dialog", { hidden: true });
+    expect(hrefs(dialog)).toEqual([...destinations, "/my-profile", "/my-community"]);
+    expect(dialog.querySelectorAll('[href^="/my-calendar"]')).toHaveLength(1);
+    expect(dialog.querySelector('[href^="/my-pathways"]')).toBeNull();
+    expect(dialog.querySelector('[href^="/my-resources"]')).toBeNull();
+    const mobilePlan = within(dialog).getByRole("button", { name: "My Plan", hidden: true });
+    fireEvent.click(mobilePlan);
+    expect(dialog.querySelector('[href^="/my-day"]')).toBeNull();
+    fireEvent.click(mobilePlan);
+    expect(hrefs(dialog)).toEqual([...destinations, "/my-profile", "/my-community"]);
+    fireEvent.click(dialog.querySelector('[href^="/my-calendar"]')!);
     await waitFor(() => expect(screen.queryByRole("dialog", { hidden: true })).toBeNull());
   });
 });

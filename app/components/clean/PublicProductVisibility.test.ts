@@ -15,12 +15,11 @@ describe("public product visibility", () => {
     expect(PUBLIC_ASSESSMENTS_ENABLED).toBe(false);
     expect(finalProductNavSections.flatMap((section) => section.items.map((item) => item.label))).toEqual([
       "My Calendar",
-      "My Pathways",
-      "Resource Cupboard",
       "Quick Capture",
       "My Portfolio",
       "My Learna",
       "My Reports",
+      "My Settings",
     ]);
   });
 

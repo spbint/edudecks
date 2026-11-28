@@ -18,7 +18,8 @@ describe("My Plan navigation hierarchy", () => {
   it("uses a non-navigating My Plan control with accessible child destinations", () => {
     expect(shell).toContain("function MyPlanNavGroup");
     expect(shell).toContain("<span>My Plan</span>");
-    expect(shell).toContain('aria-controls="mylearna-my-plan-navigation"');
+    expect(shell).toContain('id = "mylearna-my-plan-navigation"');
+    expect(shell).toContain("aria-controls={id}");
     expect(shell).toContain("aria-expanded={expanded}");
     expect(shell).not.toContain('href="/my-plan"');
     expect(shell).toContain('href: "/my-day"');
@@ -27,7 +28,7 @@ describe("My Plan navigation hierarchy", () => {
   });
 
   it("automatically expands for My Day and My Calendar while keeping active children accessible", () => {
-    expect(shell).toContain("const planActive = myPlanNavItems.some");
+    expect(shell).toContain("const planActive = [...myPlanNavItems, calendarNavItem].some");
     expect(shell).toContain("if (planActive) setExpanded(true)");
     expect(shell).toContain('aria-current={active ? "page" : undefined}');
     expect(shell).toContain('"/clean-my-day"');
@@ -41,7 +42,7 @@ describe("My Plan navigation hierarchy", () => {
   });
 
   it("renders neither flat desktop duplicates nor the retired page-level planning tabs", () => {
-    expect(shell).toContain("<MyPlanNavGroup pathname={pathname} />");
+    expect(shell).toContain("<MyPlanNavGroup pathname={pathname} learnerId={shellLearnerId} />");
     expect(shell).toContain("getVisibleDesktopSectionItems(section.items)");
     expect(existsSync(join(process.cwd(), "app/components/clean/design-v2/MyPlanHeader.tsx"))).toBe(false);
     expect(day).not.toContain("MyPlanHeader");
@@ -63,8 +64,7 @@ describe("My Plan navigation hierarchy", () => {
     const captureSection = finalProductNavSections.find((section) => section.label === "CAPTURE");
 
     expect(getVisibleDesktopSectionItems(planSection?.items ?? []).map((item) => item.label)).toEqual([
-      "My Pathways",
-      "Resource Cupboard",
+      "My Calendar",
     ]);
     expect(getVisibleDesktopSectionItems(captureSection?.items ?? []).map((item) => item.label)).toEqual([
       "Quick Capture",
@@ -75,7 +75,7 @@ describe("My Plan navigation hierarchy", () => {
   it("keeps planning secondary in the mobile companion while preserving desktop planning", () => {
     expect(shell).toContain('aria-label="Today"');
     expect(shell).toContain("<span>Today</span>");
-    expect(shell).toContain('href="/my-calendar"');
+    expect(shell).toContain('href: "/my-calendar"');
     expect(shell).not.toContain('label: "My Calendar", section: "PLAN"');
     expect(shell).toContain("mylearna-v2-mobile-bottom-nav");
     expect(shell).not.toContain("programsNavItem");

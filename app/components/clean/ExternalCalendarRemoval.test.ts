@@ -63,9 +63,9 @@ describe("external calendar removal", () => {
 
   it("preserves the Core journey and current product visibility", () => {
     expect(finalProductNavSections.map((section) => section.items.map((item) => item.label))).toEqual([
-      ["My Calendar", "My Pathways", "Resource Cupboard"],
+      ["My Calendar"],
       ["Quick Capture", "My Portfolio"],
-      ["My Learna", "My Reports"],
+      ["My Learna", "My Reports", "My Settings"],
     ]);
     expect(read("app/components/clean/design-v2/MyLearnaAppShellV2.tsx")).toContain(
       'href: "/my-day"',

@@ -83,7 +83,7 @@ const calendarNavItem = {
   matches: ["/my-calendar", "/clean-my-calendar", "/calendar", "/my-month", "/planner"],
 } as const satisfies ProductNavItem;
 
-const myPlanNavItems = [dayNavItem, calendarNavItem] as const;
+const myPlanNavItems = [dayNavItem] as const;
 
 const settingsNavItem = {
   href: "/my-settings",
@@ -98,8 +98,6 @@ export const finalProductNavSections = [
     label: "PLAN",
     items: [
       calendarNavItem,
-      { href: "/my-pathways", label: "My Pathways", shortLabel: "Pathways", icon: "route", matches: ["/my-pathways", "/clean-my-pathways"] },
-      { href: "/my-resources", label: "Resource Cupboard", shortLabel: "Resources", icon: "folder", matches: ["/my-resources", "/clean-my-resources"] },
     ],
   },
   {
@@ -114,6 +112,7 @@ export const finalProductNavSections = [
     items: [
       { href: "/my-learna", label: "My Learna", shortLabel: "Learna", icon: "learner", matches: ["/my-learna", "/my-data", "/my-curriculum", "/curriculum"] },
       { href: "/my-reports", label: "My Reports", shortLabel: "Reports", icon: "file", matches: ["/my-reports", "/reports"] },
+      settingsNavItem,
     ],
   },
 ] as const satisfies readonly ProductNavSection[];
@@ -122,7 +121,7 @@ const groupedNavItems: readonly ProductNavItem[] = finalProductNavSections.flatM
   (section): readonly ProductNavItem[] => section.items,
 );
 
-const navItems: readonly ProductNavItem[] = [...myPlanNavItems, ...groupedNavItems, settingsNavItem];
+const navItems: readonly ProductNavItem[] = [...myPlanNavItems, ...groupedNavItems];
 
 const learnerContextNavHrefs = new Set([
   "/my-day",
@@ -432,7 +431,7 @@ function isActive(pathname: string, matches: readonly string[]) {
 }
 
 export function getVisibleDesktopSectionItems(items: readonly ProductNavItem[]) {
-  return items.filter((item) => item.href !== "/my-calendar");
+  return items;
 }
 
 function NavLink({
@@ -440,17 +439,20 @@ function NavLink({
   pathname,
   learnerId,
   nested = false,
+  onNavigate,
 }: {
   item: ProductNavItem;
   pathname: string;
   learnerId: string;
   nested?: boolean;
+  onNavigate?: () => void;
 }) {
   const active = isActive(pathname, item.matches);
 
   return (
     <Link
       href={buildShellLearnerHref(item.href, learnerId)}
+      onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       style={{
         minHeight: 44,
@@ -488,8 +490,8 @@ function NavLink({
   );
 }
 
-function MyPlanNavGroup({ pathname, learnerId }: { pathname: string; learnerId: string }) {
-  const planActive = myPlanNavItems.some((item) => isActive(pathname, item.matches));
+function MyPlanNavGroup({ pathname, learnerId, id = "mylearna-my-plan-navigation", onNavigate }: { pathname: string; learnerId: string; id?: string; onNavigate?: () => void }) {
+  const planActive = [...myPlanNavItems, calendarNavItem].some((item) => isActive(pathname, item.matches));
   const [expanded, setExpanded] = React.useState(planActive);
 
   React.useEffect(() => {
@@ -501,7 +503,7 @@ function MyPlanNavGroup({ pathname, learnerId }: { pathname: string; learnerId: 
       <button
         type="button"
         aria-expanded={expanded}
-        aria-controls="mylearna-my-plan-navigation"
+        aria-controls={id}
         onClick={() => setExpanded((current) => !current)}
         style={{
           minHeight: 44,
@@ -528,8 +530,8 @@ function MyPlanNavGroup({ pathname, learnerId }: { pathname: string; learnerId: 
         <span aria-hidden="true" style={{ fontSize: 16, lineHeight: 1 }}>{expanded ? "▾" : "›"}</span>
       </button>
       {expanded ? (
-        <div id="mylearna-my-plan-navigation" style={{ display: "grid", gap: 3 }}>
-          {myPlanNavItems.map((item) => <NavLink key={item.href} item={item} pathname={pathname} learnerId={learnerId} nested />)}
+        <div id={id} style={{ display: "grid", gap: 3 }}>
+          {myPlanNavItems.map((item) => <NavLink key={item.href} item={item} pathname={pathname} learnerId={learnerId} nested onNavigate={onNavigate} />)}
         </div>
       ) : null}
     </div>
@@ -1272,7 +1274,6 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
                 ))}
               </div>;
             })}
-            <NavLink item={settingsNavItem} pathname={pathname} learnerId={shellLearnerId} />
           </nav>
 
         </aside>
@@ -1408,15 +1409,17 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
             </button>
           </div>
           <div className="mylearna-v2-mobile-sheet-grid">
-            <Link
-              href={buildShellLearnerHref("/my-calendar", shellLearnerId)}
-              onClick={() => closeMobileMore(false)}
-              className="mylearna-v2-mobile-sheet-link"
-              style={{ background: isActive(pathname, calendarNavItem.matches) ? v2Tokens.lavender : "#ffffff", color: isActive(pathname, calendarNavItem.matches) ? v2Tokens.purple : v2Tokens.navy }}
-            >
-              <ShellIcon name="calendar" size={19} />
-              <span>My Calendar</span>
-            </Link>
+            <MyPlanNavGroup pathname={pathname} learnerId={shellLearnerId} id="mylearna-mobile-my-plan-navigation" onNavigate={() => closeMobileMore(false)} />
+            {finalProductNavSections.map((section) => (
+              <div key={section.label} style={{ display: "grid", gap: 5 }}>
+                <div aria-hidden="true" style={{ padding: "12px 11px 2px", color: v2Tokens.slate, fontSize: 10, fontWeight: 850, letterSpacing: "0.12em" }}>
+                  {section.label}
+                </div>
+                {section.items.map((item) => (
+                  <NavLink key={item.href} item={item} pathname={pathname} learnerId={shellLearnerId} onNavigate={() => closeMobileMore(false)} />
+                ))}
+              </div>
+            ))}
             <Link
               href={buildShellLearnerHref("/my-profile", shellLearnerId)}
               onClick={() => closeMobileMore(false)}
@@ -1425,15 +1428,6 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
             >
               <ShellIcon name="learner" size={19} />
               <span>Account</span>
-            </Link>
-            <Link
-              href={buildShellLearnerHref("/my-resources", shellLearnerId)}
-              onClick={() => closeMobileMore(false)}
-              className="mylearna-v2-mobile-sheet-link"
-              style={{ background: isActive(pathname, ["/my-resources", "/clean-my-resources"]) ? v2Tokens.lavender : "#ffffff", color: isActive(pathname, ["/my-resources", "/clean-my-resources"]) ? v2Tokens.purple : v2Tokens.navy }}
-            >
-              <ShellIcon name="folder" size={19} />
-              <span>Resource Cupboard</span>
             </Link>
             <Link
               href={buildShellLearnerHref("/my-community", shellLearnerId)}

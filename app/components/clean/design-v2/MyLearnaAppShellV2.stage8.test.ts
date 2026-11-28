@@ -37,7 +37,7 @@ describe("mobile companion shell", () => {
   });
 
   it("keeps Calendar and account/help utilities in More", () => {
-    expect(shellSource).toContain('href="/my-calendar"');
+    expect(shellSource).toContain('href: "/my-calendar"');
     expect(shellSource).toContain('label: "My Settings"');
     expect(shellSource).toContain("<span>Account</span>");
     expect(shellSource).toContain("<span>Help and feedback</span>");
@@ -47,12 +47,12 @@ describe("mobile companion shell", () => {
 
   it("keeps desktop navigation complete and removes mobile pillar navigation", () => {
     expect(finalProductNavSections.map((section) => section.items.map((item) => item.label))).toEqual([
-      ["My Calendar", "My Pathways", "Resource Cupboard"],
+      ["My Calendar"],
       ["Quick Capture", "My Portfolio"],
-      ["My Learna", "My Reports"],
+      ["My Learna", "My Reports", "My Settings"],
     ]);
     expect(shellSource).toContain("gridTemplateColumns: \"244px minmax(0, 1fr)\"");
-    expect(shellSource).toContain('label: "My Pathways"');
+    expect(finalProductNavSections.flatMap((section) => section.items.map((item) => item.label))).not.toContain("My Pathways");
     expect(shellSource).not.toContain("mylearna-mobile-pillar-switcher");
     expect(shellSource).not.toContain("role=\"tablist\"");
   });
