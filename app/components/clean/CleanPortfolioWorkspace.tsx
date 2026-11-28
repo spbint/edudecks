@@ -549,14 +549,24 @@ function CleanPortfolioWorkspaceBody() {
   const [pathwayFilter, setPathwayFilter] = useState<
     "all" | "pathway-only" | "repeated-step"
   >("all");
-  const [items, setItems] = useState<CleanPortfolioItem[]>([]);
-  const [assessmentEvidenceEvents, setAssessmentEvidenceEvents] = useState<
+  const [loadedScope, setLoadedScope] = useState("");
+  const [storedItems, setItems] = useState<CleanPortfolioItem[]>([]);
+  const [storedAssessmentEvidenceEvents, setAssessmentEvidenceEvents] = useState<
     LearningEvidenceEvent[]
   >([]);
-  const [programs, setPrograms] = useState<CleanProgram[]>([]);
-  const [programSegments, setProgramSegments] = useState<CleanProgramSegment[]>([]);
-  const [calendarItems, setCalendarItems] = useState<CleanCalendarItem[]>([]);
-  const [itemsLoading, setItemsLoading] = useState(false);
+  const [storedPrograms, setPrograms] = useState<CleanProgram[]>([]);
+  const [storedProgramSegments, setProgramSegments] = useState<CleanProgramSegment[]>([]);
+  const [storedCalendarItems, setCalendarItems] = useState<CleanCalendarItem[]>([]);
+  const [loadingItems, setItemsLoading] = useState(false);
+  const scope = JSON.stringify([workspace.profile?.id ?? "", selectedLearnerId]);
+  const scopeReady = !!workspace.profile && loadedScope === scope;
+  const items = useMemo(() => scopeReady ? storedItems : [], [scopeReady, storedItems]);
+  const assessmentEvidenceEvents = useMemo(() => scopeReady ? storedAssessmentEvidenceEvents : [], [scopeReady, storedAssessmentEvidenceEvents]);
+  const programs = useMemo(() => scopeReady ? storedPrograms : [], [scopeReady, storedPrograms]);
+  const programSegments = useMemo(() => scopeReady ? storedProgramSegments : [], [scopeReady, storedProgramSegments]);
+  const calendarItems = useMemo(() => scopeReady ? storedCalendarItems : [], [scopeReady, storedCalendarItems]);
+  const itemsLoading = loadingItems || (!!workspace.profile && !scopeReady);
+  const requestIdRef = useRef(0);
   const [itemsError, setItemsError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [pendingDeleteItem, setPendingDeleteItem] = useState<CleanPortfolioItem | null>(null);
@@ -815,6 +825,7 @@ function CleanPortfolioWorkspaceBody() {
   const reloadItems = useCallback(async () => {
     if (!workspace.profile) return;
 
+    const requestId = ++requestIdRef.current;
     setItemsLoading(true);
     setItemsError(null);
     try {
@@ -842,12 +853,21 @@ function CleanPortfolioWorkspaceBody() {
         )
       ).flat();
 
+      if (requestId !== requestIdRef.current) return;
       setItems(nextItems);
       setAssessmentEvidenceEvents(nextAssessmentEvidenceEvents);
       setPrograms(nextPrograms);
       setProgramSegments(nextProgramSegments);
       setCalendarItems(nextCalendarItems);
+      setLoadedScope(scope);
     } catch (error) {
+      if (requestId !== requestIdRef.current) return;
+      setItems([]);
+      setAssessmentEvidenceEvents([]);
+      setPrograms([]);
+      setProgramSegments([]);
+      setCalendarItems([]);
+      setLoadedScope(scope);
       setItemsError(
         normalizeCleanErrorMessage(
           error,
@@ -855,12 +875,15 @@ function CleanPortfolioWorkspaceBody() {
         ),
       );
     } finally {
-      setItemsLoading(false);
+      if (requestId === requestIdRef.current) setItemsLoading(false);
     }
-  }, [selectedLearnerId, workspace.learners, workspace.profile]);
+  }, [scope, selectedLearnerId, workspace.learners, workspace.profile]);
 
   useEffect(() => {
+    requestIdRef.current += 1;
     if (!workspace.profile || workspace.schemaMissing || workspace.requiresFamilyCreation) {
+      setLoadedScope("");
+      setItemsLoading(false);
       setItems([]);
       setAssessmentEvidenceEvents([]);
       setPrograms([]);
@@ -871,6 +894,7 @@ function CleanPortfolioWorkspaceBody() {
     }
 
     void reloadItems();
+    return () => { requestIdRef.current += 1; };
   }, [
     reloadItems,
     workspace.profile,
