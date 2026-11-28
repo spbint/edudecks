@@ -152,6 +152,7 @@ export default function FamilyCaptureWorkspace() {
 
   const [loadingBlocks, setLoadingBlocks] = useState(false);
   const [linkedBlocks, setLinkedBlocks] = useState<LinkedBlockOption[]>([]);
+  const [linkedBlocksError, setLinkedBlocksError] = useState("");
   const [linkedLearningBlockId, setLinkedLearningBlockId] = useState("");
   const [curriculumOutcomeIds, setCurriculumOutcomeIds] = useState<string[]>([]);
   const [outcomeStatusById, setOutcomeStatusById] = useState<Record<string, "understood" | "in_progress" | "needs_support">>({});
@@ -199,6 +200,7 @@ export default function FamilyCaptureWorkspace() {
         if (mounted) {
           setLinkedBlocks([]);
           setLoadingBlocks(false);
+          setLinkedBlocksError("");
         }
         return;
       }
@@ -231,9 +233,11 @@ export default function FamilyCaptureWorkspace() {
           .sort((a, b) => a.date.localeCompare(b.date));
 
         setLinkedBlocks(options);
+        setLinkedBlocksError("");
       } catch {
         if (!mounted) return;
-        setErrorMessage(friendlyCaptureMessage("load"));
+        setLinkedBlocks([]);
+        setLinkedBlocksError(friendlyCaptureMessage("load"));
       } finally {
         if (mounted) setLoadingBlocks(false);
       }
@@ -526,6 +530,11 @@ export default function FamilyCaptureWorkspace() {
                   ))}
                 </CaptureSelect>
                 <div className={META_TEXT}>{primaryLinkedSummary}</div>
+                {linkedBlocksError ? (
+                  <div role="alert" className="rounded-[14px] border border-rose-200 bg-rose-50 px-3 py-2 text-[13px] leading-5 text-rose-700">
+                    {linkedBlocksError}
+                  </div>
+                ) : null}
               </div>
 
               <div className="grid gap-2">
