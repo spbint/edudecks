@@ -39,7 +39,7 @@ describe("Mobile Portfolio companion experience", () => {
   });
 
   it("makes capture primary while keeping detail and curation actions secondary", () => {
-    expect(mobilePortfolioSource).toContain("+ Capture learning");
+    expect(mobilePortfolioSource).toContain("Add a learning moment");
     expect(mobilePortfolioSource).toContain("View details");
     expect(mobilePortfolioSource).toContain("Edit learning");
     expect(mobilePortfolioSource).toContain("Feature");

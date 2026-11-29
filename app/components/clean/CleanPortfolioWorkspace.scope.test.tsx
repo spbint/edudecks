@@ -32,6 +32,53 @@ describe("Portfolio scope isolation", () => {
   beforeEach(() => { state.family = "family-a"; state.mobile = false; state.requests = []; state.deleteResolve = null; state.deleteReject = null; });
   afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
+  it.each([false, true])("shows the newest photo and original notes first (mobile %s)", async (mobile) => {
+    state.mobile = mobile;
+    render(<CleanPortfolioWorkspace />);
+    await waitFor(() => expect(state.requests.length).toBeGreaterThan(0));
+    const newest = record("family-a", "a1", "The leaf journal");
+    const older = record("family-a", "a2", "An earlier walk");
+    await settle([
+      older,
+      { ...newest, isHighlighted: true, evidence: { ...newest.evidence,
+        observedOn: "2026-11-08", imageUrl: "/fictional-leaves.jpg",
+        reflection: "Parent note: Parent note: Measured two leaves.\nLearner reflection: The oak was wider.\nSource: calendar\nSource: calendar",
+      } },
+    ]);
+    const cards = screen.getAllByTestId(mobile ? "mobile-portfolio-evidence-card" : "portfolio-evidence-card");
+    const first = within(cards[0]);
+    expect(first.getByRole("heading", { name: "The leaf journal" })).toBeTruthy();
+    expect(first.getByRole("img", { name: "Evidence photo for The leaf journal" })).toBeTruthy();
+    expect(first.getByText("Measured two leaves.")).toBeTruthy();
+    expect(first.queryByText(/Source: calendar/)).toBeNull();
+    expect(first.queryByRole("button", { name: "More actions" })).toBeNull();
+    fireEvent.click(first.getByRole("button", { name: "View details" }));
+    expect(first.getByText("The oak was wider.")).toBeTruthy();
+    if (!mobile) {
+      const totals = screen.getByLabelText("Learning story summary");
+      expect(cards[0].compareDocumentPosition(totals) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it("cancels mobile deletion without issuing a write and still shows the record after a reload", async () => {
+    state.mobile = true;
+    const item = record("family-a", "a1", "Seedling photo");
+    const view = render(<CleanPortfolioWorkspace />);
+    await waitFor(() => expect(state.requests.length).toBeGreaterThan(0));
+    await settle([item]);
+    fireEvent.click(screen.getByRole("button", { name: "View details" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(state.deleteResolve).toBeNull();
+    view.unmount();
+    const count = state.requests.length;
+    render(<CleanPortfolioWorkspace />);
+    await waitFor(() => expect(state.requests.length).toBeGreaterThan(count));
+    await settle([item]);
+    expect(screen.getByText("Seedling photo")).toBeTruthy();
+  });
+
   it("ignores late results and failures, and hides dialogs and messages across family changes", async () => {
     const view = render(<CleanPortfolioWorkspace />);
     await waitFor(() => expect(state.requests.length).toBeGreaterThan(0));
@@ -59,7 +106,7 @@ describe("Portfolio scope isolation", () => {
     render(<CleanPortfolioWorkspace />);
     await waitFor(() => expect(state.requests.length).toBeGreaterThan(0));
     await settle([record("family-a", "a1", "Alice observation")]);
-    fireEvent.click(within(screen.getByTestId("portfolio-evidence-card")).getByRole("button", { name: "View" }));
+    fireEvent.click(within(screen.getByTestId("portfolio-evidence-card")).getByRole("button", { name: "View details" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete evidence" }));
     expect(screen.getByRole("dialog")).toBeTruthy();
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete evidence" }));
@@ -103,7 +150,7 @@ describe("Portfolio scope isolation", () => {
     const view = render(<CleanPortfolioWorkspace />);
     await waitFor(() => expect(state.requests.length).toBeGreaterThan(0));
     await settle([record("family-a", "a1", "Alice pathway evidence")]);
-    fireEvent.click(within(screen.getByTestId("portfolio-evidence-card")).getByRole("button", { name: "View" }));
+    fireEvent.click(within(screen.getByTestId("portfolio-evidence-card")).getByRole("button", { name: "View details" }));
     fireEvent.click(screen.getByRole("button", { name: "Link to a Pathway step" }));
     expect(screen.getByRole("dialog")).toBeTruthy();
     state.family = "family-b";
@@ -121,7 +168,7 @@ describe("Portfolio scope isolation", () => {
     const view = render(<CleanPortfolioWorkspace />);
     await waitFor(() => expect(state.requests.length).toBeGreaterThan(0));
     await settle([record("family-a", "a1", "Alice private record")]);
-    fireEvent.click(within(screen.getByTestId("portfolio-evidence-card")).getByRole("button", { name: "View" }));
+    fireEvent.click(within(screen.getByTestId("portfolio-evidence-card")).getByRole("button", { name: "View details" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete evidence" }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete evidence" }));
     await waitFor(() => expect(state.deleteReject).not.toBeNull());

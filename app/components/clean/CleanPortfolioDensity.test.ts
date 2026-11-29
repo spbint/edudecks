@@ -16,10 +16,10 @@ describe("Portfolio density hierarchy", () => {
   });
 
   it("uses a compact collapsed card with explicit detail disclosure", () => {
-    expect(source).toContain("WebkitLineClamp: isExpanded ? 6 : 2");
+    expect(source).toContain("<PortfolioJournalMoment item={item}");
     expect(source).toContain('aria-expanded={isExpanded}');
     expect(source).toContain('aria-controls={`portfolio-detail-${item.evidence.id}`}');
-    expect(source).toContain('aria-label="More actions"');
+    expect(source).not.toContain('aria-label="More actions"');
     expect(source).toContain("Open capture");
   });
 

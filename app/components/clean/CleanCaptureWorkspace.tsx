@@ -1,5 +1,6 @@
 "use client";
 
+import { readCaptureReflection } from "@/lib/clean/evidence/captureReflection";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1661,8 +1662,9 @@ function CleanCaptureWorkspaceBody() {
       setObservedOn(existingEntry.observedOn);
       setTitle(existingEntry.title || "");
       setWhatHappened(existingEntry.whatHappened);
-      setReflection(existingEntry.reflection || "");
-      setLearnerReflection("");
+      const notes = readCaptureReflection(existingEntry.reflection);
+      setReflection(notes.parentNote);
+      setLearnerReflection(notes.learnerReflection);
       setLearningArea(existingEntry.learningArea || "");
       setProgramId(existingEntry.programId || "");
       setCalendarItemId(existingEntry.calendarItemId || calendarItemIdFromQuery || "");
@@ -1986,7 +1988,7 @@ function CleanCaptureWorkspaceBody() {
           pathwayStepId: nextPathwayContext?.pathwayStepId ?? null,
           stepKey: nextPathwayContext?.stepKey ?? null,
           stepTitle: nextPathwayContext?.stepTitle ?? null,
-          progressJudgement: pathwayObservedSkillStatus || worksheetProgressLevel || null,
+          progressJudgement: pathwayObservedSkillStatus || worksheetProgressLevel || readCaptureReflection(editingEntry?.reflection).progressJudgement || null,
           parentNote: learningFromLifeActive ? learningFromLifeReflection : reflection || null,
           learnerReflection: learningFromLifeActive ? null : learnerReflection || null,
           sourceType: learningFromLifeActive
@@ -2440,8 +2442,9 @@ function CleanCaptureWorkspaceBody() {
     setObservedOn(entry.observedOn);
     setTitle(entry.title || "");
     setWhatHappened(entry.whatHappened);
-    setReflection(entry.reflection || "");
-    setLearnerReflection("");
+    const notes = readCaptureReflection(entry.reflection);
+    setReflection(notes.parentNote);
+    setLearnerReflection(notes.learnerReflection);
     setLearningArea(entry.learningArea || "");
     setLifeAddToPortfolio(entry.includeInPortfolio);
     setLifeIncludeInReport(entry.includeInReport);

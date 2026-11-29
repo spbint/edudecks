@@ -12,6 +12,8 @@ import CoreJourneyCue, {
   CoreJourneyHelp,
 } from "@/app/components/clean/design-v2/CoreJourneyCue";
 import { useMobileCompanion } from "@/app/components/clean/design-v2/useMobileCompanion";
+import journal from "./PortfolioJournal.module.css";
+import { readCaptureReflection } from "@/lib/clean/evidence/captureReflection";
 import EvidenceThumbnail from "@/app/components/clean/evidence/EvidenceThumbnail";
 import CleanLearningMomentShareCard from "@/app/components/clean/CleanLearningMomentShareCard";
 import V2LoadingState from "@/app/components/clean/design-v2/V2LoadingState";
@@ -42,7 +44,7 @@ import {
   getEvidencePreviewImage,
 } from "@/lib/clean/portfolio/evidencePresentation";
 import type { CleanPortfolioItem } from "@/lib/clean/portfolio/types";
-import { buildPortfolioLearningStory } from "@/lib/clean/portfolio/learningStory";
+import { buildPortfolioLearningStory, compareRecentEvidence } from "@/lib/clean/portfolio/learningStory";
 import { parseAssessmentEvidenceLinkFromNodeIds } from "@/lib/clean/assessments/client";
 import {
   CLEAN_SCHEMA_NOT_INSTALLED_MESSAGE,
@@ -190,25 +192,7 @@ function evidenceIncludesLearner(item: CleanPortfolioItem, learnerId: string) {
 }
 
 function sortPortfolioItems(items: CleanPortfolioItem[]) {
-  return [...items].sort((left, right) => {
-    if (left.isHighlighted !== right.isHighlighted) {
-      return left.isHighlighted ? 1 : -1;
-    }
-
-    const observedCompare = right.evidence.observedOn.localeCompare(left.evidence.observedOn);
-    if (observedCompare !== 0) return observedCompare;
-
-    const leftCreated = Date.parse(left.evidence.createdAt || left.evidence.updatedAt || "");
-    const rightCreated = Date.parse(right.evidence.createdAt || right.evidence.updatedAt || "");
-
-    if (!Number.isNaN(leftCreated) || !Number.isNaN(rightCreated)) {
-      if (Number.isNaN(leftCreated)) return 1;
-      if (Number.isNaN(rightCreated)) return -1;
-      if (leftCreated !== rightCreated) return rightCreated - leftCreated;
-    }
-
-    return left.evidence.id.localeCompare(right.evidence.id);
-  });
+  return [...items].sort(compareRecentEvidence);
 }
 
 type PathwayStepEvidenceMeta = {
@@ -245,6 +229,28 @@ function getPathwayStepEvidenceMeta(item: CleanPortfolioItem): PathwayStepEviden
 
 const MOBILE_RECENT_EVIDENCE_LIMIT = 6;
 
+function PortfolioJournalMoment({
+  item, learnerLabel,
+}: { item: CleanPortfolioItem; learnerLabel: string | null }) {
+  const image = getEvidencePreviewImage(item.evidence);
+  const title = portfolioCardTitle(item);
+  const summary = getParentFacingEvidenceSummary(item);
+  const { parentNote } = readCaptureReflection(item.evidence.reflection);
+  return (
+    <div className={journal.moment}>
+      {image ? <EvidenceThumbnail image={image} mediaClassName={journal.media} /> : null}
+      <div className={journal.copy}>
+        <p className={journal.meta}>
+          {[learnerLabel, formatDateLabel(item.evidence.observedOn), item.evidence.learningArea].filter(Boolean).join(" · ")}
+        </p>
+        <h3>{title}</h3>
+        {summary && summary !== title ? <p>{summary}</p> : null}
+        {parentNote && parentNote !== title && parentNote !== summary ? <p>{parentNote}</p> : null}
+      </div>
+    </div>
+  );
+}
+
 type MobilePortfolioEvidenceCardProps = {
   capturePathBase: string;
   item: CleanPortfolioItem;
@@ -268,8 +274,7 @@ function MobilePortfolioEvidenceCard({
   justCaptured = false,
   submitting,
 }: MobilePortfolioEvidenceCardProps) {
-  const previewImage = getEvidencePreviewImage(item.evidence);
-  const summary = getParentFacingEvidenceSummary(item);
+  const { learnerReflection } = readCaptureReflection(item.evidence.reflection);
   const detailId = `mobile-portfolio-detail-${item.evidence.id}`;
 
   return (
@@ -295,29 +300,8 @@ function MobilePortfolioEvidenceCard({
           </span>
         </div>
       ) : null}
-      <div style={{ display: "grid", gridTemplateColumns: previewImage ? "minmax(0, 1fr) auto" : "minmax(0, 1fr)", gap: 12, alignItems: "start", minWidth: 0 }}>
-        <div style={{ display: "grid", gap: 5, minWidth: 0 }}>
-          <h3 style={{ margin: 0, color: "#17204b", fontSize: 17, lineHeight: 1.35, overflowWrap: "anywhere" }}>
-            {portfolioCardTitle(item)}
-          </h3>
-          <p style={{ margin: 0, color: "#64748b", fontSize: 13, lineHeight: 1.45 }}>
-            {formatDateLabel(item.evidence.observedOn)}
-            {item.evidence.learningArea ? ` · ${item.evidence.learningArea}` : ""}
-            {learnerLabel ? ` · ${learnerLabel}` : ""}
-          </p>
-          <p style={{ margin: 0, color: "#334155", lineHeight: 1.5, overflowWrap: "anywhere" }}>
-            {summary}
-          </p>
-          {item.isHighlighted ? (
-            <span style={{ color: "#1d4ed8", fontSize: 12, fontWeight: 800 }}>
-              Featured
-            </span>
-          ) : null}
-        </div>
-        {previewImage ? (
-          <EvidenceThumbnail image={previewImage} width={88} height={72} title="Evidence photo" />
-        ) : null}
-      </div>
+      <PortfolioJournalMoment item={item} learnerLabel={learnerLabel} />
+      {item.isHighlighted ? <span style={{ color: "#1d4ed8", fontSize: 13 }}>Featured</span> : null}
       <button
         type="button"
         aria-expanded={expanded}
@@ -329,10 +313,10 @@ function MobilePortfolioEvidenceCard({
       </button>
       {expanded ? (
         <div id={detailId} style={{ display: "grid", gap: 10, borderTop: "1px solid #dbe4ef", paddingTop: 12 }}>
-          {item.evidence.reflection ? (
+          {learnerReflection ? (
             <div style={{ display: "grid", gap: 3, color: "#475569", lineHeight: 1.5 }}>
-              <strong style={{ color: "#17204b", fontSize: 13 }}>Reflection</strong>
-              <span>{item.evidence.reflection}</span>
+              <strong style={{ color: "#17204b", fontSize: 13 }}>Learner reflection</strong>
+              <span>{learnerReflection}</span>
             </div>
           ) : null}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -437,12 +421,20 @@ function MobilePortfolioContent({
       style={{ maxWidth: 680, margin: "0 auto", display: "grid", gap: 14, minWidth: 0 }}
     >
       <header style={{ display: "grid", gap: 5 }}>
-        <h1 className="family-page-title" id="mobile-portfolio-title" style={{ margin: 0, color: "#17204b", }}>
-          Recent learning
+        <h1 className="family-page-title" id="mobile-portfolio-title" style={{ margin: 0, color: "#17204b" }}>
+          My Portfolio
         </h1>
         <p style={{ margin: 0, color: "#64748b", fontSize: 14, lineHeight: 1.45 }}>
           Your saved learning records, newest first.
         </p>
+        {!workspaceLoading && !workspaceError && !workspaceSchemaMissing && !workspaceNeedsFamily ? (
+          <Link
+            href={captureHref}
+            style={{ ...buttonStyle, minHeight: 48, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}
+          >
+            Add a learning moment
+          </Link>
+        ) : null}
       </header>
 
       {learnerOptions.length ? (
@@ -521,12 +513,7 @@ function MobilePortfolioContent({
               ) : null}
             </section>
           ) : null}
-          <Link
-            href={captureHref}
-            style={{ ...buttonStyle, minHeight: 48, display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}
-          >
-            + Capture learning
-          </Link>
+
         </>
       ) : null}
     </main>
@@ -714,6 +701,17 @@ function CleanPortfolioWorkspaceBody() {
       openedEvidenceIdsRef.current.add(item.evidence.id);
     }
     setExpandedEvidenceId((current) => current === item.evidence.id ? null : item.evidence.id);
+  }
+
+  function revealJournalRecord(item: CleanPortfolioItem) {
+    setSearchText("");
+    setSelectedLearningArea("");
+    setSelectionFilter("all");
+    setPathwayFilter("all");
+    if (expandedEvidenceId !== item.evidence.id) openEvidence(item);
+    requestAnimationFrame(() => {
+      document.getElementById(`portfolio-toggle-${item.evidence.id}`)?.focus();
+    });
   }
 
   const programLabelById = useMemo(
@@ -1574,37 +1572,47 @@ function CleanPortfolioWorkspaceBody() {
             justify-self: stretch !important;
           }
 
-          .mylearna-portfolio-filter-details summary {
-            min-height: 44px;
-            display: flex;
-            align-items: center;
-            color: #4338ca;
-            cursor: pointer;
-            font-weight: 800;
-          }
-
-          .mylearna-portfolio-filter-details summary:focus-visible {
-            border-radius: 8px;
-            outline: 3px solid rgba(108, 77, 246, 0.35);
-            outline-offset: 2px;
-          }
-
-          .mylearna-portfolio-filter-details:not([open]) > .mylearna-portfolio-filter-body {
-            display: none;
-          }
         }
 
-        @media (min-width: 721px) {
-          .mylearna-portfolio-filter-details summary {
-            display: none;
-          }
-
-          .mylearna-portfolio-filter-details > .mylearna-portfolio-filter-body {
-            display: block !important;
-          }
-        }
       `}</style>
       <div style={wrapStyle}>
+        <header className={journal.header}>
+          <h1 className="family-page-title" style={{ margin: 0 }}>{portfolioHeading}</h1>
+          <div className={journal.controls}>
+            {readyForPortfolio && learnerOptions.length > 0 ? (
+              <select
+                className={selectedLearnerId ? "mylearna-portfolio-learner-select is-selected" : "mylearna-portfolio-learner-select"}
+                value={selectedLearnerId}
+                onChange={(event) => handleLearnerChange(event.target.value)}
+                style={{
+                  ...inputStyle,
+                  width: "auto",
+                  minHeight: 44,
+                  background: "#ffffff",
+                }}
+                aria-label="Choose learner for learning story"
+              >
+                <option value="">All learners</option>
+                {learnerOptions.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            <Link
+              className="mylearna-portfolio-secondary-action"
+              href={buildLearnerContextHref(`${capturePathBase}?mode=quick`, selectedLearnerId, {
+                returnTo: portfolioReturnHref,
+              })}
+              style={{ ...buttonStyle, width: "fit-content", textDecoration: "none", display: "inline-flex", alignItems: "center" }}
+            >
+              Add a learning moment
+            </Link>
+          </div>
+          {showPortfolioGuidance ? <GuidancePageAction tourId="my-portfolio" /> : null}
+        </header>
+
         {showPortfolioGuidance ? (
           <>
             <CoreJourneyCue stage="portfolio" />
@@ -1622,62 +1630,6 @@ function CleanPortfolioWorkspaceBody() {
             />
           </>
         ) : null}
-
-        <section className="mylearna-portfolio-intro" style={cardStyle}>
-          <div style={{ display: "grid", gap: hasPortfolioEvidence ? 4 : 8 }}>
-            <div
-              style={{
-                fontSize: 12,
-                fontWeight: 600,
-                letterSpacing: "0.04em",
-                color: "#64748b",
-              }}
-            >
-              {showPortfolioGuidance ? "Best evidence" : "My Portfolio"}
-            </div>
-            <h1 className="family-page-title" style={{ margin: 0, color: "#17204B", }}>{portfolioHeading}</h1>
-            {showPortfolioGuidance ? (
-              <>
-                <p style={{ margin: 0, color: "#334155", lineHeight: 1.6, fontWeight: 700 }}>
-                  Choose your strongest learning moments.
-                </p>
-                <CoreJourneyHelp>
-                  <p>Choose the moments that best show learning progress over time.</p>
-                </CoreJourneyHelp>
-                <div>
-                  <GuidancePageAction tourId="my-portfolio" />
-                </div>
-              </>
-            ) : null}
-            <Link
-              className="mylearna-portfolio-secondary-action"
-              href={buildLearnerContextHref(`${capturePathBase}?mode=quick`, selectedLearnerId, {
-                returnTo: portfolioReturnHref,
-              })}
-              style={{ ...buttonStyle, width: "fit-content", textDecoration: "none", display: "inline-flex", alignItems: "center" }}
-            >
-              Add a learning moment
-            </Link>
-            {selectedLearnerLabel ? (
-              <div
-                style={{
-                  marginTop: 4,
-                  display: "inline-flex",
-                  width: "fit-content",
-                  border: "1px solid #dbeafe",
-                  borderRadius: 999,
-                  background: "#eff6ff",
-                  color: "#1d4ed8",
-                  padding: "6px 10px",
-                  fontSize: 13,
-                  fontWeight: 800,
-                }}
-              >
-                Active learner: {selectedLearnerLabel}
-              </div>
-            ) : null}
-          </div>
-        </section>
 
         {workspace.loading ? (
           <V2LoadingState
@@ -1741,142 +1693,6 @@ function CleanPortfolioWorkspaceBody() {
                 {portfolioStoragePresentation.message}
               </section>
             ) : null}
-            <section
-              className="mylearna-portfolio-learning-story"
-              style={{
-                ...cardStyle,
-                borderColor: "#dbeafe",
-                background: "#f8fbff",
-                padding: hasPortfolioEvidence ? 12 : 18,
-              }}
-            >
-              <div
-                style={{
-                  display: "grid",
-                  gap: 16,
-                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                }}
-              >
-                <div style={{ display: "grid", gap: 8 }}>
-                  <div
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 800,
-                      letterSpacing: "0.08em",
-                      color: "#1d4ed8",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Learning story
-                  </div>
-                  <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a", }}>
-                    {selectedLearnerLabel
-                      ? `${selectedLearnerLabel}'s recent learning`
-                      : "Your family's recent learning"}
-                  </h2>
-                  {itemsLoading ? <p role="status">Loading recent learning...</p> : itemsError ? <p role="alert">{itemsError}</p> : null}
-                  {!itemsLoading && !itemsError && !portfolioLearningStory.evidenceCount ? (
-                    <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>
-                      {selectedLearnerLabel
-                        ? `Start ${selectedLearnerLabel}'s learning story with a short observation, work sample, or photo.`
-                        : "Choose a learner, then capture a short observation, work sample, or photo to begin their learning story."}
-                    </p>
-                  ) : null}
-                  {!itemsLoading && !itemsError && portfolioLearningStory.evidenceCount ? (
-                    <div
-                      className="mylearna-portfolio-story-metrics"
-                      aria-label="Learning story summary"
-                      style={{
-                        display: "grid",
-                        gap: 10,
-                        gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
-                      }}
-                    >
-                      <div><strong style={{ color: "#0f172a", fontSize: 20 }}>{portfolioLearningStory.evidenceCount}</strong><div style={{ color: "#64748b", fontSize: 13 }}>Portfolio learning {portfolioLearningStory.evidenceCount === 1 ? "record" : "records"}</div></div>
-                      <div><strong style={{ color: "#0f172a", fontSize: 20 }}>{portfolioLearningStory.learningAreaCount}</strong><div style={{ color: "#64748b", fontSize: 13 }}>Learning {portfolioLearningStory.learningAreaCount === 1 ? "area" : "areas"} represented</div></div>
-                      <div><strong style={{ color: "#0f172a", fontSize: 15 }}>{portfolioLearningStory.latestObservedOn ? formatDateLabel(portfolioLearningStory.latestObservedOn) : "Not recorded"}</strong><div style={{ color: "#64748b", fontSize: 13 }}>Latest learning</div></div>
-                    </div>
-                  ) : null}
-                  {!itemsLoading && !itemsError && portfolioLearningStory.learningAreas.length ? (
-                    <div style={{ display: "grid", gap: 6 }}>
-                      <strong style={{ color: "#0f172a", fontSize: 13 }}>Learning areas represented</strong>
-                      <div className="mylearna-portfolio-learning-areas" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                        {portfolioLearningStory.learningAreas.map((area) => (
-                          <span key={area.learningArea} style={{ borderRadius: 999, padding: "5px 10px", background: "#ffffff", border: "1px solid #dbeafe", color: "#1d4ed8", fontSize: 13, fontWeight: 700 }}>
-                            {area.learningArea} — {area.recordCount} {area.recordCount === 1 ? "record" : "records"}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-
-                <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
-                  <select
-                    className={selectedLearnerId ? "mylearna-portfolio-learner-select is-selected" : "mylearna-portfolio-learner-select"}
-                    value={selectedLearnerId}
-                    onChange={(event) => handleLearnerChange(event.target.value)}
-                    style={{
-                      ...inputStyle,
-                      minHeight: 44,
-                      background: "#ffffff",
-                    }}
-                    aria-label="Choose learner for learning story"
-                  >
-                    <option value="">Choose learner</option>
-                    {learnerOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    className="mylearna-portfolio-download-record"
-                    type="button"
-                    style={{
-                      ...buttonStyle,
-                      minHeight: 46,
-                      opacity:
-                        selectedLearnerId &&
-                        (quickRecordEvidenceItems.length ||
-                          quickRecordAssessmentEvidenceItems.length)
-                          ? 1
-                          : 0.6,
-                    }}
-                    onClick={() => void handleDownloadLearningRecord()}
-                    disabled={
-                      submitting ||
-                      !selectedLearnerId ||
-                      (!quickRecordEvidenceItems.length &&
-                        !quickRecordAssessmentEvidenceItems.length)
-                    }
-                  >
-                    {submitting ? "Preparing PDF..." : "Download learning record"}
-                  </button>
-                  <Link
-                    href={createReportHref}
-                    onClick={() => trackCreateReportSelected("learning_record")}
-                    style={{
-                      ...secondaryButtonStyle,
-                      minHeight: 44,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      textDecoration: "none",
-                    }}
-                  >
-                    Create full report
-                  </Link>
-                  <Link
-                    href={captureLearningHref}
-                    style={{ color: "#1d4ed8", fontWeight: 700, textDecoration: "none", minHeight: 44, display: "inline-flex", alignItems: "center" }}
-                  >
-                    Capture learning
-                  </Link>
-                </div>
-              </div>
-            </section>
-
             {justCapturedItem && justCapturedMeta ? (
               <section
                 className="mylearna-portfolio-just-captured"
@@ -1994,129 +1810,8 @@ function CleanPortfolioWorkspaceBody() {
               </section>
             ) : null}
 
-            {!itemsLoading && !itemsError && portfolioLearningStory.evidenceCount ? (
-              <section
-                className="mylearna-portfolio-story-evidence"
-                style={{
-                  ...cardStyle,
-                  display: "grid",
-                  gap: 16,
-                  borderColor: "#e2e8f0",
-                }}
-              >
-                <div style={{ display: "grid", gap: 4 }}>
-                  <div
-                    style={{
-                      color: "#64748b",
-                      fontSize: 12,
-                      fontWeight: 800,
-                      letterSpacing: "0.08em",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Learning story
-                  </div>
-                  <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a", }}>
-                    Highlights and recent learning
-                  </h2>
-                  <p style={{ margin: 0, color: "#475569", lineHeight: 1.5 }}>
-                    Open a learning record to see its full evidence, context, and actions.
-                  </p>
-                </div>
-
-                {learningStoryHighlights.length ? (
-                  <div style={{ display: "grid", gap: 8 }}>
-                    <strong style={{ color: "#0f172a" }}>Featured evidence</strong>
-                    <div style={{ display: "grid", gap: 8 }}>
-                      {learningStoryHighlights.map((item) => (
-                        <button
-                          key={item.evidence.id}
-                          className="mylearna-portfolio-story-evidence-button"
-                          type="button"
-                          onClick={() => openEvidence(item)}
-                          style={{
-                            ...secondaryButtonStyle,
-                            display: "grid",
-                            gap: 3,
-                            justifyItems: "start",
-                            padding: "10px 12px",
-                          }}
-                        >
-                          <strong>{portfolioCardTitle(item)}</strong>
-                          <span style={{ color: "#64748b", fontSize: 13 }}>
-                            {formatDateLabel(item.evidence.observedOn)}
-                            {item.evidence.learningArea ? ` - ${item.evidence.learningArea}` : ""}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-
-                {learningStoryRecentItems.length ? (
-                  <div style={{ display: "grid", gap: 8 }}>
-                    <strong style={{ color: "#0f172a" }}>Recent learning</strong>
-                    <div style={{ display: "grid", gap: 8 }}>
-                      {learningStoryRecentItems.map((item) => (
-                        <button
-                          key={item.evidence.id}
-                          className="mylearna-portfolio-story-evidence-button"
-                          type="button"
-                          onClick={() => openEvidence(item)}
-                          style={{
-                            ...secondaryButtonStyle,
-                            display: "grid",
-                            gap: 3,
-                            justifyItems: "start",
-                            padding: "10px 12px",
-                          }}
-                        >
-                          <strong>{portfolioCardTitle(item)}</strong>
-                          <span style={{ color: "#64748b", fontSize: 13 }}>
-                            {formatDateLabel(item.evidence.observedOn)}
-                            {item.evidence.learningArea ? ` - ${item.evidence.learningArea}` : ""}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-              </section>
-            ) : null}
-
-            {showPortfolioGuidance ? <section
-              className="mylearna-portfolio-review-progress"
-              data-guidance-id="portfolio-review-progress"
-              style={cardStyle}
-            >
-              <CoreJourneyHelp>
-              <div
-                style={{
-                  display: "grid",
-                  gap: 12,
-                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                }}
-              >
-                <div style={helperCardStyle}>
-                  <strong style={{ color: "#0f172a", fontWeight: 650 }}>Portfolio</strong>
-                  <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>
-                    Choose the strongest examples from captured evidence.
-                  </p>
-                </div>
-                <div style={helperCardStyle}>
-                  <strong style={{ color: "#0f172a", fontWeight: 650 }}>What belongs here?</strong>
-                  <ul style={{ margin: 0, paddingLeft: 18, color: "#475569", lineHeight: 1.7 }}>
-                    <li>Shows clear progress</li>
-                    <li>Demonstrates independence</li>
-                    <li>Links to an important pathway or curriculum area</li>
-                  </ul>
-                </div>
-              </div>
-              </CoreJourneyHelp>
-            </section> : null}
-
-            <section className="mylearna-portfolio-filter-panel" data-guidance-id="portfolio-filter-learner" style={cardStyle}>
-              <details className="mylearna-portfolio-filter-details">
+            <section className="mylearna-portfolio-filter-panel" data-guidance-id="portfolio-filter-learner">
+              <details className={journal.filters}>
                 <summary>Filter portfolio</summary>
                 <div className="mylearna-portfolio-filter-body">
               <div
@@ -2155,22 +1850,12 @@ function CleanPortfolioWorkspaceBody() {
                   <input
                     value={searchText}
                     onChange={(event) => setSearchText(event.target.value)}
+                    aria-label="Search learning moments"
                     placeholder="Search title, note, or pathway step"
                     style={inputStyle}
                   />
                   <select
-                    value={selectedLearnerId}
-                    onChange={(event) => handleLearnerChange(event.target.value)}
-                    style={inputStyle}
-                  >
-                    <option value="">All family</option>
-                    {learnerOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                  <select
+                    aria-label="Filter by learning area"
                     value={selectedLearningArea}
                     onChange={(event) => setSelectedLearningArea(event.target.value)}
                     style={inputStyle}
@@ -2183,6 +1868,7 @@ function CleanPortfolioWorkspaceBody() {
                     ))}
                   </select>
                   <select
+                    aria-label="Filter by featured status"
                     value={selectionFilter}
                     onChange={(event) =>
                       setSelectionFilter(
@@ -2196,6 +1882,7 @@ function CleanPortfolioWorkspaceBody() {
                     <option value="not-selected">Not featured</option>
                   </select>
                   <select
+                    aria-label="Filter by evidence type"
                     value={pathwayFilter}
                     onChange={(event) =>
                       setPathwayFilter(
@@ -2231,94 +1918,7 @@ function CleanPortfolioWorkspaceBody() {
               </details>
             </section>
 
-            <section data-guidance-id="portfolio-evidence-list" style={cardStyle}>
-              {assessmentEvidenceEvents.length || !hasPortfolioEvidence ? (
-                <>
-                  <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Pathway checks</h2>
-                  <p style={{ marginTop: 0, color: "#64748b", lineHeight: 1.6 }}>
-                    Recent pathway check-ins are shown here for reference alongside other
-                    evidence notes.
-                  </p>
-                </>
-              ) : null}
-              {itemsLoading ? (
-                <p style={{ margin: 0, color: "#475569" }}>Loading pathway checks...</p>
-              ) : assessmentEvidenceEvents.length ? (
-                <div style={{ display: "grid", gap: 12, marginBottom: 24 }}>
-                  {assessmentEvidenceEvents.slice(0, 8).map((event) => {
-                    const learnerLabel =
-                      learnerOptions.find((option) => option.value === event.learnerId)?.label ||
-                      "Unknown learner";
-
-                    return (
-                      <article
-                        key={event.id}
-                        style={{
-                          border: "1px solid #dbeafe",
-                          borderRadius: 14,
-                          padding: 12,
-                          background: "#f8fbff",
-                          display: "grid",
-                          gap: 8,
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            gap: 12,
-                            flexWrap: "wrap",
-                          }}
-                        >
-                          <div>
-                            <strong style={{ color: "#0f172a" }}>{event.title}</strong>
-                            <div style={{ color: "#64748b", marginTop: 4 }}>
-                              {formatEvidenceEventDateLabel(event.evidenceDate)} - {learnerLabel}
-                              {event.strand ? ` - ${event.strand}` : ""}
-                            </div>
-                          </div>
-                          <span
-                            style={{
-                              border: "1px solid #bbf7d0",
-                              borderRadius: 999,
-                              padding: "5px 10px",
-                              background: "#f0fdf4",
-                              color: "#166534",
-                              fontSize: 12,
-                              fontWeight: 800,
-                              alignSelf: "flex-start",
-                              whiteSpace: "nowrap",
-                            }}
-                          >
-                            Report-ready
-                          </span>
-                        </div>
-                        <p style={{ margin: 0, color: "#334155", lineHeight: 1.6 }}>
-                          {event.summary}
-                        </p>
-                        <div style={{ color: "#475569", fontSize: 13, lineHeight: 1.6 }}>
-                          Questions: {event.questionCount} | Correct: {event.correctCount} | More support: {event.supportRecommendedCount}
-                          {event.notSureCount ? ` | Not sure: ${event.notSureCount}` : ""}
-                          {event.parentJudgement ? ` | Parent judgement: ${event.parentJudgement}` : ""}
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              ) : !hasPortfolioEvidence ? (
-                <div style={{ ...helperCardStyle, marginBottom: 24 }}>
-                  <strong style={{ color: "#0f172a" }}>No pathway checks yet</strong>
-                  <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>
-                    Completed pathway checks can appear here as evidence for your portfolio.
-                  </p>
-                </div>
-              ) : null}
-
-              <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Captured evidence</h2>
-              <p style={{ marginTop: 0, color: "#64748b", lineHeight: 1.6 }}>
-                Everything shown here has been added to Portfolio. Feature the examples you
-                want to stand out.
-              </p>
+            <section data-guidance-id="portfolio-evidence-list" className={journal.feed} aria-label="Learning journal">
               {filteredPathwayEvidenceSummary.repeatedSteps.length ? (
                 <div style={{ ...helperCardStyle, marginBottom: 16 }}>
                   <strong style={{ color: "#0f172a" }}>
@@ -2372,43 +1972,17 @@ function CleanPortfolioWorkspaceBody() {
                     const evidenceMeta = getEvidencePresentationMeta(item);
                     const previewImage = getEvidencePreviewImage(item.evidence);
                     const isExpanded = expandedEvidenceId === item.evidence.id;
-                    const evidenceSummary = getParentFacingEvidenceSummary(item);
+                    const { learnerReflection } = readCaptureReflection(item.evidence.reflection);
 
                     return (
                       <article
+                        className={journal.card}
                         data-guidance-id="portfolio-evidence-card"
                         data-testid="portfolio-evidence-card"
                         key={item.evidence.id}
-                        style={{
-                          border: item.isHighlighted
-                            ? "2px solid #1d4ed8"
-                            : "1px solid #e2e8f0",
-                          borderRadius: 14,
-                          padding: 12,
-                          display: "grid",
-                          gap: 8,
-                        }}
+                        id={`portfolio-record-${item.evidence.id}`}
                       >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            gap: 12,
-                            flexWrap: "wrap",
-                          }}
-                        >
-                          <div>
-                            <h3 style={{ margin: 0, color: "#0f172a", fontSize: 16, lineHeight: 1.25 }}>
-                              {portfolioCardTitle(item)}
-                            </h3>
-                            <div style={{ color: "#64748b", marginTop: 4, fontSize: 13 }}>
-                              {learnerLabel} · {formatDateLabel(item.evidence.observedOn)}
-                              {item.evidence.learningArea
-                                ? ` · ${item.evidence.learningArea}`
-                                : ""}
-                            </div>
-                          </div>
-                        </div>
+                        <PortfolioJournalMoment item={item} learnerLabel={learnerLabel} />
                         {isExpanded ? <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                           <span
                             style={{
@@ -2469,27 +2043,6 @@ function CleanPortfolioWorkspaceBody() {
                             </span>
                           ) : null}
                         </div> : null}
-                        {previewImage ? (
-                          <EvidenceThumbnail
-                            image={previewImage}
-                            width={84}
-                            height={64}
-                            title="Evidence photo"
-                          />
-                        ) : null}
-                        <p
-                          style={{
-                            margin: 0,
-                            color: "#334155",
-                            lineHeight: 1.45,
-                            display: "-webkit-box",
-                            WebkitBoxOrient: "vertical",
-                            WebkitLineClamp: isExpanded ? 6 : 2,
-                            overflow: "hidden",
-                          }}
-                        >
-                          {evidenceSummary}
-                        </p>
                         {isExpanded && pathwayMeta ? (
                           <div
                             style={{
@@ -2548,23 +2101,19 @@ function CleanPortfolioWorkspaceBody() {
                           <button
                             type="button"
                             aria-expanded={isExpanded}
+                            id={`portfolio-toggle-${item.evidence.id}`}
                             aria-controls={`portfolio-detail-${item.evidence.id}`}
                             onClick={() => openEvidence(item)}
-                            style={{ ...secondaryButtonStyle, padding: "7px 10px", fontSize: 12 }}
+                            className={journal.detailsButton}
                           >
-                            {isExpanded ? "Hide details" : "View"}
+                            {isExpanded ? "Hide details" : "View details"}
                           </button>
-                          {!isExpanded ? (
-                            <button type="button" aria-label="More actions" onClick={() => openEvidence(item)} style={{ ...secondaryButtonStyle, padding: "7px 10px", fontSize: 12 }}>
-                              More
-                            </button>
-                          ) : null}
                           {isExpanded ? (
                             <div id={`portfolio-detail-${item.evidence.id}`} style={{ display: "grid", gap: 8, flexBasis: "100%", borderTop: "1px solid #e2e8f0", paddingTop: 10 }}>
-                              {item.evidence.reflection ? (
+                              {learnerReflection ? (
                                 <div style={{ color: "#475569", lineHeight: 1.6 }}>
-                                  <strong style={{ color: "#0f172a" }}>Reflection</strong>
-                                  <div>{item.evidence.reflection}</div>
+                                  <strong style={{ color: "#0f172a" }}>Learner reflection</strong>
+                                  <div>{learnerReflection}</div>
                                 </div>
                               ) : null}
                               <div style={{ display: "flex", gap: 10, flexWrap: "wrap", color: "#475569", fontSize: 13 }}>
@@ -2647,6 +2196,328 @@ function CleanPortfolioWorkspaceBody() {
                 </div>
               ) : null}
             </section>
+
+            <section
+              className="mylearna-portfolio-learning-story"
+              style={{
+                ...cardStyle,
+                borderColor: "#dbeafe",
+                background: "#f8fbff",
+                padding: hasPortfolioEvidence ? 12 : 18,
+              }}
+            >
+              <div
+                style={{
+                  display: "grid",
+                  gap: 16,
+                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                }}
+              >
+                <div style={{ display: "grid", gap: 8 }}>
+                  <div
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 800,
+                      letterSpacing: "0.08em",
+                      color: "#1d4ed8",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Learning story
+                  </div>
+                  <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a", }}>
+                    {selectedLearnerLabel
+                      ? `${selectedLearnerLabel}'s recent learning`
+                      : "Your family's recent learning"}
+                  </h2>
+                  {itemsLoading ? <p role="status">Loading recent learning...</p> : itemsError ? <p role="alert">{itemsError}</p> : null}
+                  {!itemsLoading && !itemsError && !portfolioLearningStory.evidenceCount ? (
+                    <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>
+                      {selectedLearnerLabel
+                        ? `Start ${selectedLearnerLabel}'s learning story with a short observation, work sample, or photo.`
+                        : "Choose a learner, then capture a short observation, work sample, or photo to begin their learning story."}
+                    </p>
+                  ) : null}
+                  {!itemsLoading && !itemsError && portfolioLearningStory.evidenceCount ? (
+                    <div
+                      className="mylearna-portfolio-story-metrics"
+                      aria-label="Learning story summary"
+                      style={{
+                        display: "grid",
+                        gap: 10,
+                        gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
+                      }}
+                    >
+                      <div><strong style={{ color: "#0f172a", fontSize: 20 }}>{portfolioLearningStory.evidenceCount}</strong><div style={{ color: "#64748b", fontSize: 13 }}>Portfolio learning {portfolioLearningStory.evidenceCount === 1 ? "record" : "records"}</div></div>
+                      <div><strong style={{ color: "#0f172a", fontSize: 20 }}>{portfolioLearningStory.learningAreaCount}</strong><div style={{ color: "#64748b", fontSize: 13 }}>Learning {portfolioLearningStory.learningAreaCount === 1 ? "area" : "areas"} represented</div></div>
+                      <div><strong style={{ color: "#0f172a", fontSize: 15 }}>{portfolioLearningStory.latestObservedOn ? formatDateLabel(portfolioLearningStory.latestObservedOn) : "Not recorded"}</strong><div style={{ color: "#64748b", fontSize: 13 }}>Latest learning</div></div>
+                    </div>
+                  ) : null}
+                  {!itemsLoading && !itemsError && portfolioLearningStory.learningAreas.length ? (
+                    <div style={{ display: "grid", gap: 6 }}>
+                      <strong style={{ color: "#0f172a", fontSize: 13 }}>Learning areas represented</strong>
+                      <div className="mylearna-portfolio-learning-areas" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        {portfolioLearningStory.learningAreas.map((area) => (
+                          <span key={area.learningArea} style={{ borderRadius: 999, padding: "5px 10px", background: "#ffffff", border: "1px solid #dbeafe", color: "#1d4ed8", fontSize: 13, fontWeight: 700 }}>
+                            {area.learningArea} — {area.recordCount} {area.recordCount === 1 ? "record" : "records"}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+
+                <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
+
+                  <button
+                    className="mylearna-portfolio-download-record"
+                    type="button"
+                    style={{
+                      ...buttonStyle,
+                      minHeight: 46,
+                      opacity:
+                        selectedLearnerId &&
+                        (quickRecordEvidenceItems.length ||
+                          quickRecordAssessmentEvidenceItems.length)
+                          ? 1
+                          : 0.6,
+                    }}
+                    onClick={() => void handleDownloadLearningRecord()}
+                    disabled={
+                      submitting ||
+                      !selectedLearnerId ||
+                      (!quickRecordEvidenceItems.length &&
+                        !quickRecordAssessmentEvidenceItems.length)
+                    }
+                  >
+                    {submitting ? "Preparing PDF..." : "Download learning record"}
+                  </button>
+                  <Link
+                    href={createReportHref}
+                    onClick={() => trackCreateReportSelected("learning_record")}
+                    style={{
+                      ...secondaryButtonStyle,
+                      minHeight: 44,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      textDecoration: "none",
+                    }}
+                  >
+                    Create full report
+                  </Link>
+                  <Link
+                    href={captureLearningHref}
+                    style={{ color: "#1d4ed8", fontWeight: 700, textDecoration: "none", minHeight: 44, display: "inline-flex", alignItems: "center" }}
+                  >
+                    Capture learning
+                  </Link>
+                </div>
+              </div>
+            </section>
+
+            {!itemsLoading && !itemsError && portfolioLearningStory.evidenceCount ? (
+              <section
+                className="mylearna-portfolio-story-evidence"
+                style={{
+                  ...cardStyle,
+                  display: "grid",
+                  gap: 16,
+                  borderColor: "#e2e8f0",
+                }}
+              >
+                <div style={{ display: "grid", gap: 4 }}>
+                  <div
+                    style={{
+                      color: "#64748b",
+                      fontSize: 12,
+                      fontWeight: 800,
+                      letterSpacing: "0.08em",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Learning story
+                  </div>
+                  <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a", }}>
+                    Highlights and recent learning
+                  </h2>
+                  <p style={{ margin: 0, color: "#475569", lineHeight: 1.5 }}>
+                    Open a learning record to see its full evidence, context, and actions.
+                  </p>
+                </div>
+
+                {learningStoryHighlights.length ? (
+                  <div style={{ display: "grid", gap: 8 }}>
+                    <strong style={{ color: "#0f172a" }}>Featured evidence</strong>
+                    <div style={{ display: "grid", gap: 8 }}>
+                      {learningStoryHighlights.map((item) => (
+                        <button
+                          key={item.evidence.id}
+                          className="mylearna-portfolio-story-evidence-button"
+                          type="button"
+                          onClick={() => revealJournalRecord(item)}
+                          style={{
+                            ...secondaryButtonStyle,
+                            display: "grid",
+                            gap: 3,
+                            justifyItems: "start",
+                            padding: "10px 12px",
+                          }}
+                        >
+                          <strong>{portfolioCardTitle(item)}</strong>
+                          <span style={{ color: "#64748b", fontSize: 13 }}>
+                            {formatDateLabel(item.evidence.observedOn)}
+                            {item.evidence.learningArea ? ` - ${item.evidence.learningArea}` : ""}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                {learningStoryRecentItems.length ? (
+                  <div style={{ display: "grid", gap: 8 }}>
+                    <strong style={{ color: "#0f172a" }}>Recent learning</strong>
+                    <div style={{ display: "grid", gap: 8 }}>
+                      {learningStoryRecentItems.map((item) => (
+                        <button
+                          key={item.evidence.id}
+                          className="mylearna-portfolio-story-evidence-button"
+                          type="button"
+                          onClick={() => revealJournalRecord(item)}
+                          style={{
+                            ...secondaryButtonStyle,
+                            display: "grid",
+                            gap: 3,
+                            justifyItems: "start",
+                            padding: "10px 12px",
+                          }}
+                        >
+                          <strong>{portfolioCardTitle(item)}</strong>
+                          <span style={{ color: "#64748b", fontSize: 13 }}>
+                            {formatDateLabel(item.evidence.observedOn)}
+                            {item.evidence.learningArea ? ` - ${item.evidence.learningArea}` : ""}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
+
+            {showPortfolioGuidance ? <section
+              className="mylearna-portfolio-review-progress"
+              data-guidance-id="portfolio-review-progress"
+              style={cardStyle}
+            >
+              <CoreJourneyHelp>
+              <div
+                style={{
+                  display: "grid",
+                  gap: 12,
+                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                }}
+              >
+                <div style={helperCardStyle}>
+                  <strong style={{ color: "#0f172a", fontWeight: 650 }}>Portfolio</strong>
+                  <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>
+                    Choose the strongest examples from captured evidence.
+                  </p>
+                </div>
+                <div style={helperCardStyle}>
+                  <strong style={{ color: "#0f172a", fontWeight: 650 }}>What belongs here?</strong>
+                  <ul style={{ margin: 0, paddingLeft: 18, color: "#475569", lineHeight: 1.7 }}>
+                    <li>Shows clear progress</li>
+                    <li>Demonstrates independence</li>
+                    <li>Links to an important pathway or curriculum area</li>
+                  </ul>
+                </div>
+              </div>
+              </CoreJourneyHelp>
+            </section> : null}
+
+
+            {assessmentEvidenceEvents.length || !hasPortfolioEvidence ? <section style={cardStyle}>
+                  <h2 className="family-section-heading" style={{ marginTop: 0, color: "#0f172a" }}>Pathway checks</h2>
+                  <p style={{ marginTop: 0, color: "#64748b", lineHeight: 1.6 }}>
+                    Recent pathway check-ins are shown here for reference alongside other
+                    evidence notes.
+                  </p>
+              {itemsLoading ? (
+                <p style={{ margin: 0, color: "#475569" }}>Loading pathway checks...</p>
+              ) : assessmentEvidenceEvents.length ? (
+                <div style={{ display: "grid", gap: 12, marginBottom: 24 }}>
+                  {assessmentEvidenceEvents.slice(0, 8).map((event) => {
+                    const learnerLabel =
+                      learnerOptions.find((option) => option.value === event.learnerId)?.label ||
+                      "Unknown learner";
+
+                    return (
+                      <article
+                        key={event.id}
+                        style={{
+                          border: "1px solid #dbeafe",
+                          borderRadius: 14,
+                          padding: 12,
+                          background: "#f8fbff",
+                          display: "grid",
+                          gap: 8,
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            gap: 12,
+                            flexWrap: "wrap",
+                          }}
+                        >
+                          <div>
+                            <strong style={{ color: "#0f172a" }}>{event.title}</strong>
+                            <div style={{ color: "#64748b", marginTop: 4 }}>
+                              {formatEvidenceEventDateLabel(event.evidenceDate)} - {learnerLabel}
+                              {event.strand ? ` - ${event.strand}` : ""}
+                            </div>
+                          </div>
+                          <span
+                            style={{
+                              border: "1px solid #bbf7d0",
+                              borderRadius: 999,
+                              padding: "5px 10px",
+                              background: "#f0fdf4",
+                              color: "#166534",
+                              fontSize: 12,
+                              fontWeight: 800,
+                              alignSelf: "flex-start",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            Report-ready
+                          </span>
+                        </div>
+                        <p style={{ margin: 0, color: "#334155", lineHeight: 1.6 }}>
+                          {event.summary}
+                        </p>
+                        <div style={{ color: "#475569", fontSize: 13, lineHeight: 1.6 }}>
+                          Questions: {event.questionCount} | Correct: {event.correctCount} | More support: {event.supportRecommendedCount}
+                          {event.notSureCount ? ` | Not sure: ${event.notSureCount}` : ""}
+                          {event.parentJudgement ? ` | Parent judgement: ${event.parentJudgement}` : ""}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : !hasPortfolioEvidence ? (
+                <div style={{ ...helperCardStyle, marginBottom: 24 }}>
+                  <strong style={{ color: "#0f172a" }}>No pathway checks yet</strong>
+                  <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>
+                    Completed pathway checks can appear here as evidence for your portfolio.
+                  </p>
+                </div>
+              ) : null}
+
+            </section> : null}
 
           </>
         ) : null}

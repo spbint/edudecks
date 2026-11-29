@@ -14,7 +14,7 @@ export type PortfolioLearningStory = {
   recentItems: CleanPortfolioItem[];
 };
 
-function compareRecentEvidence(left: CleanPortfolioItem, right: CleanPortfolioItem) {
+export function compareRecentEvidence(left: CleanPortfolioItem, right: CleanPortfolioItem) {
   const observedCompare = right.evidence.observedOn.localeCompare(left.evidence.observedOn);
   if (observedCompare !== 0) return observedCompare;
 
