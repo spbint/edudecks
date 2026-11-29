@@ -78,7 +78,7 @@ const articleStructuredData = {
     "@type": "Organization",
     name: "MyLearna",
     url: PUBLIC_SITE_URL,
-    logo: { "@type": "ImageObject", url: `${PUBLIC_SITE_URL}/branding/mylearna-logo.png` },
+    logo: { "@type": "ImageObject", url: `${PUBLIC_SITE_URL}/branding/mylearna-app-icon-512.png` },
   },
   image: PUBLIC_OG_IMAGE_URL,
 };

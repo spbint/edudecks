@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import BrandHomeLink from "@/app/components/BrandHomeLink";
 import React, { useEffect, useMemo, useReducer, useState } from "react";
 import DemoCalendar from "@/components/demo/DemoCalendar";
 import DemoData from "@/components/demo/DemoData";
@@ -61,9 +61,9 @@ export const demoSecondaryButton: React.CSSProperties = {
   border: "1px solid #cbd5e1",
 };
 
-export default function DemoShell() {
-  const [state, dispatch] = useReducer(demoReducer, initialDemoState);
-  const [showEntryChoice, setShowEntryChoice] = useState(true);
+export default function DemoShell({ initialView }: { initialView?: "capture" | "portfolio" } = {}) {
+  const [state, dispatch] = useReducer(demoReducer, { ...initialDemoState, activeView: initialView ?? initialDemoState.activeView });
+  const [showEntryChoice, setShowEntryChoice] = useState(!initialView);
   const reportModel = useMemo(() => buildDemoReportViewModel(state), [state]);
 
   useEffect(() => {
@@ -91,7 +91,7 @@ export default function DemoShell() {
       <div style={{ maxWidth: 1120, margin: "0 auto", padding: "clamp(14px, 4vw, 30px) clamp(12px, 4vw, 22px) 54px", display: "grid", gap: 16 }}>
         <header style={{ ...demoCard, padding: "14px 16px", display: "grid", gap: 14, position: "sticky", top: 0, zIndex: 10, background: "rgba(255,255,255,0.96)", backdropFilter: "blur(10px)" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
-            <Link href="/" style={{ color: demoColors.navy, textDecoration: "none", fontSize: 22, fontWeight: 900 }}>MyLearna</Link>
+            <BrandHomeLink href="/" compact />
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <span style={{ borderRadius: 999, padding: "6px 10px", background: "#eff6ff", color: demoColors.blue, fontSize: 12, fontWeight: 900 }}>Fictional Carter Family</span>
               <button type="button" onClick={resetDemo} style={{ ...demoSecondaryButton, minHeight: 40, padding: "8px 12px", fontSize: 13 }}>Reset demo</button>

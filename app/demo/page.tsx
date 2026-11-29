@@ -11,6 +11,7 @@ export const metadata: Metadata = buildPublicMetadata({
   path: "/demo",
 });
 
-export default function DemoPage() {
-  return <DemoShell />;
+export default async function DemoPage({ searchParams }: { searchParams: Promise<{ view?: string | string[] }> }) {
+  const { view } = await searchParams;
+  return <DemoShell initialView={view === "capture" || view === "portfolio" ? view : undefined} />;
 }

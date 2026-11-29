@@ -10,6 +10,7 @@ import GoogleAdsTag from "@/app/components/GoogleAdsTag";
 import MetaPixel from "@/app/components/MetaPixel";
 import { GuidanceProvider } from "@/app/components/clean/guidance/GuidanceProvider";
 import { GuidancePendingTourLauncher } from "@/app/components/clean/guidance/GuidanceToggle";
+import { captureDescription, captureFollowup, captureHeadline } from "@/app/lib/publicBrand";
 import { buildPublicMetadata, PUBLIC_SITE_URL } from "@/app/lib/publicMetadata";
 
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "G-4MRBYZENKS";
@@ -22,15 +23,14 @@ const PUBLIC_STRUCTURED_DATA = {
       "@id": `${PUBLIC_SITE_URL}#organization`,
       name: "MyLearna",
       url: PUBLIC_SITE_URL,
-      logo: `${PUBLIC_SITE_URL}/branding/mylearna-logo.png`,
+      logo: `${PUBLIC_SITE_URL}/branding/mylearna-app-icon-512.png`,
     },
     {
       "@type": "WebSite",
       "@id": `${PUBLIC_SITE_URL}#website`,
       name: "MyLearna",
       url: PUBLIC_SITE_URL,
-      description:
-        "MyLearna brings assessment evidence and everyday learning together so families can understand where a child is, see why, and know what to teach next.",
+      description: captureDescription,
       publisher: {
         "@id": `${PUBLIC_SITE_URL}#organization`,
       },
@@ -68,9 +68,8 @@ export const metadata: Metadata = {
     telephone: false,
   },
   ...buildPublicMetadata({
-    title: "Homeschool Learning Intelligence | MyLearna",
-    description:
-      "Understand what current evidence suggests, connect assessment with everyday learning, and know what to teach next while building portfolios and reports.",
+    title: "MyLearna Homeschool | Capture everyday learning",
+    description: [captureHeadline, captureFollowup, captureDescription].join(" "),
     path: "/",
   }),
   other: {

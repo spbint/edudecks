@@ -9,23 +9,14 @@ describe("Homeschool Learning Intelligence product pivot", () => {
   const learnerHub = read("app/components/clean/CleanMyLearnaWorkspace.tsx");
   const positioning = read("docs/product/homeschool-learning-intelligence-positioning-v1.md");
 
-  it("makes understanding and next learning the public promise", () => {
-    expect(homepage).toContain("Know what they know. Know what to do next.");
-    expect(homepage).toContain("Understand their learning");
-    expect(homepage).toContain("Know what comes next");
-    expect(homepage).not.toContain('heroTitle="Plan');
-  });
-
-  it("presents the complete loop while leaving planning as supporting infrastructure", () => {
-    for (const label of ["Understand", "Learn", "Capture", "Recheck", "See change", "Report"]) {
-      expect(homepage).toContain(`title: "${label}"`);
-    }
-    expect(homepage).toContain("Planning and calendars still support the week");
+  it("connects the public capture example to the portfolio", () => {
+    expect(homepage).toContain("{captureHeadline}");
+    expect(homepage).toContain("Alex showed 34 using three tens and four ones.");
+    expect(homepage).toContain("Explore the demo portfolio");
     expect(positioning).toContain("Planning and calendar capabilities support this loop.");
   });
 
   it("keeps assessment interpretation distinct from everyday Capture evidence", () => {
-    expect(homepage).toContain("A photo, observation or work sample is authentic evidence; it does not automatically become mastery.");
     expect(learnerHub).toContain("Everyday learning records add context without changing the judgement automatically.");
     expect(positioning).toContain("A photo, parent observation");
     expect(positioning).toContain("does not automatically establish mastery");
@@ -34,13 +25,10 @@ describe("Homeschool Learning Intelligence product pivot", () => {
   it("makes uncertainty and next learning visible without a combined score", () => {
     expect(learnerHub).toContain("What remains unknown");
     expect(learnerHub).toContain("Recommended next action");
-    expect(homepage).toContain("No one Maths score. No hidden certainty.");
     expect(homepage).not.toMatch(/overall percentage|percentile|ranking/i);
   });
 
   it("states the current assessment boundary and progressive rollout", () => {
-    expect(homepage).toContain("starting with Maths Starting Point — Number &amp; Operations");
-    expect(homepage).toContain("does not claim to assess all of Mathematics or every subject");
     expect(learnerHub).toContain("The trusted assessment view is starting with Maths Starting Point — Number &amp; Operations.");
     expect(positioning).toContain("does not produce one overall Maths score");
   });
@@ -59,8 +47,9 @@ describe("Homeschool Learning Intelligence product pivot", () => {
   });
 
   it("uses fluid grids suitable for phone through desktop widths", () => {
-    expect(homepage).toContain("minmax(min(100%, 220px), 1fr)");
-    expect(homepage).toContain("minmax(min(100%, 280px), 1fr)");
+    const styles = read("app/publicCapture.module.css");
+    expect(styles).toContain("@media (max-width: 760px)");
+    expect(styles).toContain("grid-template-columns: minmax(0, 1fr)");
     expect(learnerHub).toContain("minmax(min(100%, 130px), 1fr)");
     expect(learnerHub).toContain("overflow-wrap: anywhere");
     expect(learnerHub).toContain(":focus-visible");

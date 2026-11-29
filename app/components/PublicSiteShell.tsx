@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import FamilyWorkflowStrip from "@/app/components/FamilyWorkflowStrip";
@@ -13,8 +12,8 @@ type CtaLink = { label: string; href: string };
 type PublicSiteShellProps = {
   title?: string;
   eyebrow?: string;
-  heroTitle: string;
-  heroText: string;
+  heroTitle?: string;
+  heroText?: string;
   heroMicrocopy?: React.ReactNode;
   heroBadges?: string[];
   asideItems?: string[];
@@ -380,7 +379,7 @@ export default function PublicSiteShell({
         <div style={{ maxWidth: 1320, margin: "0 auto" }}>
           {!isMobile ? workflowRibbon : null}
 
-          <section
+          {heroTitle && <section
             style={{
               marginBottom: isMobile ? 18 : 20,
               borderRadius: 24,
@@ -411,38 +410,6 @@ export default function PublicSiteShell({
               }}
             >
               <div style={{ textAlign: "center" }}>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "center",
-                    marginBottom: isMobile ? 16 : 18,
-                  }}
-                >
-                  <Image
-                    src="/branding/mylearna_logo_transparent_cropped.png"
-                    alt="MyLearna logo"
-                    width={1916}
-                    height={821}
-                    priority
-                    style={{
-                      width: compactHero
-                        ? isMobile
-                          ? "200px"
-                          : isTablet
-                            ? "300px"
-                            : "380px"
-                        : isMobile
-                          ? "240px"
-                          : isTablet
-                            ? "360px"
-                            : "460px",
-                      maxWidth: "100%",
-                      height: "auto",
-                      display: "block",
-                    }}
-                  />
-                </div>
-
                 <h1
                   style={{
                     fontSize: compactHero ? (isMobile ? 27 : 34) : isMobile ? 30 : 38,
@@ -562,7 +529,7 @@ export default function PublicSiteShell({
                 {isMobile ? workflowRibbon : null}
               </div>
             </div>
-          </section>
+          </section>}
 
           {children}
         </div>
