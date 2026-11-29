@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuthUser } from "@/app/components/AuthUserProvider";
 import CleanCalendarPopover from "@/app/components/clean/CleanCalendarPopover";
+import TimetableSetupForm from "./TimetableSetupForm";
 import CleanMiniCalendarNavigator from "@/app/components/clean/CleanMiniCalendarNavigator";
 import { useCleanFamilyWorkspace } from "@/app/components/clean/CleanFamilyWorkspaceProvider";
 import CleanFirstRunSetupGate from "@/app/components/clean/setup/CleanFirstRunSetupGate";
@@ -69,7 +70,6 @@ import type {
   CleanProgramSegment,
 } from "@/lib/clean/programs/types";
 import {
-  createCleanMasterTemplate,
   createCleanTemplateBlock,
   deleteCleanTemplateBlock,
   listCleanMasterTemplates,
@@ -1260,10 +1260,6 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
   const [editingLearningPeriodIsBreak, setEditingLearningPeriodIsBreak] = useState(false);
   const [editingLearningPeriodNotes, setEditingLearningPeriodNotes] = useState("");
 
-  const [templateTitle, setTemplateTitle] = useState("");
-  const [templateDescription, setTemplateDescription] = useState("");
-  const [templateScopeType, setTemplateScopeType] = useState<"family" | "learner">("family");
-  const [templateLearnerId, setTemplateLearnerId] = useState("");
 
   const [editingTemplateBlockId, setEditingTemplateBlockId] = useState<string | null>(null);
   const [blockWeekday, setBlockWeekday] = useState("1");
@@ -1875,7 +1871,9 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
     showYearComposer || !hasLearningYear || Boolean(editingAcademicYearId);
   const shouldShowLearningPeriodComposer =
     showLearningPeriodComposer || !learningTermsForSelectedYear.length;
-  const shouldShowTemplateComposer = showTemplateComposer || !masterTemplates.length;
+  const needsTimetableSetup = !masterTemplates.some(t => t.isActive) || !academicYears.some(y => y.endsOn >= getTodayDate());
+  const resumeFirstBlock = Boolean(selectedTemplate && masterWeekBlocksResolved && !hasMasterWeekBlock);
+  const shouldShowTemplateComposer = showTemplateComposer || needsTimetableSetup || resumeFirstBlock;
 
   const readyForCalendar =
     !workspace.loading && !workspace.schemaMissing && !workspace.requiresFamilyCreation;
@@ -2494,7 +2492,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
   function openCreateRhythmPopover(weekday: number) {
     resetTemplateBlockForm();
     setBlockWeekday(String(weekday));
-    setBlockLearnerId(workspace.setupStatus.activeLearnerId ?? "");
+    setBlockLearnerId(selectedTemplate?.scopeType === "family" ? "" : selectedTemplate?.learnerId ?? workspace.setupStatus.activeLearnerId ?? "");
     if (hasCalendarHandoff) {
       setBlockTitle(handoffDefaults.title);
       setBlockLearnerId(handoffDefaults.learnerId || workspace.setupStatus.activeLearnerId || "");
@@ -3067,43 +3065,15 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
     }
   }
 
-  async function handleTemplateSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!workspace.profile) return;
-
-    setSubmitting(true);
-    setMessage(null);
-    setActionError(null);
-
-    try {
-      const created = await createCleanMasterTemplate(workspace.profile.id, {
-        title: templateTitle,
-        description: templateDescription || null,
-        scopeType: templateScopeType,
-        learnerId: templateScopeType === "learner" ? templateLearnerId || null : null,
-        isActive: true,
-      });
-
-      setSelectedTemplateId(created.id);
-      setShowTemplateComposer(false);
-      setMessage("Timetable created. Add your first repeating block.");
-      setTemplateTitle("");
-      setTemplateDescription("");
-      setTemplateLearnerId("");
-      setTemplateScopeType("family");
-      await reloadSetupData();
-      if (selectedAcademicYear && selectedAcademicYear.endsOn >= getTodayDate()) openCreateRhythmPopover(1);
-      else focusLearningYearSetup();
-    } catch (error) {
-      setActionError(
-        normalizeCleanErrorMessage(
-          error,
-          "We could not save your Master Week.",
-        ),
-      );
-    } finally {
-      setSubmitting(false);
-    }
+  function openFirstTimetableBlock(timetable: CleanMasterTemplate, year: CleanAcademicYear) {
+    setAcademicYears(current => current.some(y => y.id === year.id) ? current : [...current, year]);
+    setMasterTemplates(current => current.some(t => t.id === timetable.id) ? current : [...current, timetable]);
+    setSelectedAcademicYearId(year.id);
+    setSelectedTemplateId(timetable.id);
+    setShowTemplateComposer(false);
+    setReceipt(null);
+    openCreateRhythmPopover(1);
+    setBlockLearnerId(timetable.learnerId ?? "");
   }
 
   async function handleTemplateBlockSubmit() {
@@ -4979,7 +4949,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
             </section>
             ) : null}
 
-            {calendarSettingsOpen ? <section
+            {calendarSettingsOpen && (!timetableOpen || !needsTimetableSetup || learningPeriodsOpen) ? <section
               className="mylearna-calendar-structural-setup"
               style={{
                 ...cardStyle,
@@ -6190,6 +6160,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
 
                 {shouldShowExpandedMasterWeekPlanning ? (
                 <div id="calendar-master-week-planning-panel" style={{ display: "grid", gap: 18 }}>
+                {!shouldShowTemplateComposer && <>
                 <label>School year or custom planning period
                   <select style={inputStyle} value={selectedAcademicYearId} onChange={e => { setSelectedAcademicYearId(e.target.value); setReceipt(null); }}>
                     <option value="">Choose dates</option>
@@ -6199,6 +6170,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                 <button type="button" style={mutedButtonStyle} onClick={focusLearningYearSetup}>Set up a date range</button>
                 {!selectedAcademicYear && <p>Choose a school year or set your own start and end dates to schedule a repeating block.</p>}
                 {selectedTemplateId && <button type="button" style={buttonStyle} disabled={!selectedAcademicYear || selectedAcademicYear.endsOn < getTodayDate() || submitting} onClick={() => openCreateRhythmPopover(1)}>Add repeating block</button>}
+                </>}
                 {receipt && receipt.family === workspace.profile.id && receipt.template === selectedTemplateId && receipt.year === selectedAcademicYearId && <div role="status">
                   <p>{receipt.text}</p>
                   {receipt.first && <button type="button" style={mutedButtonStyle} onClick={() => {
@@ -6206,7 +6178,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                     setSelectedWeekStart(getWeekStart(receipt.first.plannedDate)); setLiveWeekView("full"); setLiveWeekViewTouched(true);
                     setCalendarBoardView("week"); setTimetableOpen(false); setVisitScheduledWeek(true); setCalendarSettingsOpen(false);
                     openEditPopover(receipt.first);
-                  }}>View first session · {formatLongDateLabel(receipt.first.plannedDate)}</button>}
+                  }}>View in Calendar · {formatLongDateLabel(receipt.first.plannedDate)}</button>}
                 </div>}
                 {planningView === "master" ? (
                   <div style={{ display: "grid", gap: 16 }}>
@@ -6223,73 +6195,26 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                         <div style={{ display: "grid", gap: 6 }}>
                           <strong style={{ color: "#0f172a" }}>Master Week</strong>
                         </div>
-                        <button
+                        {!needsTimetableSetup && <button
                           type="button"
                           style={mutedButtonStyle}
                           onClick={() => setShowTemplateComposer((current) => !current)}
                         >
-                          {shouldShowTemplateComposer
-                            ? "Hide Master Week form"
+                          {showTemplateComposer
+                            ? "Close new timetable form"
                             : "Create another timetable"}
-                        </button>
+                        </button>}
                       </div>
 
                       {shouldShowTemplateComposer ? (
-                        <form onSubmit={handleTemplateSubmit} style={{ display: "grid", gap: 12 }}>
-                          <div
-                            style={{
-                              display: "grid",
-                              gap: 12,
-                              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                            }}
-                          >
-                            <input required aria-label="Timetable name"
-                              value={templateTitle}
-                              onChange={(event) => setTemplateTitle(event.target.value)}
-                              placeholder="Family Master Week or learner's Master Week"
-                              style={inputStyle}
-                            />
-                            <select
-                              value={templateScopeType}
-                              onChange={(event) => {
-                                const nextValue = event.target.value as "family" | "learner";
-                                setTemplateScopeType(nextValue);
-                                if (nextValue === "family") {
-                                  setTemplateLearnerId("");
-                                }
-                              }}
-                              style={inputStyle}
-                            >
-                              <option value="family">Whole family</option>
-                              <option value="learner">One learner</option>
-                            </select>
-                            {templateScopeType === "learner" ? (
-                              <select
-                                value={templateLearnerId}
-                                onChange={(event) => setTemplateLearnerId(event.target.value)}
-                                style={inputStyle}
-                              >
-                                <option value="">Choose learner</option>
-                                {learnerOptions.map((option) => (
-                                  <option key={option.value} value={option.value}>
-                                    {option.label}
-                                  </option>
-                                ))}
-                              </select>
-                            ) : null}
-                          </div>
-                          <textarea
-                            value={templateDescription}
-                            onChange={(event) => setTemplateDescription(event.target.value)}
-                            placeholder="Optional notes about how this Master Week works for your family"
-                            style={textAreaStyle}
-                          />
-                          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                            <button type="submit" style={buttonStyle} disabled={submitting}>
-                              {submitting ? "Saving..." : "Create timetable"}
-                            </button>
-                          </div>
-                        </form>
+                        <TimetableSetupForm
+                          key={[workspace.profile.id, selectedAcademicYearId, selectedTemplateId, showTemplateComposer].join(":")}
+                          familyId={workspace.profile.id}
+                          template={!showTemplateComposer && selectedTemplate?.isActive ? selectedTemplate : null}
+                          year={selectedAcademicYear && selectedAcademicYear.endsOn >= getTodayDate() ? selectedAcademicYear : null}
+                          today={getTodayDate()} learners={learnerOptions} inputStyle={inputStyle} buttonStyle={buttonStyle}
+                          onReady={openFirstTimetableBlock}
+                        />
                       ) : null}
 
                       {masterTemplates.length ? (

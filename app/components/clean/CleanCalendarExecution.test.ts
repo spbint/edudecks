@@ -32,7 +32,7 @@ describe("Calendar planning model", () => {
   it("keeps learning dates and breaks behind Calendar settings", () => {
     expect(source).toContain("Calendar settings");
     expect(source).toContain("Set learning dates, terms and breaks when you need them.");
-    expect(source).toContain("calendarSettingsOpen ? <section");
+    expect(source).toContain("calendarSettingsOpen && (!timetableOpen || !needsTimetableSetup || learningPeriodsOpen) ? <section");
   });
 
   it("preserves planning controls and adds completion/capture actions for live items", () => {
