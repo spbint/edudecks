@@ -1331,6 +1331,16 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
   const [receipt, setReceipt] = useState<{ family: string; template: string; year: string; text: string; first?: CleanCalendarItem } | null>(null);
   const mobileCalendarCompanion = mobileCompanion && !planningOnly && !timetableOpen && !visitScheduledWeek;
 
+  const timetableRequested = searchParams.get("view") === "timetable";
+  useEffect(() => {
+    if (timetableRequested) {
+      setTimetableOpen(true);
+      setCalendarSettingsOpen(true);
+      setMasterWeekPlanningOpen(true);
+      setPlanningView("master");
+    }
+  }, [timetableRequested]);
+
   const learnerOptions = useMemo(
     () =>
       workspace.learners.map((learner) => ({

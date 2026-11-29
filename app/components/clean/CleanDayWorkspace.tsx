@@ -2714,7 +2714,7 @@ function CleanDayWorkspaceBody() {
                   <div style={{ display: "grid", gap: 10, width: "min(100%, 480px)" }}>
                     <Link href={quickCaptureHref} onClick={() => trackFirstValueChoice("capture")} style={{ ...primaryButtonStyle, textDecoration: "none", textAlign: "center" }}>Capture a learning moment</Link>
                     <button type="button" onClick={() => { trackFirstValueChoice("add-today"); openQuickAdd(); }} style={secondaryButtonStyle}>Plan an activity</button>
-                    <Link href={calendarPathBase} onClick={() => trackFirstValueChoice("plan-master-week")} style={{ color: "#1d4ed8", fontWeight: 700, fontSize: 14 }}>Plan our Master Week</Link>
+                    <Link href={calendarPathBase + "?view=timetable"} onClick={() => trackFirstValueChoice("plan-master-week")} style={{ color: "#1d4ed8", fontWeight: 700, fontSize: 14 }}>Plan our Master Week</Link>
                   </div>
                 </>
               ) : null}
