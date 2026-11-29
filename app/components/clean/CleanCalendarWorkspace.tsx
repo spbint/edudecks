@@ -562,6 +562,7 @@ function CleanRhythmBlockPopover({
   onChangeNotes,
   onClose,
   onDelete,
+  errorMessage,
   onSave,
   saving,
 }: {
@@ -599,6 +600,7 @@ function CleanRhythmBlockPopover({
   onChangeNotes: (value: string) => void;
   onClose: () => void;
   onDelete?: () => void;
+  errorMessage: string | null;
   onSave: () => void;
   saving: boolean;
 }) {
@@ -617,8 +619,12 @@ function CleanRhythmBlockPopover({
       }}
       onClick={onClose}
     >
-      <div
+      <div role="dialog" aria-modal="true" aria-label="Repeating block"
         style={{
+          boxSizing: "border-box",
+          maxHeight: "calc(100dvh - 40px)",
+          overflowY: "auto",
+          minWidth: 0,
           width: "min(620px, 100%)",
           border: "1px solid #cbd5e1",
           borderRadius: 18,
@@ -939,6 +945,7 @@ function CleanRhythmBlockPopover({
           />
         </label>
 
+        {errorMessage && <p role="alert">{errorMessage}</p>}
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <button type="button" style={buttonStyle} onClick={onSave} disabled={saving}>
             {saving ? "Saving..." : mode === "edit" ? "Save changes" : "Save block"}
@@ -7781,6 +7788,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
             ? () => setPendingDelete({ type: "template-block", block: editingTemplateBlock })
             : undefined
         }
+        errorMessage={actionError}
         onSave={() => void handleTemplateBlockSubmit()}
         saving={submitting}
       />
