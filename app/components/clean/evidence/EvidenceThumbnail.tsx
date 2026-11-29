@@ -9,6 +9,7 @@ import type { EvidencePreviewImage } from "@/lib/clean/portfolio/evidencePresent
 
 type EvidenceThumbnailProps = {
   image: EvidencePreviewImage | null;
+  mediaClassName?: string;
   width?: number;
   height?: number;
   title?: string;
@@ -16,10 +17,12 @@ type EvidenceThumbnailProps = {
 
 export default function EvidenceThumbnail({
   image,
+  mediaClassName,
   width = 152,
   height = 104,
   title,
 }: EvidenceThumbnailProps) {
+  const [failedMediaUrl, setFailedMediaUrl] = useState<string | null>(null);
   const storagePath = image?.storagePath ?? null;
   const directUrl = image?.url ?? null;
   const [signedResult, setSignedResult] = useState<{
@@ -63,9 +66,12 @@ export default function EvidenceThumbnail({
   const failed = Boolean(storagePath && signedResult?.storagePath === storagePath && signedResult.failed);
   if (!image || failed) return null;
 
+  if (mediaClassName && resolvedUrl && failedMediaUrl === resolvedUrl) return null;
+
   return (
     <div
-      style={{
+      className={mediaClassName}
+      style={mediaClassName ? undefined : {
         width,
         display: "grid",
         gap: 6,
@@ -76,7 +82,8 @@ export default function EvidenceThumbnail({
           src={resolvedUrl}
           alt={image.altText}
           loading="lazy"
-          style={{
+          onError={mediaClassName ? () => setFailedMediaUrl(resolvedUrl) : undefined}
+          style={mediaClassName ? undefined : {
             width,
             height,
             objectFit: "cover",
@@ -86,7 +93,7 @@ export default function EvidenceThumbnail({
             display: "block",
           }}
         />
-      ) : (
+      ) : !mediaClassName ? (
         <div
           aria-label={image.altText}
           style={{
@@ -97,7 +104,7 @@ export default function EvidenceThumbnail({
             background: "#f8fafc",
           }}
         />
-      )}
+      ) : null}
       {title ? (
         <span style={{ color: "#64748b", fontSize: 12, lineHeight: 1.35 }}>
           {title}

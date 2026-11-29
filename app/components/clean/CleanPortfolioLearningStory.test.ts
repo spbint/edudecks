@@ -8,7 +8,7 @@ const source = readFileSync(
 );
 
 describe("Portfolio Learning Story presentation", () => {
-  it("keeps the factual story and early-data state above the full record", () => {
+  it("preserves the factual summary and early-data state below the journal", () => {
     expect(source).toContain('className="mylearna-portfolio-learning-story"');
     expect(source).toContain("Learning story");
     expect(source).toContain("Portfolio learning");
