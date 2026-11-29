@@ -1,3 +1,4 @@
+import { evidenceTextForSharing } from "@/lib/clean/evidence/reportText";
 import type { CleanPortfolioItem } from "@/lib/clean/portfolio/types";
 import { parsePathwayContextFromNodeIds } from "@/lib/clean/evidence/curriculumContext";
 import type { CleanReportPdfEvidenceItem } from "@/lib/clean/outputs/pdf";
@@ -116,26 +117,6 @@ export function buildEvidenceLearnerLabel(
   return fallback || "Unknown learner";
 }
 
-function cleanParentFacingEvidenceText(value: string | null | undefined) {
-  return safe(value)
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => {
-      if (!line) return false;
-      if (/^worksheet\s*(href|url|link|id|resource)/i.test(line)) return false;
-      if (/^source\s*:\s*(worksheet_evidence|my_pathways|my-capture|my_capture|learning moment)/i.test(line)) {
-        return false;
-      }
-      if (/^photo\s*:\s*(attached|evidence\/|worksheet-evidence\/)/i.test(line)) return false;
-      if (/^attachment/i.test(line) && /evidence\/|worksheet-evidence\/|storage/i.test(line)) {
-        return false;
-      }
-      if (/https?:\/\/|worksheet-evidence\/|storage\/v1|\.pdf(\?|$)/i.test(line)) return false;
-      return true;
-    })
-    .join("\n");
-}
-
 function stripStepPrefix(value: string | null | undefined) {
   return safe(value).replace(/^Step\s+\S+\s*[-–]\s*/i, "");
 }
@@ -148,7 +129,7 @@ export function getParentFacingEvidenceSummary(item: CleanPortfolioItem) {
     return `Completed worksheet evidence for ${strand}: ${step}.`;
   }
 
-  return cleanParentFacingEvidenceText(item.evidence.whatHappened) || item.evidence.whatHappened;
+  return evidenceTextForSharing(item.evidence.whatHappened || "");
 }
 
 export function buildReportPdfEvidenceItems(
@@ -181,6 +162,8 @@ export function buildReportPdfEvidenceItems(
 
     return {
       id: item.evidence.id,
+      familyId: item.evidence.familyId,
+      learnerIds: item.evidence.participantLearnerIds?.length ? item.evidence.participantLearnerIds : [item.evidence.learnerId],
       title: item.evidence.title || item.evidence.whatHappened,
       observedOn: item.evidence.observedOn,
       learnerLabel: buildEvidenceLearnerLabel(

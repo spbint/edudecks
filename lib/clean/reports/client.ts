@@ -1,3 +1,4 @@
+import { dictatedHeading, reflectionKeys, type ReflectionVoice } from "./reflections";
 import { supabase } from "@/lib/supabaseClient";
 import { requestCoachStateRefresh } from "@/lib/clean/coach/coachRefresh";
 import {
@@ -663,4 +664,50 @@ export async function upsertCleanReportSection(
   }
 
   return toCleanReportSection(insertResponse.data as ReportSectionRow);
+}
+
+// A stable UUID per report and voice prevents two first-time saves creating
+// duplicates on installations without a unique (report_id, section_key) index.
+async function reflectionRowId(report: CleanReport, sectionKey: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode([report.familyId, report.learnerId, report.id, sectionKey].join("/")));
+  const bytes = new Uint8Array(digest).slice(0, 16);
+  bytes[6] = (bytes[6] & 15) | 128;
+  bytes[8] = (bytes[8] & 63) | 128;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
+export async function saveReportReflection(report: CleanReport, voice: ReflectionVoice, text: string,
+  dictated: boolean, previous: CleanReportSection | undefined) {
+  if (report.status === "archived") throw new Error("Return this report to draft before editing.");
+  const key = reflectionKeys[voice];
+  const heading = voice === "parent" ? "Parent reflection" : dictated ? dictatedHeading : "Learner reflection";
+  const content = text.trim() ? text : "";
+  const table = supabase.from("report_sections");
+  const columns = "id,report_id,family_id,learner_id,section_key,heading,content,sort_order,created_by_user_id,created_at,updated_at";
+  if (!previous && !content) return null;
+  if (previous && (previous.sectionKey !== key || previous.reportId !== report.id ||
+      previous.familyId !== report.familyId || previous.learnerId !== report.learnerId)) {
+    throw new Error("Reopen the selected report before saving.");
+  }
+  if (previous) {
+    const mutation = content ? table.update({ heading, content }) : table.delete();
+    let query = mutation.eq("id", previous.id).eq("section_key", key).eq("report_id", report.id)
+      .eq("learner_id", report.learnerId).eq("family_id", report.familyId);
+    if (previous.updatedAt) query = query.eq("updated_at", previous.updatedAt);
+    const { data, error } = await query.select(columns).maybeSingle();
+    if (error) throw new Error(normalizeCleanErrorMessage(error, "The reflection could not be saved."));
+    if (!data) throw new Error("This reflection changed elsewhere. Reopen the report to review the latest version.");
+    return content ? toCleanReportSection(data as ReportSectionRow) : null;
+  }
+  const userId = await getCurrentCleanUserId();
+  if (!userId) throw new Error("Sign in again to save your reflection.");
+  const { data, error } = await table.insert({
+    id: await reflectionRowId(report, key), report_id: report.id, family_id: report.familyId,
+    learner_id: report.learnerId, created_by_user_id: userId, section_key: key, heading, content,
+    sort_order: voice === "learner" ? 0 : 1,
+  }).select(columns).single();
+  if (error?.code === "23505") throw new Error("A reflection was saved elsewhere. Reopen the report to see it.");
+  if (error || !data) throw new Error(normalizeCleanErrorMessage(error, "The reflection could not be saved."));
+  return toCleanReportSection(data as ReportSectionRow);
 }

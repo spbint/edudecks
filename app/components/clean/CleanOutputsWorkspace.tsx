@@ -704,7 +704,7 @@ function CleanOutputsWorkspaceBody() {
         report: selectedReport,
         learnerLabel: selectedLearnerLabel,
         reportingPeriod: selectedPeriod,
-        sections,
+        sections: await listCleanReportSections(workspace.profile.id, selectedReport.id, { learnerId: selectedReport.learnerId }),
         evidenceItems: previewEvidenceItems,
         assessmentEvidenceItems: assessmentEvidenceEvents,
         preparedOnLabel: formatDateLabel(new Date().toISOString().slice(0, 10)),

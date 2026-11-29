@@ -1,5 +1,6 @@
 "use client";
 
+import { openingReflections, sectionsForReport, isReportReflection } from "@/lib/clean/reports/reflections";
 import React from "react";
 import type {
   CleanReport,
@@ -155,10 +156,13 @@ export default function CleanReportPreview({
   report,
   learnerLabel,
   reportingPeriod,
-  sections,
+  sections: allSections,
   evidenceItems = [],
   assessmentEvidenceItems = [],
 }: CleanReportPreviewProps) {
+  const scopedSections = sectionsForReport(allSections, report);
+  const sections = scopedSections.filter(section => !isReportReflection(section));
+  const reflections = openingReflections(scopedSections, learnerLabel);
   const evidenceSummaryGroups = buildEvidenceSummaryGroups(evidenceItems);
 
   return (
@@ -435,6 +439,9 @@ export default function CleanReportPreview({
             </p>
           )}
         </section>
+        {reflections.map(item => <section key={item.voice} style={sectionStyle}><h3>{item.title}</h3>
+          <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.text}</p>
+          {item.attribution && <small>{item.attribution}</small>}</section>)}
       </div>
     </article>
   );
