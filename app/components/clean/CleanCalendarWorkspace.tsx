@@ -530,7 +530,8 @@ function isPlanningView(value: string | null): value is PlanningView {
 function CleanRhythmBlockPopover({
   open,
   mode,
-  weekdayLabel,
+  weekday,
+  onChangeWeekday,
   title,
   learningArea,
   learningAreaCustom,
@@ -561,12 +562,14 @@ function CleanRhythmBlockPopover({
   onChangeNotes,
   onClose,
   onDelete,
+  errorMessage,
   onSave,
   saving,
 }: {
   open: boolean;
   mode: "create" | "edit";
-  weekdayLabel: string;
+  weekday: string;
+  onChangeWeekday: (value: string) => void;
   title: string;
   learningArea: string;
   learningAreaCustom: string;
@@ -597,6 +600,7 @@ function CleanRhythmBlockPopover({
   onChangeNotes: (value: string) => void;
   onClose: () => void;
   onDelete?: () => void;
+  errorMessage: string | null;
   onSave: () => void;
   saving: boolean;
 }) {
@@ -615,8 +619,12 @@ function CleanRhythmBlockPopover({
       }}
       onClick={onClose}
     >
-      <div
+      <div role="dialog" aria-modal="true" aria-label="Repeating block"
         style={{
+          boxSizing: "border-box",
+          maxHeight: "calc(100dvh - 40px)",
+          overflowY: "auto",
+          minWidth: 0,
           width: "min(620px, 100%)",
           border: "1px solid #cbd5e1",
           borderRadius: 18,
@@ -643,9 +651,11 @@ function CleanRhythmBlockPopover({
           <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>
             {mode === "edit" ? "Edit Master Week block" : "Add Master Week block"}
           </h2>
-          <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>
-            {weekdayLabel}
-          </p>
+          <label>Repeats every
+            <select style={inputStyle} value={weekday} onChange={event => onChangeWeekday(event.target.value)}>
+              {WEEKDAY_OPTIONS.map(day => <option key={day.value} value={day.value}>{day.label}</option>)}
+            </select>
+          </label>
         </div>
 
         <label
@@ -935,6 +945,7 @@ function CleanRhythmBlockPopover({
           />
         </label>
 
+        {errorMessage && <p role="alert">{errorMessage}</p>}
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <button type="button" style={buttonStyle} onClick={onSave} disabled={saving}>
             {saving ? "Saving..." : mode === "edit" ? "Save changes" : "Save block"}
@@ -1315,7 +1326,20 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
   const pathwayStepIdFromQuery = searchParams.get("pathwayStepId");
   const pathwayReturnTo = searchParams.get("returnTo");
   const learnerIdFromQuery = searchParams.get("learner_id") || searchParams.get("learnerId") || "";
-  const mobileCalendarCompanion = mobileCompanion && !planningOnly;
+  const [timetableOpen, setTimetableOpen] = useState(false);
+  const [visitScheduledWeek, setVisitScheduledWeek] = useState(false);
+  const [receipt, setReceipt] = useState<{ family: string; template: string; year: string; text: string; first?: CleanCalendarItem } | null>(null);
+  const mobileCalendarCompanion = mobileCompanion && !planningOnly && !timetableOpen && !visitScheduledWeek;
+
+  const timetableRequested = searchParams.get("view") === "timetable";
+  useEffect(() => {
+    if (timetableRequested) {
+      setTimetableOpen(true);
+      setCalendarSettingsOpen(true);
+      setMasterWeekPlanningOpen(true);
+      setPlanningView("master");
+    }
+  }, [timetableRequested]);
 
   const learnerOptions = useMemo(
     () =>
@@ -2551,7 +2575,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
     setCalendarSettingsOpen(true);
     setMasterWeekPlanningOpen(true);
     setPlanningView("master");
-    setShowTemplateComposer(true);
+    setShowTemplateComposer(!masterTemplates.length);
     setShowMasterBlockHandoff(false);
     setMessage(null);
     setActionError(null);
@@ -3062,12 +3086,14 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
 
       setSelectedTemplateId(created.id);
       setShowTemplateComposer(false);
-      setMessage("Your Master Week is ready.");
+      setMessage("Timetable created. Add your first repeating block.");
       setTemplateTitle("");
       setTemplateDescription("");
       setTemplateLearnerId("");
       setTemplateScopeType("family");
       await reloadSetupData();
+      if (selectedAcademicYear && selectedAcademicYear.endsOn >= getTodayDate()) openCreateRhythmPopover(1);
+      else focusLearningYearSetup();
     } catch (error) {
       setActionError(
         normalizeCleanErrorMessage(
@@ -3082,6 +3108,15 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
 
   async function handleTemplateBlockSubmit() {
     if (!workspace.profile || !selectedTemplateId) return;
+    const today = getTodayDate();
+    if (!selectedAcademicYear || selectedAcademicYear.endsOn < today) {
+      setActionError("Choose a current or future planning period before saving a repeating block.");
+      return;
+    }
+    setReceipt(null);
+    let blockPersisted = false;
+    const startsOn = selectedAcademicYear.startsOn > today ? selectedAcademicYear.startsOn : today;
+    const endsOn = selectedAcademicYear.endsOn;
 
     const timeResult = validateCalendarTimeMode({
       mode: blockTimeMode,
@@ -3116,6 +3151,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
         sessionLabel: blockSessionLabel || null,
       };
 
+      let savedBlockId = editingTemplateBlockId;
       if (editingTemplateBlockId) {
         await updateCleanTemplateBlock(
           workspace.profile.id,
@@ -3123,13 +3159,15 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
           payload,
         );
       } else {
-        await createCleanTemplateBlock(
+        const createdBlock = await createCleanTemplateBlock(
           workspace.profile.id,
           selectedTemplateId,
           payload,
         );
+        savedBlockId = createdBlock.id;
       }
 
+      blockPersisted = true;
       const creatingFirstBlock = !editingTemplateBlockId && !hasMasterWeekBlock;
       closeRhythmPopover();
       if (firstSetupMode && !hasMasterWeekBlock) {
@@ -3140,23 +3178,25 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
       } else {
         setShowFirstValueHandoff(false);
       }
-      setMessage(hasMasterWeekBlock ? "Master Week block updated." : "Your Master Week is ready.");
+      setMessage("Repeating block saved. Updating the calendar…");
       await reloadTemplateBlocks();
       await materializeMasterWeekRange({
         familyId: workspace.profile.id,
         templateId: selectedTemplateId,
         academicYearId: selectedAcademicYearId || null,
-        startsOn: getTodayDate(),
-        endsOn: selectedAcademicYear?.endsOn ?? selectedWeekEnd,
-        today: getTodayDate(),
+        startsOn, endsOn, today,
       });
-      setMessage(hasMasterWeekBlock ? "Current Calendar updated." : "Your Master Week is ready.");
+      const [first] = await listCleanCalendarItems(workspace.profile.id, { fromDate: startsOn, toDate: endsOn, templateBlockId: savedBlockId!, limit: 1 });
+      const text = first ? `${blockTitle} scheduled from ${formatLongDateLabel(first.plannedDate)} through the planning period ending ${formatLongDateLabel(endsOn)}.` : `Block saved. No matching teaching dates from ${formatLongDateLabel(startsOn)} through ${formatLongDateLabel(endsOn)}.`;
+      setReceipt({ family: workspace.profile.id, template: selectedTemplateId, year: selectedAcademicYearId, text, first });
+      setMessage(text);
+      await reloadCalendarItems();
       requestCoachStateRefresh(editingTemplateBlockId ? "weekly-block-updated" : "weekly-block-created");
     } catch (error) {
       setActionError(
         normalizeCleanErrorMessage(
           error,
-          "We could not save this master block.",
+          blockPersisted ? "The repeating block was saved. Open it and save again to retry calendar scheduling." : "We could not save this master block.",
         ),
       );
     } finally {
@@ -3441,7 +3481,10 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
           },
           user?.id,
         );
-        setMessage("This week's block was added.");
+        setMessage(`Added to ${formatLongDateLabel(popoverDate)}.`);
+        if ([0, 6].includes(new Date(popoverDate + "T12:00:00").getDay())) {
+          setLiveWeekView("full"); setLiveWeekViewTouched(true);
+        }
       }
 
       trackCoreJourneyEvent(
@@ -3773,6 +3816,14 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
   const shouldShowCalendarNextStep = !firstSetupMode || calendarSetupReady;
   const shouldShowExpandedMasterWeekPlanning = planningOnly || firstSetupMode || masterWeekPlanningOpen;
 
+  const plannerSwitch = <nav aria-label="Calendar views" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+    <button type="button" aria-pressed={!timetableOpen} style={timetableOpen ? mutedButtonStyle : buttonStyle} onClick={() => {
+      setTimetableOpen(false); setVisitScheduledWeek(false); setCalendarSettingsOpen(false);
+    }}>Calendar</button>
+    <button type="button" aria-pressed={timetableOpen} style={timetableOpen ? buttonStyle : mutedButtonStyle} onClick={() => {
+      setTimetableOpen(true); setMasterWeekPlanningOpen(true); setCalendarSettingsOpen(true); setPlanningView("master");
+    }}>Master timetable</button>
+  </nav>;
   if (mobileCalendarCompanion) {
     const todayPathBase = pathname.startsWith("/clean-my-calendar") ? "/clean-my-day" : "/my-day";
     const todayHref = selectedMobileLearnerId
@@ -3793,6 +3844,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
             This Pathways step is no longer available. Return to My Pathways and choose it again.
           </section>
         ) : null}
+        {plannerSwitch}
         <MobileCalendarContent
           activeView={mobileCalendarView}
           buildItemCaptureHref={buildCalendarCaptureHref}
@@ -4039,19 +4091,20 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
               >
                 Calendar
               </div>
-              <h1 className="family-page-title" style={{ margin: 0, color: "#0f172a" }}>Current Calendar</h1>
+              <h1 className="family-page-title" style={{ margin: 0, color: "#0f172a" }}>{timetableOpen ? "Master timetable" : "Current Calendar"}</h1>
               <p style={{ ...secondaryTextStyle, margin: 0, fontWeight: 700 }}>
-                {formatWeekRangeLabel(selectedWeekStart, selectedWeekEnd)}
+                {timetableOpen ? selectedAcademicYear?.title : formatWeekRangeLabel(selectedWeekStart, selectedWeekEnd)}
               </p>
               <p style={{ ...secondaryTextStyle, margin: 0 }}>
-                See and adjust what is actually planned on real dates.
+                {timetableOpen ? "Set the week your family usually follows." : "See and adjust what is actually planned on real dates."}
               </p>
             </div>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}>
-              <button type="button" onClick={() => openCreatePopover(pageLevelCreateDate)} style={buttonStyle}>
-                Add learning block
-              </button>
-              <button
+              {plannerSwitch}
+              {!timetableOpen && <button type="button" onClick={() => openCreatePopover(pageLevelCreateDate)} style={buttonStyle}>
+                Add to this date
+              </button>}
+              {!timetableOpen && <button
                 type="button"
                 onClick={() => {
                   setCalendarSettingsOpen((current) => !current);
@@ -4061,7 +4114,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                 style={mutedButtonStyle}
               >
                 {calendarSettingsOpen ? "Hide planning tools" : "Planning tools"}
-              </button>
+              </button>}
             </div>
           </div>
         </section> : null}
@@ -4271,9 +4324,9 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
               </section>
             ) : null}
 
-            {!planningOnly ? (
+            {!planningOnly && !timetableOpen ? (
             <section
-              className="mylearna-calendar-board mylearna-calendar-planner-shell mylearna-calendar-operational-board"
+              id="dated-calendar-board" className="mylearna-calendar-board mylearna-calendar-planner-shell mylearna-calendar-operational-board"
               style={cardStyle}
               role="region"
               aria-label="Calendar planner board"
@@ -4875,7 +4928,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
             </section>
             ) : null}
 
-            {!planningOnly && !firstSetupMode && calendarSettingsOpen ? (
+            {!planningOnly && !firstSetupMode && !timetableOpen && calendarSettingsOpen ? (
             <section style={cardStyle}>
               <div style={{ display: "grid", gap: 14 }}>
                 <div>
@@ -6118,7 +6171,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                   <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
                     <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>Master Week</h2>
                     <p style={{ ...secondaryTextStyle, margin: 0 }}>
-                      Set up the week you normally follow. Current Calendar remains the real dated plan.
+                      Repeating blocks appear in Calendar and My Day on the dates they apply. Edit an individual date in Calendar.
                     </p>
                     <span style={{ color: "#64748b", fontSize: 13, fontWeight: 800 }}>
                       {hasMasterWeekBlock ? "Master Week exists" : "No Master Week blocks yet"}
@@ -6137,6 +6190,24 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
 
                 {shouldShowExpandedMasterWeekPlanning ? (
                 <div id="calendar-master-week-planning-panel" style={{ display: "grid", gap: 18 }}>
+                <label>School year or custom planning period
+                  <select style={inputStyle} value={selectedAcademicYearId} onChange={e => { setSelectedAcademicYearId(e.target.value); setReceipt(null); }}>
+                    <option value="">Choose dates</option>
+                    {academicYears.map(year => <option key={year.id} value={year.id}>{year.title} · {year.startsOn} – {year.endsOn}</option>)}
+                  </select>
+                </label>
+                <button type="button" style={mutedButtonStyle} onClick={focusLearningYearSetup}>Set up a date range</button>
+                {!selectedAcademicYear && <p>Choose a school year or set your own start and end dates to schedule a repeating block.</p>}
+                {selectedTemplateId && <button type="button" style={buttonStyle} disabled={!selectedAcademicYear || selectedAcademicYear.endsOn < getTodayDate() || submitting} onClick={() => openCreateRhythmPopover(1)}>Add repeating block</button>}
+                {receipt && receipt.family === workspace.profile.id && receipt.template === selectedTemplateId && receipt.year === selectedAcademicYearId && <div role="status">
+                  <p>{receipt.text}</p>
+                  {receipt.first && <button type="button" style={mutedButtonStyle} onClick={() => {
+                    if (!receipt.first) return;
+                    setSelectedWeekStart(getWeekStart(receipt.first.plannedDate)); setLiveWeekView("full"); setLiveWeekViewTouched(true);
+                    setCalendarBoardView("week"); setTimetableOpen(false); setVisitScheduledWeek(true); setCalendarSettingsOpen(false);
+                    openEditPopover(receipt.first);
+                  }}>View first session · {formatLongDateLabel(receipt.first.plannedDate)}</button>}
+                </div>}
                 {planningView === "master" ? (
                   <div style={{ display: "grid", gap: 16 }}>
                     <div id="master-week-template" style={subCardStyle}>
@@ -6159,9 +6230,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                         >
                           {shouldShowTemplateComposer
                             ? "Hide Master Week form"
-                            : !masterWeekBlocksResolved || !hasMasterWeekBlock
-                              ? "Add your first Master Week block"
-                              : "Add a Master Week block"}
+                            : "Create another timetable"}
                         </button>
                       </div>
 
@@ -6174,7 +6243,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                               gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
                             }}
                           >
-                            <input
+                            <input required aria-label="Timetable name"
                               value={templateTitle}
                               onChange={(event) => setTemplateTitle(event.target.value)}
                               placeholder="Family Master Week or learner's Master Week"
@@ -6217,7 +6286,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                           />
                           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                             <button type="submit" style={buttonStyle} disabled={submitting}>
-                              {submitting ? "Saving..." : "Save Master Week"}
+                              {submitting ? "Saving..." : "Create timetable"}
                             </button>
                           </div>
                         </form>
@@ -7677,10 +7746,8 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
       <CleanRhythmBlockPopover
         open={rhythmPopoverOpen}
         mode={editingTemplateBlockId ? "edit" : "create"}
-        weekdayLabel={
-          WEEKDAY_OPTIONS.find((option) => option.value === Number.parseInt(blockWeekday, 10))
-            ?.label || "Day"
-        }
+        weekday={blockWeekday}
+        onChangeWeekday={setBlockWeekday}
         title={blockTitle}
         learningArea={blockLearningArea}
         learningAreaCustom={blockLearningAreaCustom}
@@ -7731,6 +7798,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
             ? () => setPendingDelete({ type: "template-block", block: editingTemplateBlock })
             : undefined
         }
+        errorMessage={actionError}
         onSave={() => void handleTemplateBlockSubmit()}
         saving={submitting}
       />

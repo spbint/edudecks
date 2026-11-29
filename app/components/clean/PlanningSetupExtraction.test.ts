@@ -36,7 +36,7 @@ describe("Planning Setup extraction", () => {
     expect(calendar).toContain("Capture this moment");
     expect(calendar).toContain("View capture");
     expect(calendar).toContain('calendarSettingsOpen && shouldShowWeeklyPlanner && planningView === "master"');
-    expect(calendar).toContain('{!planningOnly ? (');
+    expect(calendar).toContain('{!planningOnly && !timetableOpen ? (');
   });
 
   it("routes first-value planning to Calendar while preserving structural settings guidance", () => {

@@ -59,15 +59,15 @@ function empty(status: CleanOperationalWeekMaterialization["status"]): CleanOper
 }
 
 function addDays(dateValue: string, offset: number) {
-  const date = new Date(`${dateValue}T00:00:00`);
-  date.setDate(date.getDate() + offset);
+  const date = new Date(`${dateValue}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
 }
 
 function getWeekStart(dateValue: string) {
-  const date = new Date(`${dateValue}T00:00:00`);
-  const weekday = date.getDay();
-  date.setDate(date.getDate() + (weekday === 0 ? -6 : 1 - weekday));
+  const date = new Date(`${dateValue}T00:00:00Z`);
+  const weekday = date.getUTCDay();
+  date.setUTCDate(date.getUTCDate() + (weekday === 0 ? -6 : 1 - weekday));
   return date.toISOString().slice(0, 10);
 }
 
@@ -213,7 +213,8 @@ async function runMaterialization(input: MaterializeInput): Promise<CleanOperati
     })),
     selectedLearningPeriod: null,
   });
-  const automaticPreview = filterCleanAutomaticWeekSuggestions(preview, input).map((suggestion) => {
+  const inYear = preview.filter(item => !academicYear || (item.plannedDate >= academicYear.startsOn && item.plannedDate <= academicYear.endsOn));
+  const automaticPreview = filterCleanAutomaticWeekSuggestions(inYear, input).map((suggestion) => {
     if (suggestion.skippedReason || !teachingPeriods.length) return suggestion;
     const teachingPeriod = getPeriodForDate(teachingPeriods, suggestion.plannedDate);
     return teachingPeriod
@@ -248,6 +249,7 @@ async function runMaterialization(input: MaterializeInput): Promise<CleanOperati
       existing.sourceType !== "generated" ||
       !existing.sourceTemplateBlockId ||
       existing.plannedDate < input.today ||
+      (academicYear && (existing.plannedDate < academicYear.startsOn || existing.plannedDate > academicYear.endsOn)) ||
       existing.completedAt ||
       protectedItemIds.has(existing.id) ||
       !historicalBlockIds.has(existing.sourceTemplateBlockId)

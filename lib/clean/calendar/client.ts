@@ -181,6 +181,8 @@ export async function listCleanCalendarItems(
   const toDate = sanitizeDate(options.toDate);
   const learnerId = safe(options.learnerId);
 
+  if (options.templateBlockId) query = query.eq("source_template_block_id", options.templateBlockId);
+
   if (fromDate) {
     query = query.gte("planned_date", fromDate);
   }

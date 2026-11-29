@@ -50,6 +50,7 @@ export type CleanCalendarItemUpdate = Partial<CleanCalendarItemInput> & {
 };
 
 export type CleanCalendarItemsOptions = {
+  templateBlockId?: string;
   fromDate?: string | null;
   toDate?: string | null;
   learnerId?: string | null;
