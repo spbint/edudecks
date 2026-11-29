@@ -1,0 +1,63 @@
+.hero, .strip, .authLayout {
+  display: grid;
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: center;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+}
+.hero {
+  padding: clamp(2rem, 4.5vw, 4.5rem) clamp(.25rem, 2vw, 2rem);
+}
+.kicker, .fine, .intro, .note p, .strip p, .launch {
+  margin: 0;
+}
+.kicker { color: #254fb6; font-size: .9rem; font-weight: 750; letter-spacing: .045em; }
+.hero .headline {
+  font: 700 clamp(3rem, 5.1vw, 5rem)/1.04 Nunito, system-ui, sans-serif;
+  letter-spacing: -.045em;
+  color: #17204b;
+  margin: 1.15rem 0 1.4rem;
+  text-wrap: balance;
+}
+.headline span { display: block; color: #17204b; }
+.intro, .strip p { color: #475569; line-height: 1.55; font-size: clamp(1.05rem, 1.5vw, 1.25rem); max-width: 44ch; }
+.primary {
+  display: inline-flex; align-items: center; min-height: 44px;
+  background: #245be0; color: white; border-radius: .6rem; padding: .85rem 1.4rem;
+  font-weight: 750; text-decoration: none; margin: 1.45rem 0 .5rem;
+}
+.primary:hover { background: #1e40a0; }
+.fine, .launch { color: #475569; font-size: .91rem; }
+.plate { position: relative; margin: 0; padding-bottom: 4.8rem; }
+.plate > img, .authStory > img { display: block; width: 100%; object-fit: cover; object-position: 36% center; border-radius: 3px 40px 3px 3px; }
+.plate > img { height: clamp(320px, 33vw, 470px); }
+.note {
+  position: absolute; bottom: 0; right: 3%; width: min(90%, 355px); box-sizing: border-box;
+  border-left: 4px solid #6d28d9; background: #f5f3ff; padding: 1rem 1.25rem;
+  color: #17204b; box-shadow: 0 8px 25px rgba(15,23,42,.10);
+}
+.note strong { color: #6228b6; font-size: .86rem; }
+.note p { margin: .3rem 0; line-height: 1.4; font-size: 1.1rem; font-weight: 650; }
+.note[data-entry="true"] { border-color: #166534; background: #ecfdf5; }
+.note[data-entry="true"] strong { color: #166534; }
+.note button, .strip a, .launch a { color: #1947b0; text-decoration: underline; text-underline-offset: .2em; font-weight: 700; }
+.note button { background: transparent; border: 0; padding: .45rem 0; text-align: left; cursor: pointer; font-family: inherit; }
+.hero :focus-visible, .strip :focus-visible { outline: 3px solid #245be0; outline-offset: 3px; }
+.strip { border-top: 1px solid #cbdaf5; padding: 2rem clamp(.25rem, 2vw, 2rem); scroll-margin-top: 12rem; }
+.strip h2, .authStory h2 { color: #17204b; font-size: clamp(1.75rem, 3vw, 2.65rem); line-height: 1.12; letter-spacing: -.025em; margin: 0; font-weight: 700; }
+.strip h2 { max-width: 17ch; }
+.strip a { display: inline-block; margin-top: .65rem; }
+.launch { padding: .7rem clamp(.25rem, 2vw, 2rem) 1rem; }
+.authLayout { align-items: start; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: clamp(1.25rem, 4vw, 4rem); max-width: 1120px; margin: 0 auto; }
+.authStory { margin: 0; }
+.authStory > img { height: auto; aspect-ratio: 3/2; }
+.authStory h2 { margin: 1rem 0 .55rem; font-size: clamp(1.65rem, 2.5vw, 2.2rem); }
+.authStory p { margin: 0; line-height: 1.5; color: #475569; }
+@media (max-width: 760px) {
+  .hero, .strip, .authLayout { grid-template-columns: minmax(0, 1fr); gap: 1.45rem; }
+  .hero { padding: 1.7rem 0 2rem; }
+  .hero .headline { font-size: clamp(2.65rem, 10vw, 4.25rem); }
+  .plate { padding: 0; }
+  .plate > img { height: auto; aspect-ratio: 3/2; }
+  .note { position: static; width: 100%; margin-top: .5rem; box-shadow: none; }
+  .strip { scroll-margin-top: 16rem; }
+}

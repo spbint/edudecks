@@ -30,17 +30,14 @@ describe("public launch truthfulness", () => {
     );
   });
 
-  it("locks the homepage to learning intelligence without reopening registration", () => {
+  it("leads with everyday capture and a fictional demo while registrations are paused", () => {
     const homepage = read("app/page.tsx");
-    expect(homepage).toContain("Know what they know. Know what to do next.");
-    expect(homepage).toContain("MyLearna brings assessment evidence and everyday learning together");
-    expect(homepage).toContain("Understand → Learn → Capture → Recheck → See change → Report");
-    expect(homepage).toContain("Most homeschool apps help you organise homeschooling. MyLearna helps you understand the learning.");
-    expect(homepage).toContain("The current trusted assessment view covers Number &amp; Operations.");
+    const brand = read("app/lib/publicBrand.ts");
+    expect(brand).toContain("Capture everyday learning.");
+    expect(brand).toContain("See their story grow.");
     expect(homepage).toContain("New registrations remain paused");
     expect(homepage).toContain("January 2027 Australian reopening");
-    expect(homepage).toContain('label: "Explore MyLearna"');
-    expect(homepage).toContain('href: "/demo?source=home-primary-demo"');
+    expect(homepage).toContain('href="/demo?source=home-primary-demo&view=capture"');
     expect(homepage).toContain('href: "/demo?source=home-final-demo"');
     expect(homepage).toContain('href: "/login"');
     expect(homepage).not.toContain('href: "/start-free');
@@ -102,9 +99,8 @@ describe("public launch truthfulness", () => {
 
   it("keeps root metadata useful for homeschool search", () => {
     const layout = read("app/layout.tsx");
-    expect(layout).toContain("Homeschool Learning Intelligence | MyLearna");
-    expect(layout).toContain("assessment evidence and everyday learning");
-    expect(layout).toContain("know what to teach next");
+    expect(layout).toContain("MyLearna Homeschool | Capture everyday learning");
+    expect(layout).toContain("[captureHeadline, captureFollowup, captureDescription]");
     expect(layout).toContain("metadataBase");
     expect(layout).toContain("p:domain_verify");
     expect(layout).toContain("msvalidate.01");

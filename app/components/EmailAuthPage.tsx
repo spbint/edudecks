@@ -2,6 +2,9 @@
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { captureHeadline, captureFollowup, placeValuePhoto, placeValueAlt } from "@/app/lib/publicBrand";
+import styles from "@/app/publicCapture.module.css";
 import { useRouter, useSearchParams } from "next/navigation";
 import PublicSiteShell from "@/app/components/PublicSiteShell";
 import { useAuthUser } from "@/app/components/AuthUserProvider";
@@ -935,7 +938,6 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
     if (saveState !== "error") setMessage(emailDelivery !== "magic-link" ? `A new code has been sent to ${maskedEmail(safe(email).toLowerCase())}.` : "A new sign-in link has been sent.");
   }
 
-  const formLabel = isSignup ? "Secure email sign-in" : "Sign in";
   const codeEntryActive = emailDelivery !== "magic-link" && saveState === "code-entry";
   const formTitle = codeEntryActive ? "Enter your sign-in code" : isSignup ? "Open your private MyLearna space" : "Sign in to MyLearna";
   const magicFormText = isSignup
@@ -945,12 +947,6 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
     ? "No password. No credit card. Your family space stays private."
     : "No password needed. Open the secure sign-in link from your email and we'll bring you back into MyLearna.";
   const heroTitle = isSignup ? "Open your private MyLearna space" : "Sign in to MyLearna";
-  const magicHeroText = isSignup
-    ? "Enter your email and we’ll send a secure one-time link. There is no password to create, remember or reset."
-    : "Enter your email and we'll send you a secure sign-in link so you can get back into today, the week ahead, and your growing family record.";
-  const magicHeroMicrocopy = isSignup
-    ? "No password. No credit card. Your family space stays private."
-    : `No password needed. After sign-in, we will take you to ${destinationLabel}.`;
   const passwordButtonLabel = isSignup ? "Create account with password" : "Continue with password";
   const passwordSavingLabel = isSignup ? "Creating your account..." : "Signing you in...";
   const passwordRedirectingLabel = isSignup
@@ -963,8 +959,6 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
   const emailLinkSendingLabel = emailDelivery === "magic-link" ? "Sending sign-in link..." : "Sending code...";
   const formText = codeEntryActive ? "We sent a six-digit code to your email." : emailDelivery === "magic-link" ? magicFormText : "Enter your email and we'll send you a secure one-time code.";
   const introNotice = emailDelivery === "magic-link" ? magicIntroNotice : "No password needed. Enter the code from your email here in MyLearna.";
-  const heroText = emailDelivery === "magic-link" ? magicHeroText : "Enter your email and we'll send a secure one-time code.";
-  const heroMicrocopy = emailDelivery === "magic-link" ? magicHeroMicrocopy : "No password needed. Enter the code from your email here in MyLearna.";
   const emailLinkHelperText = emailDelivery === "magic-link" ? magicEmailLinkHelperText : "Enter the code from your email here in MyLearna.";
   const alternatePrompt = isSignup ? "Already have an account?" : "New to MyLearna?";
   const alternateLabel = isSignup ? "Sign in" : "Create an account";
@@ -1120,19 +1114,7 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
 
   const formCard = (
     <div style={cardStyle()}>
-      <div style={sectionLabelStyle()}>{formLabel}</div>
-
-      <div
-        style={{
-          fontSize: 26,
-          lineHeight: 1.15,
-          fontWeight: 900,
-          color: "#0f172a",
-          marginBottom: 8,
-        }}
-      >
-        {formTitle}
-      </div>
+      <h1 style={{ margin: "0 0 8px", fontSize: "clamp(1.8rem, 3vw, 2.4rem)", lineHeight: 1.15, fontWeight: 700, color: "#17204b" }}>{formTitle}</h1>
 
       <div
         style={{
@@ -1636,10 +1618,6 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
     <PublicSiteShell
       title="MyLearna"
       eyebrow={isSignup ? "Secure email sign-in" : "Return to MyLearna"}
-      heroTitle={heroTitle}
-      heroText={heroText}
-      heroBadges={isSignup ? ["No password", "No credit card", "Private family space", "Guided setup"] : ["Today", "Plan", "Capture", "Portfolio", "Reports"]}
-      heroMicrocopy={heroMicrocopy}
       primaryCta={null}
       secondaryCta={null}
       headerAction={{ label: "Home", href: "/" }}
@@ -1650,23 +1628,15 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
       showWorkflowStrip={false}
       compactHero
     >
-      <section
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))",
-          gap: 20,
-          alignItems: "start",
-        }}
-      >
-        {isSignup ? (
-          <>
-            {formCard}
-            {signupSupportPanel}
-          </>
-        ) : (
-          <>
-            {formCard}
-          </>
+      <section className={styles.authLayout}>
+        {formCard}
+        {isSignup ? signupSupportPanel : (
+          <aside className={styles.authStory} aria-labelledby="signin-story">
+            <Image src={placeValuePhoto} alt={placeValueAlt} width={1536} height={1024}
+              sizes="(max-width: 760px) 100vw, 520px" />
+            <h2 id="signin-story">{captureHeadline} {captureFollowup}</h2>
+            <p>Alex showed 34 using three tens and four ones. From our fictional family journal.</p>
+          </aside>
         )}
       </section>
     </PublicSiteShell>

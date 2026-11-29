@@ -97,7 +97,7 @@ describe("EmailAuthPage OTP login", () => {
     render(<EmailAuthPage mode="login" />);
     submitEmail();
 
-    expect(await screen.findByText("Enter your sign-in code", { selector: "div" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Enter your sign-in code" })).toBeTruthy();
     expect(screen.getAllByText("We sent a six-digit code to your email.").length).toBeGreaterThan(0);
     expect(screen.getByLabelText("Six-digit sign-in code")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Verify code" }) as HTMLButtonElement).disabled).toBe(true);
