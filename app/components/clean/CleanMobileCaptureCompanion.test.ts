@@ -15,7 +15,7 @@ describe("mobile Capture companion", () => {
     expect(capture).toContain("Type it, speak it, or add a photo.");
     expect(capture).toContain('title={chronicleMode ? "Optional photo or file" : "Add photo or file"}');
     expect(capture).toContain('aria-label={chronicleMode ? "Tell MyLearna what happened" : "Add a short learning note"}');
-    expect(capture).toContain("Who was involved?");
+    expect(capture).toContain("Who was learning?");
     expect(capture).toContain("Choose one or more learners before saving.");
     expect(capture).toContain("Required</span>");
     expect(capture).toContain("Optional details");
@@ -62,9 +62,10 @@ describe("mobile Capture companion", () => {
     expect(shell).toContain("const mobileCompanion = useMobileCompanion();");
     expect(shell).toContain("{!mobileCompanion ? (");
     expect(shell).toContain("<ReportProblemButton pageTitle={title} />");
-    expect(more).toContain('href="/my-calendar"');
-    expect(more).toContain('href="/my-profile"');
-    expect(more).toContain('href="/my-community"');
+    expect(more).toContain("finalProductNavSections.map");
+    expect(shell).toContain('href: "/my-calendar"');
+    expect(more).toContain('buildShellLearnerHref("/my-profile", shellLearnerId)');
+    expect(more).toContain('buildShellLearnerHref("/my-community", shellLearnerId)');
     expect(more).not.toContain('href={item.href}');
     expect(shell).toContain('href: "/my-settings"');
   });
@@ -73,7 +74,7 @@ describe("mobile Capture companion", () => {
     expect(capture).toContain("View in Portfolio");
     expect(capture).toContain("Capture another");
     expect(capture).toContain("successHandoff?.returnHref");
-    expect(capture.match(/href=\{successHandoff.portfolioHref\}/g)).toHaveLength(1);
+    expect(capture).toContain('moment: savedEntry.id }) : successHandoff.portfolioHref');
     expect(capture).not.toContain("!mobileCompanion ? <button type=\"button\" onClick={addMoreDetail}");
     expect(capture).not.toContain("!mobileCompanion ? <button type=\"button\" onClick={() => setSharingOpen(true)}");
     expect(capture).not.toContain("New detailed capture");

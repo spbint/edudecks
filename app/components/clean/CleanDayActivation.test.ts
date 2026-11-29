@@ -18,7 +18,7 @@ describe("My Day activation safeguards", () => {
     expect(source).toContain('const calendarPathBase =');
     expect(source).toContain('const capturePathBase =');
     expect(source).toContain('href={calendarPathBase}');
-    expect(source).toContain('mode=quick');
+    expect(source).toContain('mode: "quick"');
   });
 
   it("uses the shared Quick Add form for activation and mature My Day", () => {
@@ -73,11 +73,11 @@ describe("My Day activation safeguards", () => {
     expect(source).toContain('sourceType: "manual"');
     expect(source).toContain("setItems((current) => [...current, createdItem])");
     expect(source).toContain("setExpandedItemIds([createdItem.id])");
-    expect(source).toContain('setQuickAddMessage("Added to My Day.")');
+    expect(source).toContain('setQuickAddMessage(`“${title}” added to My Day.`)');
     expect(source).toContain("defaultQuickAddLearnerId");
     expect(source).toContain("accountSetup.activeLearnerId");
     expect(source).toContain('"Whole family"');
-    expect(source).toContain("returnTo=${encodeURIComponent(buildDayPath(selectedDate))}");
+    expect(source).toContain("source: \"my_day_journal\", returnTo: mobileDayReturnHref");
     expect(source).toContain('params.set("returnTo", buildDayPath(selectedDate))');
   });
 

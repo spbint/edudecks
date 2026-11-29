@@ -52,7 +52,7 @@ describe("Quick Capture doorway", () => {
   it("uses one mode route from every approved entry point", () => {
     expect(captureSource).toContain("mode=chronicle");
     expect(captureSource).toContain("mode=quick");
-    expect(daySource).toContain("mode=quick");
+    expect(daySource).toContain('mode: "quick"');
     expect(portfolioSource).toContain("mode=quick");
     expect(myLearnaSource).toContain("mode=quick");
     expect(shellSource).toContain("quickCaptureHref");
@@ -99,7 +99,7 @@ describe("Quick Capture doorway", () => {
     expect(source).toContain("Record a learning moment");
     expect(source).toContain("Tell MyLearna what happened");
     expect(source).toContain("Type it, speak it, or add a photo.");
-    expect(source).toContain("Who was involved?");
+    expect(source).toContain("Who was learning?");
     expect(source).toContain("Choose one or more learners before saving.");
     expect(source).toContain("Required</span>");
     expect(source).not.toContain("Learning Chronicle");
@@ -118,7 +118,7 @@ describe("Quick Capture doorway", () => {
   it("preserves Quick Capture as a separate photo-first mode", () => {
     expect(source).toContain('type CleanQuickCaptureMode = "quick" | "chronicle"');
     expect(source).toContain('mode = "chronicle"');
-    expect(source).toContain("chronicleMode ? chronicleTextField : attachmentControls");
+    expect(source).toContain("chronicleMode || fromJournal ? chronicleTextField : attachmentControls");
     expect(source).toContain("Save a photo, a file or a few words");
     expect(source).toContain("Add photo or file");
     expect(source).toContain('sourceType: chronicleMode ? "learning-chronicle" : "quick-capture"');

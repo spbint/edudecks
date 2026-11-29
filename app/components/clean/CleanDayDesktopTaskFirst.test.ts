@@ -13,7 +13,7 @@ describe("Desktop My Day task-first presentation", () => {
     expect(headerIndex).toBeGreaterThan(-1);
     expect(itemsIndex).toBeGreaterThan(headerIndex);
     expect(source).toContain('aria-label="Filter by learner or family"');
-    expect(desktopSource.slice(headerIndex, itemsIndex)).toContain("Capture learning");
+    expect(desktopSource.slice(headerIndex, itemsIndex)).toContain("Capture a learning moment");
   });
 
   it("keeps planning utilities available but secondary to today’s learning", () => {

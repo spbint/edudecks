@@ -390,6 +390,42 @@ export async function listCleanEvidenceEntries(
   );
 }
 
+/** Read a bounded journal page, including legacy primary-only and shared captures. */
+export async function listFamilyJournalMoments(familyId: string, learnerId: string, momentId = "") {
+  const projection = CLEAN_EVIDENCE_ENTRY_ATTACHMENT_SELECT +
+    ",participants:evidence_entry_learner_links(learner_id),followups:evidence_entry_followups(count)";
+  function query(shared = false) {
+    let rows = supabase.from("evidence_entries")
+      .select(projection + (shared ? ",selected:evidence_entry_learner_links!inner(learner_id)" : ""))
+      .eq("family_id", familyId).eq("include_in_portfolio", true)
+      .order("observed_on", { ascending: false }).order("created_at", { ascending: false })
+      .order("id").limit(momentId ? 1 : 12);
+    if (momentId) rows = rows.eq("id", momentId);
+    if (learnerId) rows = rows.eq(shared ? "selected.learner_id" : "learner_id", learnerId);
+    return rows;
+  }
+  type JournalRow = EvidenceEntryRow & {
+    participants: { learner_id: string }[];
+    followups: { count: number }[];
+  };
+  const pages = await Promise.all(learnerId ? [query(), query(true)] : [query()]);
+  const moments = new Map<string, { evidence: CleanEvidenceEntry; followupCount: number }>();
+  for (const { data, error } of pages) {
+    if (error) throw error;
+    for (const row of (data ?? []) as unknown as JournalRow[]) {
+      moments.set(row.id, {
+        evidence: toCleanEvidenceEntry(row, row.participants.map(link => link.learner_id)),
+        followupCount: row.followups[0]?.count ?? 0,
+      });
+    }
+  }
+  return [...moments.values()].sort((a, b) =>
+    b.evidence.observedOn.localeCompare(a.evidence.observedOn) ||
+    (b.evidence.createdAt ?? "").localeCompare(a.evidence.createdAt ?? "") ||
+    a.evidence.id.localeCompare(b.evidence.id)
+  ).slice(0, 12);
+}
+
 async function saveEvidenceEntryParticipantLinks(
   familyId: string,
   entryId: string,

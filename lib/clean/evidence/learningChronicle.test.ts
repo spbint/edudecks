@@ -39,7 +39,7 @@ describe("Learning Chronicle shared capture", () => {
   it("adds a text-first learning moment UX with optional media and multi-learner selection", () => {
     expect(quickCapture).toContain("Record a learning moment");
     expect(quickCapture).toContain("Tell MyLearna what happened");
-    expect(quickCapture).toContain("Who was involved?");
+    expect(quickCapture).toContain("Who was learning?");
     expect(quickCapture).toContain("Choose one or more learners before saving.");
     expect(quickCapture).toContain("type=\"checkbox\"");
     expect(quickCapture).toContain("Optional photo or file");
