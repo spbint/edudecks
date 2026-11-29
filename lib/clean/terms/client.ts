@@ -1,3 +1,4 @@
+import { isValidIanaTimeZone } from "./learningYearAuthority";
 import { supabase } from "@/lib/supabaseClient";
 import {
   getCurrentCleanUserId,
@@ -340,6 +341,22 @@ export async function createCleanAcademicYear(
   }
 
   return toCleanAcademicYear(response.data as AcademicYearRow);
+}
+
+export async function confirmLearningYearTimeZone(familyId: string, yearId: string, timeZone: string) {
+  const zone = timeZone.trim();
+  if (!isValidIanaTimeZone(zone)) throw new Error("Choose a valid time zone.");
+  const { data, error } = await supabase.from("academic_years")
+    .update({ time_zone: zone, time_zone_confirmed_at: new Date().toISOString() })
+    .eq("family_id", familyId).eq("id", yearId).is("time_zone_confirmed_at", null)
+    .select("*").maybeSingle();
+  if (error) throw new Error(normalizeCleanErrorMessage(error, "Could not confirm this time zone."));
+  if (!data) {
+    const latest = (await listCleanAcademicYears(familyId)).find(year => year.id === yearId);
+    if (latest?.isTimeZoneConfirmed && latest.timeZone === zone) return latest;
+    throw new Error("This learning year changed. Reload the timetable to see its current time zone.");
+  }
+  return toCleanAcademicYear(data as AcademicYearRow);
 }
 
 export async function updateCleanAcademicYear(

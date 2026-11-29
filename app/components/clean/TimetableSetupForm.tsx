@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { validateLearningYearDates } from "@/lib/clean/calendar/setupConstraints";
 import { createCleanMasterTemplate, listCleanMasterTemplates } from "@/lib/clean/templates/client";
 import type { CleanMasterTemplate } from "@/lib/clean/templates/types";
-import { createCleanAcademicYear, listCleanAcademicYears } from "@/lib/clean/terms/client";
+import { confirmLearningYearTimeZone, createCleanAcademicYear, listCleanAcademicYears } from "@/lib/clean/terms/client";
 import type { CleanAcademicYear } from "@/lib/clean/terms/types";
 import { browserTimeZoneSuggestion, isValidIanaTimeZone, learningYearsOverlap, LEARNING_YEAR_TIME_ZONE_OPTIONS } from "@/lib/clean/terms/learningYearAuthority";
 
@@ -51,7 +51,7 @@ export default function TimetableSetupForm({ familyId, template, year, learners,
       const [years, templates] = await Promise.all([listCleanAcademicYears(familyId), listCleanMasterTemplates(familyId, { isActive: true })]);
       if (!mounted.current) return;
       let period = years.find(y => y.startsOn === start && y.endsOn === end);
-      if (period?.timeZone && period.timeZone !== zone.trim()) {
+      if (period?.isTimeZoneConfirmed && period.timeZone && period.timeZone !== zone.trim()) {
         setError(`This learning year uses ${period.timeZone}. Select that time zone to reuse its dates.`);
         return;
       }
@@ -62,6 +62,8 @@ export default function TimetableSetupForm({ familyId, template, year, learners,
           return;
         }
         period = await createCleanAcademicYear(familyId, { title: start.slice(0, 4) === end.slice(0, 4) ? start.slice(0, 4) + " learning year" : start + " to " + end, startsOn: start, endsOn: end, timeZone: zone.trim(), confirmTimeZone: confirmed });
+      } else if (!period.isTimeZoneConfirmed) {
+        period = await confirmLearningYearTimeZone(familyId, period.id, zone);
       }
       if (!mounted.current) return;
       const scopeType = learner ? "learner" : "family";
@@ -91,7 +93,7 @@ export default function TimetableSetupForm({ familyId, template, year, learners,
     </div>
     {!template && <details><summary>Optional notes</summary><label>Timetable notes<textarea style={inputStyle} value={notes} onChange={e => setNotes(e.target.value)} /></label></details>}
     <p style={{ margin: 0 }}>Repeating blocks use these dates. You can add terms and holidays later in Calendar settings.</p>
-    {year && !year.timeZone && start === year.startsOn && end === year.endsOn && <p>This uses your existing learning year. Its time zone will stay as recorded.</p>}
+    {year && !year.timeZone && start === year.startsOn && end === year.endsOn && <p>This uses your existing learning year. Saving confirms the time zone for this year.</p>}
     <label><input type="checkbox" required checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /> I have checked the dates and time zone.</label>
     {error && <p role="alert">{error}</p>}
     <button type="submit" style={{ ...buttonStyle, justifySelf: "start" }} disabled={saving || !confirmed}>{saving ? "Saving timetable…" : "Save and add first block"}</button>
