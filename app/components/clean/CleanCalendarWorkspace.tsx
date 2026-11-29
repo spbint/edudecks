@@ -81,6 +81,7 @@ import type {
   CleanTemplateBlock,
 } from "@/lib/clean/templates/types";
 import {
+  confirmLearningYearTimeZone,
   createCleanAcademicYear,
   deleteCleanAcademicYear,
   createCleanLearningPeriod,
@@ -308,6 +309,28 @@ const WEEKDAY_OPTIONS = [
   { value: 6, label: "Saturday" },
   { value: 7, label: "Sunday" },
 ];
+
+function TimetableZoneConfirmation({ familyId, year, onConfirmed }: {
+  familyId: string; year: CleanAcademicYear; onConfirmed: (year: CleanAcademicYear) => void;
+}) {
+  const [zone, setZone] = useState(year.timeZone || browserTimeZoneSuggestion() || "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  return <form aria-label="Confirm learning year time zone" style={{ display: "grid", gap: 8 }} onSubmit={async event => {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try { onConfirmed(await confirmLearningYearTimeZone(familyId, year.id, zone)); }
+    catch (cause) { setError(normalizeCleanErrorMessage(cause, "Could not confirm this time zone.")); }
+    finally { setBusy(false); }
+  }}>
+    <label>Time zone for {year.title}<input required style={inputStyle} list="master-year-zones" value={zone} onChange={event => setZone(event.target.value)} /></label>
+    <datalist id="master-year-zones">{LEARNING_YEAR_TIME_ZONE_OPTIONS.map(value => <option key={value} value={value} />)}</datalist>
+    <button style={{ ...mutedButtonStyle, justifySelf: "start" }} disabled={busy} type="submit">{busy ? "Confirming…" : "Confirm time zone"}</button>
+    {error && <p role="alert">{error}</p>}
+  </form>;
+}
 
 type PickerOption = {
   value: string;
@@ -3066,7 +3089,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
   }
 
   function openFirstTimetableBlock(timetable: CleanMasterTemplate, year: CleanAcademicYear) {
-    setAcademicYears(current => current.some(y => y.id === year.id) ? current : [...current, year]);
+    setAcademicYears(current => current.some(y => y.id === year.id) ? current.map(y => y.id === year.id ? year : y) : [...current, year]);
     setMasterTemplates(current => current.some(t => t.id === timetable.id) ? current : [...current, timetable]);
     setSelectedAcademicYearId(year.id);
     setSelectedTemplateId(timetable.id);
@@ -3157,9 +3180,10 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
         startsOn, endsOn, today,
       });
       const [first] = await listCleanCalendarItems(workspace.profile.id, { fromDate: startsOn, toDate: endsOn, templateBlockId: savedBlockId!, limit: 1 });
-      const text = first ? `${blockTitle} scheduled from ${formatLongDateLabel(first.plannedDate)} through the planning period ending ${formatLongDateLabel(endsOn)}.` : `Block saved. No matching teaching dates from ${formatLongDateLabel(startsOn)} through ${formatLongDateLabel(endsOn)}.`;
+      const weekday = WEEKDAY_OPTIONS.find(day => day.value === payload.weekday)!.label;
+      const text = first ? `${blockTitle} repeats every ${weekday}. First scheduled session from today: ${formatLongDateLabel(first.plannedDate)}.` : `Block saved. No matching teaching dates from ${formatLongDateLabel(startsOn)} through ${formatLongDateLabel(endsOn)}.`;
       setReceipt({ family: workspace.profile.id, template: selectedTemplateId, year: selectedAcademicYearId, text, first });
-      setMessage(text);
+      setMessage(null);
       await reloadCalendarItems();
       requestCoachStateRefresh(editingTemplateBlockId ? "weekly-block-updated" : "weekly-block-created");
     } catch (error) {
@@ -6139,7 +6163,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                   }}
                 >
                   <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
-                    <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>Master Week</h2>
+                    <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a" }}>{selectedTemplate ? `Editing ${selectedTemplate.title}${selectedAcademicYear ? " · " + selectedAcademicYear.title : ""}` : "Master Week"}</h2>
                     <p style={{ ...secondaryTextStyle, margin: 0 }}>
                       Repeating blocks appear in Calendar and My Day on the dates they apply. Edit an individual date in Calendar.
                     </p>
@@ -6160,6 +6184,12 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
 
                 {shouldShowExpandedMasterWeekPlanning ? (
                 <div id="calendar-master-week-planning-panel" style={{ display: "grid", gap: 18 }}>
+                {masterTemplates.length > 1 && <label>Timetable to edit
+                  <select style={inputStyle} value={selectedTemplateId} onChange={e => { setSelectedTemplateId(e.target.value); setReceipt(null); setShowTemplateComposer(false); }}>
+                    <option value="" disabled>Choose a timetable</option>
+                    {masterTemplates.map(template => <option key={template.id} value={template.id}>{template.title}</option>)}
+                  </select>
+                </label>}
                 {!shouldShowTemplateComposer && <>
                 <label>School year or custom planning period
                   <select style={inputStyle} value={selectedAcademicYearId} onChange={e => { setSelectedAcademicYearId(e.target.value); setReceipt(null); }}>
@@ -6167,6 +6197,10 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                     {academicYears.map(year => <option key={year.id} value={year.id}>{year.title} · {year.startsOn} – {year.endsOn}</option>)}
                   </select>
                 </label>
+                {selectedAcademicYear && (selectedAcademicYear.isTimeZoneConfirmed
+                  ? <p style={secondaryTextStyle}>Time zone · {selectedAcademicYear.timeZone}</p>
+                  : <TimetableZoneConfirmation key={workspace.profile.id + selectedAcademicYear.id} familyId={workspace.profile.id} year={selectedAcademicYear}
+                      onConfirmed={updated => setAcademicYears(current => current.map(y => y.id === updated.id && y.familyId === updated.familyId ? updated : y))} />)}
                 <button type="button" style={mutedButtonStyle} onClick={focusLearningYearSetup}>Set up a date range</button>
                 {!selectedAcademicYear && <p>Choose a school year or set your own start and end dates to schedule a repeating block.</p>}
                 {selectedTemplateId && <button type="button" style={buttonStyle} disabled={!selectedAcademicYear || selectedAcademicYear.endsOn < getTodayDate() || submitting} onClick={() => openCreateRhythmPopover(1)}>Add repeating block</button>}
@@ -6245,7 +6279,8 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
                                   textAlign: "left",
                                   cursor: "pointer",
                                 }}
-                                onClick={() => setSelectedTemplateId(template.id)}
+                                aria-pressed={isSelected}
+                                onClick={() => { setSelectedTemplateId(template.id); setReceipt(null); setShowTemplateComposer(false); }}
                               >
                                 <div
                                   style={{

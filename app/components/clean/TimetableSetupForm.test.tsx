@@ -3,14 +3,14 @@ import React from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Form from "./TimetableSetupForm";
-import { listCleanAcademicYears, createCleanAcademicYear } from "@/lib/clean/terms/client";
+import { confirmLearningYearTimeZone, listCleanAcademicYears, createCleanAcademicYear } from "@/lib/clean/terms/client";
 import { createCleanMasterTemplate, listCleanMasterTemplates } from "@/lib/clean/templates/client";
 import type { CleanAcademicYear } from "@/lib/clean/terms/types";
 import type { CleanMasterTemplate } from "@/lib/clean/templates/types";
 
-vi.mock("@/lib/clean/terms/client", () => ({ listCleanAcademicYears: vi.fn(), createCleanAcademicYear: vi.fn() }));
+vi.mock("@/lib/clean/terms/client", () => ({ confirmLearningYearTimeZone: vi.fn(), listCleanAcademicYears: vi.fn(), createCleanAcademicYear: vi.fn() }));
 vi.mock("@/lib/clean/templates/client", () => ({ listCleanMasterTemplates: vi.fn(), createCleanMasterTemplate: vi.fn() }));
-const year = { id: "y", title: "2027", startsOn: "2027-02-01", endsOn: "2027-12-10", timeZone: "Australia/Hobart" } as CleanAcademicYear;
+const year = { id: "y", isTimeZoneConfirmed: true, title: "2027", startsOn: "2027-02-01", endsOn: "2027-12-10", timeZone: "Australia/Hobart" } as CleanAcademicYear;
 const template = { id: "t", title: "Master 27", scopeType: "family", learnerId: null, isActive: true } as CleanMasterTemplate;
 beforeEach(() => {
   vi.resetAllMocks();
@@ -57,6 +57,15 @@ describe("first timetable setup", () => {
     save();
     await waitFor(() => expect(ready).toHaveBeenCalledWith(template, year));
     expect(createCleanAcademicYear).toHaveBeenCalledTimes(1);
+  });
+  it("confirms the chosen zone on the existing year before opening its first block", async () => {
+    vi.mocked(listCleanAcademicYears).mockResolvedValue([{ ...year, timeZone: null, isTimeZoneConfirmed: false }]);
+    vi.mocked(confirmLearningYearTimeZone).mockResolvedValue(year);
+    const ready = open();
+    save();
+    await waitFor(() => expect(ready).toHaveBeenCalledWith(template, year));
+    expect(confirmLearningYearTimeZone).toHaveBeenCalledWith("f", year.id, "Australia/Hobart");
+    expect(createCleanAcademicYear).not.toHaveBeenCalled();
   });
   it("requires fresh confirmation after the dates change", () => {
     open();
