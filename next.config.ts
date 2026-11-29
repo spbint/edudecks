@@ -21,5 +21,6 @@ const nextConfig: NextConfig = {
 export default withSentryConfig(nextConfig, {
   org: "mylearnacom",
   project: "javascript-nextjs",
+  telemetry: false,
   silent: !process.env.CI,
 });

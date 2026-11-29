@@ -1,5 +1,7 @@
 "use client";
 
+import LearningRecordReview from "./LearningRecordReview";
+import { reflectionKeys, isReportReflection } from "@/lib/clean/reports/reflections";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -59,8 +61,6 @@ import { listCleanLearningPeriods } from "@/lib/clean/terms/client";
 import type { CleanLearningPeriod } from "@/lib/clean/terms/types";
 import {
   buildCleanReportPdfFilename,
-  generateCleanReportPdfBytes,
-  type CleanReportPdfGenerationMetrics,
 } from "@/lib/clean/outputs/pdf";
 import { createCleanReportExport } from "@/lib/clean/outputs/client";
 import { trackProductEvent } from "@/lib/clean/analytics/productAnalytics";
@@ -622,7 +622,11 @@ function CleanReportsWorkspaceBody() {
   const searchParams = useSearchParams();
   const [periods, setPeriods] = useState<CleanReportingPeriod[]>([]);
   const [reports, setReports] = useState<CleanReport[]>([]);
-  const [sections, setSections] = useState<CleanReportSection[]>([]);
+  const [sectionResult, setSectionResult] = useState<{ scope: string; rows: CleanReportSection[] } | null>(null);
+  const currentReviewScope = useRef("");
+  const [evidenceResultScope, setEvidenceResultScope] = useState("");
+  const sectionRequest = useRef(0);
+  const evidenceRequest = useRef(0);
   const [portfolioItems, setPortfolioItems] = useState<CleanPortfolioItem[]>([]);
   const [readinessEntries, setReadinessEntries] = useState<CleanEvidenceEntry[]>([]);
   const [assessmentEvidenceEvents, setAssessmentEvidenceEvents] = useState<
@@ -692,7 +696,7 @@ function CleanReportsWorkspaceBody() {
   );
 
   const selectedReport =
-    reports.find((report) => report.id === selectedReportId) ?? null;
+    reports.find((report) => report.id === selectedReportId && report.familyId === workspace.profile?.id) ?? null;
   const selectedPeriod =
     periods.find((period) => period.id === selectedReport?.reportingPeriodId) ?? null;
   const todayDate = useMemo(() => getTodayDate(), []);
@@ -728,6 +732,12 @@ function CleanReportsWorkspaceBody() {
         defaultReportingPeriodForReport
       : null) ||
     null;
+  const sectionScope = JSON.stringify([workspace.profile?.id, selectedReport?.id, selectedReport?.learnerId]);
+  const evidenceScope = JSON.stringify([workspace.profile?.id, activeLearnerId, activePeriod?.startsOn, activePeriod?.endsOn]);
+  React.useLayoutEffect(() => { currentReviewScope.current = sectionScope; return () => { currentReviewScope.current = ""; }; }, [sectionScope]);
+  const sections = sectionResult?.scope === sectionScope ? sectionResult.rows : [];
+  const otherSections = sections.filter(section => !isReportReflection(section));
+  const reviewLoaded = sectionResult?.scope === sectionScope && evidenceResultScope === evidenceScope && !portfolioError;
   const selectedReportLearnerLabel =
     learnerOptions.find((option) => option.value === selectedReport?.learnerId)?.label ||
     "Unknown learner";
@@ -974,29 +984,20 @@ function CleanReportsWorkspaceBody() {
   }, [workspace.profile]);
 
   const reloadSections = useCallback(async () => {
-    if (!workspace.profile || !selectedReportId) {
-      setSections([]);
-      return;
-    }
-
-    setDataError(null);
+    const request = ++sectionRequest.current;
+    if (!workspace.profile || !selectedReport) return;
     try {
-      const nextSections = await listCleanReportSections(
-        workspace.profile.id,
-        selectedReportId,
-      );
-      setSections(nextSections);
+      const rows = await listCleanReportSections(workspace.profile.id, selectedReport.id, { learnerId: selectedReport.learnerId });
+      if (request === sectionRequest.current) setSectionResult({ scope: sectionScope, rows });
     } catch (error) {
-      setDataError(
-        normalizeCleanErrorMessage(
-          error,
-          "We could not load the report sections just now.",
-        ),
-      );
+      if (request !== sectionRequest.current) return;
+      setSectionResult(null);
+      setDataError(normalizeCleanErrorMessage(error, "Could not load this report. Please retry."));
     }
-  }, [selectedReportId, workspace.profile]);
+  }, [selectedReport, sectionScope, workspace.profile]);
 
   const reloadPortfolioItems = useCallback(async () => {
+    const request = ++evidenceRequest.current;
     if (!workspace.profile || !activeLearnerId) {
       setPortfolioItems([]);
       setReadinessEntries([]);
@@ -1033,10 +1034,14 @@ function CleanReportsWorkspaceBody() {
           limit: 100,
         }),
       ]);
+      if (request !== evidenceRequest.current) return;
+      setEvidenceResultScope(evidenceScope);
       setPortfolioItems(nextItems);
       setReadinessEntries(nextReadinessEntries);
       setAssessmentEvidenceEvents(nextAssessmentEvidenceEvents);
     } catch (error) {
+      if (request !== evidenceRequest.current) return;
+      setEvidenceResultScope("");
       setPortfolioError(
         normalizeCleanErrorMessage(
           error,
@@ -1044,15 +1049,15 @@ function CleanReportsWorkspaceBody() {
         ),
       );
     } finally {
-      setPortfolioLoading(false);
+      if (request === evidenceRequest.current) setPortfolioLoading(false);
     }
-  }, [activeLearnerId, activePeriod?.endsOn, activePeriod?.startsOn, workspace.profile]);
+  }, [evidenceScope, activeLearnerId, activePeriod?.endsOn, activePeriod?.startsOn, workspace.profile]);
 
   useEffect(() => {
     if (!workspace.profile || workspace.schemaMissing || workspace.requiresFamilyCreation) {
       setPeriods([]);
       setReports([]);
-      setSections([]);
+      setSectionResult(null);
       setPortfolioItems([]);
       setReadinessEntries([]);
       setAssessmentEvidenceEvents([]);
@@ -1076,10 +1081,12 @@ function CleanReportsWorkspaceBody() {
 
   useEffect(() => {
     void reloadSections();
+
   }, [reloadSections]);
 
   useEffect(() => {
     void reloadPortfolioItems();
+
   }, [reloadPortfolioItems]);
 
   useEffect(() => {
@@ -1388,46 +1395,26 @@ function CleanReportsWorkspaceBody() {
     setPendingReportAction(null);
   }
 
-  async function handleDownloadReportPdf() {
-    if (!workspace.profile || !selectedReport || !selectedPeriod) return;
+  async function handleDownloadReportPdf(pdfBytes: Uint8Array) {
+    if (!workspace.profile || !selectedReport || !selectedPeriod || currentReviewScope.current !== sectionScope) return;
 
     setSubmitting(true);
     setMessage(null);
     setActionError(null);
 
     try {
-      if (selectedReport.status !== "ready") {
+      if (selectedReport.status === "draft") {
         await updateCleanReport(workspace.profile.id, selectedReport.id, {
           status: "ready",
         });
       }
 
-      const pdfBytes = await generateCleanReportPdfBytes({
-        report: selectedReport.status === "ready"
-          ? selectedReport
-          : { ...selectedReport, status: "ready" },
-        learnerLabel: selectedReportLearnerLabel,
-        reportingPeriod: selectedPeriod,
-        sections,
-        evidenceItems: reportPdfEvidenceItems,
-        assessmentEvidenceItems: assessmentEvidenceEvents,
-        preparedOnLabel: formatDateLabel(new Date().toISOString().slice(0, 10)),
-        statusLabel: getReportStatusLabel("ready"),
-      }, {
-        onTiming: (metrics: CleanReportPdfGenerationMetrics) => {
-          trackProductEvent("learning_record_pdf_generated", {
-            area: "my_reports",
-            route: "/my-reports",
-            surface: "reports",
-            ...metrics,
-          });
-        },
-      });
       const filename = buildCleanReportPdfFilename(
         selectedReportLearnerLabel,
         selectedPeriod.title || selectedReport.title,
       );
 
+      if (currentReviewScope.current !== sectionScope) return;
       downloadPdf(pdfBytes, filename);
 
       try {
@@ -1440,7 +1427,7 @@ function CleanReportsWorkspaceBody() {
         // The PDF is already downloaded; output history can still be recovered from My Outputs later.
       }
 
-      setSelectedReportId(selectedReport.id);
+      if (currentReviewScope.current !== sectionScope) return;
       setMessage("Report PDF downloaded.");
       await reloadReports();
     } catch (error) {
@@ -1479,7 +1466,7 @@ function CleanReportsWorkspaceBody() {
           <button {...actionProps} onClick={() => void handleUpdateReportStatus(selectedReport, "draft")}>Continue report</button>
         ) : null;
       case "download_report":
-        return <button {...actionProps} onClick={() => void handleDownloadReportPdf()}>Download report PDF</button>;
+        return <button {...actionProps} onClick={openPreview}>Download report PDF</button>;
       case "preview_report":
         return <button {...actionProps} onClick={openPreview}>Preview report</button>;
       default:
@@ -2060,7 +2047,7 @@ function CleanReportsWorkspaceBody() {
               <>
                 <ReportBuildStepCard
                   stepNumber={2}
-                  title="Preview prepared learning record"
+                  title="Review your learning record"
                   helperText="Check the prepared learning record before you download the PDF."
                   completionTone={step2Tone}
                   completionText={step2Text}
@@ -2074,13 +2061,20 @@ function CleanReportsWorkspaceBody() {
                       gap: 20,
                     }}
                   >
-                    <div style={helperCardStyle}>
-                      <strong style={{ color: "#0f172a" }}>Prepared learning report preview</strong>
-                      <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>
-                        This preview shows the learner, report period, included learning records, pathway progress, and any saved report content linked to this learning report.
-                      </p>
-                    </div>
-
+                    {reviewLoaded && selectedPeriod ? <LearningRecordReview key={sectionScope}
+                      model={{ report: selectedReport, learnerLabel: selectedReportLearnerLabel, reportingPeriod: selectedPeriod,
+                        sections, evidenceItems: reportPdfEvidenceItems, assessmentEvidenceItems: assessmentEvidenceEvents,
+                        preparedOnLabel: formatDateLabel(getTodayDate()), statusLabel: getReportStatusLabel(selectedReport.status) }}
+                      downloading={submitting} onDownload={handleDownloadReportPdf}
+                      onTiming={metrics => trackProductEvent("learning_record_pdf_generated", { area: "my_reports", route: "/my-reports", surface: "reports", ...metrics })}
+                      onSaved={(voice, row) => setSectionResult(current => {
+                        if (current?.scope !== sectionScope) return current;
+                        const rows = current.rows.filter(section => section.sectionKey !== reflectionKeys[voice]);
+                        return { scope: sectionScope, rows: row ? [...rows, row] : rows };
+                      })} /> : <div role="status">{dataError || portfolioError || "Loading the selected report…"}
+                        {(dataError || portfolioError) && <button type="button" onClick={() => { void reloadSections(); void reloadPortfolioItems(); }}>Retry</button>}
+                      </div>}
+                    {reviewLoaded && <details><summary>Report and pathway details</summary>
                     <div
                       style={{
                         width: "100%",
@@ -2473,8 +2467,8 @@ function CleanReportsWorkspaceBody() {
                       </section>
 
                       <section style={{ display: "grid", gap: 22 }}>
-                        {sections.length ? (
-                          sections.map((section) => (
+                        {otherSections.length ? (
+                          otherSections.map((section) => (
                             <article
                               key={section.id}
                               style={{
@@ -2541,6 +2535,7 @@ function CleanReportsWorkspaceBody() {
                         )}
                       </section>
                     </div>
+                    </details>}
                   </div>
                 </ReportBuildStepCard>
 
@@ -2570,7 +2565,7 @@ function CleanReportsWorkspaceBody() {
                           style={{
                             ...buttonStyle,
                           }}
-                          onClick={() => void handleDownloadReportPdf()}
+                          onClick={openPreview}
                           disabled={submitting || !reportCanMoveToOutput}
                         >
                           {submitting ? "Preparing PDF..." : "Download report PDF"}
@@ -2579,7 +2574,7 @@ function CleanReportsWorkspaceBody() {
                         <button
                           type="button"
                           style={successButtonStyle}
-                          onClick={() => void handleDownloadReportPdf()}
+                          onClick={openPreview}
                           disabled={submitting}
                         >
                           {submitting ? "Preparing PDF..." : "Download report PDF"}
@@ -2734,7 +2729,7 @@ function CleanReportsWorkspaceBody() {
                         <button
                           type="button"
                           style={buttonStyle}
-                          onClick={() => void handleDownloadReportPdf()}
+                          onClick={openPreview}
                           disabled={submitting}
                         >
                           {submitting ? "Preparing PDF..." : "Download report PDF"}
@@ -2776,7 +2771,7 @@ function CleanReportsWorkspaceBody() {
                         <button
                           type="button"
                           style={secondaryButtonStyle}
-                          onClick={() => void handleDownloadReportPdf()}
+                          onClick={openPreview}
                           disabled={submitting}
                         >
                           {submitting ? "Preparing PDF..." : "Download report PDF"}

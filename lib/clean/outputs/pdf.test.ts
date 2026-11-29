@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { PDFDocument } from "pdf-lib";
+import { decodePDFRawStream, type PDFArray, PDFDocument, PDFHexString, PDFRawStream } from "pdf-lib";
 
 import {
   buildCleanReportPdfFilename,
@@ -204,6 +204,17 @@ describe("clean learning report PDF", () => {
     expect(parseCleanReportReflection("Learner reflection: I know that Jupiter is the largest planet Source: calendar")).toEqual({ parent: null, learner: "I know that Jupiter is the largest planet", generic: null });
     expect(parseCleanReportReflection("The source was a primary document.")).toEqual({ parent: null, learner: null, generic: "The source was a primary document." });
   });
+  it("preserves multiline reflections and sentences with ordinary reference links", () => {
+    expect(parseCleanReportReflection("Parent note: Measured again.\nReference https://example.test/chart.pdf\nLearner reflection: My first line\nMy second line")).toEqual({
+      parent: "Measured again.\nReference https://example.test/chart.pdf", learner: "My first line\nMy second line", generic: null,
+    });
+  });
+
+  it("rejects stale evidence from another family or learner before preparing their images", async () => {
+    await expect(generateCleanReportPdfBytes(model([evidence(1, { familyId: "other" })]))).rejects.toThrow("selection changed");
+    await expect(generateCleanReportPdfBytes(model([evidence(1, { learnerIds: ["other"] })]))).rejects.toThrow("selection changed");
+  });
+
   it("keeps zero-data reports concise", async () => {
     await expect(pageCountFor(model([]))).resolves.toBeLessThanOrEqual(2);
   });
@@ -242,6 +253,30 @@ describe("clean learning report PDF", () => {
     expect(count).toBeLessThanOrEqual(4);
   });
 
+  it("adds the optional family voices after the evidence and keeps the original pagination when empty", async () => {
+    const { reflectionKeys } = await import("@/lib/clean/reports/reflections");
+    const input = model([evidence(1)]);
+    const base = await pageCountFor(input);
+    const saved = {
+      id: "reflection-1", reportId: report.id, familyId: report.familyId, learnerId: report.learnerId,
+      sectionKey: reflectionKeys.learner, heading: "Learner reflection", content: "I measured the stem myself.",
+      sortOrder: 1, createdByUserId: report.createdByUserId, createdAt: report.createdAt, updatedAt: report.updatedAt,
+    };
+    expect(await pageCountFor({...input,sections:[{...saved,content:" "}]})).toBe(base);
+    const pdf = await PDFDocument.load(await generateCleanReportPdfBytes({...input,sections:[
+      saved,{...saved,id:"reflection-2",sectionKey:reflectionKeys.parent,content:"We compared the two measurements."},
+    ]}));
+    expect(pdf.getPageCount()).toBe(base+1);
+    const strings = (page: ReturnType<typeof pdf.getPages>[number]) => {
+      const streams = page.node.Contents() as PDFArray;
+      return streams.asArray().map(ref => Buffer.from(decodePDFRawStream(pdf.context.lookup(ref,PDFRawStream)).decode()).toString("latin1"))
+        .join("").match(/<[0-9A-F]+>(?= Tj)/gi)?.map(hex => PDFHexString.of(hex.slice(1,-1)).decodeText()).join(" ") ?? "";
+    };
+    expect(strings(pdf.getPage(0))).toContain("INSIDE THIS RECORD");
+    expect(strings(pdf.getPage(1))).toContain("The selected records");
+    expect(strings(pdf.getPage(base))).toMatch(/I measured the stem myself.*We compared the two measurements/);
+  });
+
   it("uses safe parent-facing filenames for formal learning reports", () => {
     expect(buildCleanReportPdfFilename("Tony", "Term 3 / 2026")).toBe(
       "MyLearna-Learning-Report-Tony-Term-3-2026.pdf",
@@ -254,7 +289,7 @@ describe("clean learning report PDF", () => {
     expect(source).not.toContain("Evidence context");
     expect(source).not.toContain("Source:");
     expect(source).not.toContain("Assessment evidence");
-    expect(source).toContain("Selected learning records");
-    expect(source).toContain("Learning area summaries");
+    expect(source).toContain("The selected records");
+    expect(source).toContain("Evidence index");
   });
 });

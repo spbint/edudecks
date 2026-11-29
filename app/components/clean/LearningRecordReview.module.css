@@ -1,0 +1,22 @@
+.review, .reflections, .review form { display: grid; gap: .85rem; min-width: 0; }
+.review { color: #17204b; background: #fff; border: 1px solid #d5ddeb; border-radius: 16px; padding: clamp(16px, 3vw, 32px); }
+.review h3, .review p, .review h4 { margin: 0; }
+.review button, .review select, .review textarea { font: inherit; }
+.review button { border: 1px solid #b4c1d4; border-radius: 9px; padding: .55rem .85rem; background: white; color: #17204b; cursor: pointer; }
+.review button:disabled { opacity: .58; cursor: default; }
+.review button:focus-visible, .review a:focus-visible, .review input:focus-visible, .review textarea:focus-visible, .review select:focus-visible { outline: 3px solid #2865ed; outline-offset: 2px; }
+.review .primary { background: #17204b; color: white; border-color: #17204b; font-weight: 750; }
+.review .link { border: 0; color: #244bb4; background: transparent; padding: .45rem 0; text-align: left; font-weight: 750; }
+.review select, .review textarea { width: 100%; max-width: 38rem; border: 1px solid #a4b2c6; border-radius: 8px; padding: .65rem; color: inherit; background: white; }
+.review textarea { resize: vertical; }
+.review .voices { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 200px),1fr)); gap: 1rem; }
+.voices > div { min-width: 0; display: grid; align-content: start; }
+.verbatim { white-space: pre-wrap; overflow-wrap: anywhere; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; }
+.review a { color: #224ab2; }
+.review .list { display: grid; padding: 0; margin: .65rem 0; list-style: none; }
+.list li { padding: .55rem 0; border-bottom: 1px solid #d7dfec; display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.review .proof { width: 100%; height: min(70vh, 850px); min-height: 260px; border: 1px solid #c6d1e0; }
+.review input[type=checkbox] { width: 1rem; height: 1rem; vertical-align: middle; }
+.reflections { padding-block: 1rem; border-block: 1px solid #d7dfec; }
+.review small { color: #465470; }
