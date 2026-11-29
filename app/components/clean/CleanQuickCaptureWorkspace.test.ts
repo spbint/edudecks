@@ -112,14 +112,14 @@ describe("Quick Capture doorway", () => {
     expect(attachmentControlsSource).toContain("Choose photo");
     expect(attachmentControlsSource).toContain("Replace photo");
     expect(attachmentControlsSource).toContain("Remove photo");
-    expect(source).toContain("Add learning area");
+    expect(source).toContain("<summary>Optional details</summary>");
   });
 
   it("preserves Quick Capture as a separate photo-first mode", () => {
     expect(source).toContain('type CleanQuickCaptureMode = "quick" | "chronicle"');
     expect(source).toContain('mode = "chronicle"');
     expect(source).toContain("chronicleMode ? chronicleTextField : attachmentControls");
-    expect(source).toContain("Capture a photo or file quickly");
+    expect(source).toContain("Save a photo, a file or a few words");
     expect(source).toContain("Add photo or file");
     expect(source).toContain('sourceType: chronicleMode ? "learning-chronicle" : "quick-capture"');
   });

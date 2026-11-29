@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const router = { prefetch: vi.fn(), replace: vi.fn() };
+let routeQuery = "";
 const mobileMediaQuery = {
   matches: true,
   addEventListener: vi.fn(),
@@ -24,7 +25,7 @@ vi.mock("next/link", () => ({
 vi.mock("next/navigation", () => ({
   usePathname: () => "/my-day",
   useRouter: () => router,
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(routeQuery),
 }));
 
 vi.mock("@/app/components/AuthUserProvider", () => ({
@@ -66,6 +67,7 @@ describe("MyLearna mobile More navigation accessibility", () => {
   });
 
   beforeEach(() => {
+    routeQuery = "";
     router.prefetch.mockReset();
     router.replace.mockReset();
     Object.defineProperty(window, "matchMedia", {
@@ -126,6 +128,20 @@ describe("MyLearna mobile More navigation accessibility", () => {
     expect(account.getAttribute("href")).toBe("/my-profile");
     fireEvent.click(account);
     await waitFor(() => expect(screen.queryByRole("dialog", { hidden: true })).toBeNull());
+  });
+
+  it("opens the quick form from all three menus with the same learner and return URL", async () => {
+    routeQuery = "learner_id=learner-1&date=2026-11-12";
+    renderShell();
+    fireEvent.click(screen.getByRole("button", { name: "Open More navigation", hidden: true }));
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href^="/my-capture?"]'));
+    expect(links).toHaveLength(3);
+    for (const link of links) {
+      const url = new URL(link.href);
+      expect(url.searchParams.get("mode")).toBe("quick");
+      expect(url.searchParams.get("learner_id")).toBe("learner-1");
+      expect(url.searchParams.get("returnTo")).toBe(`/my-day?${routeQuery}`);
+    }
   });
 
   it("uses the same ordered family destinations in the sidebar and mobile drawer", async () => {

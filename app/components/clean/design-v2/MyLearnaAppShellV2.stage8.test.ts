@@ -31,7 +31,7 @@ describe("mobile companion shell", () => {
 
   it("uses the existing quick capture flow and preserves a local return path", () => {
     expect(shellSource).toContain("const quickCaptureReturnPath");
-    expect(shellSource).toContain("encodeURIComponent(quickCaptureReturnPath)");
+    expect(shellSource).toContain("returnTo: quickCaptureReturnPath");
     expect(shellSource).toContain("quickCaptureHref");
     expect(shellSource).toContain('href: "/my-portfolio"');
   });

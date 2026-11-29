@@ -113,14 +113,15 @@ export function useCleanEvidenceAttachments(): CleanEvidenceAttachmentState {
   }, [prepareImage]);
 
   const handlePhotoChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] ?? null;
+    const file = event.target.files?.[0];
+    if (!file) return;
     setAttachmentError("");
-    if (file && !isSupportedCleanCaptureImage(file)) {
+    if (!isSupportedCleanCaptureImage(file)) {
       setAttachmentError("Choose a JPEG, PNG, WebP, or GIF image for this learning moment.");
       event.currentTarget.value = "";
       return;
     }
-    if (file && file.size > CLEAN_CAPTURE_MAX_IMAGE_BYTES) {
+    if (file.size > CLEAN_CAPTURE_MAX_IMAGE_BYTES) {
       setAttachmentError("Choose an image smaller than 10 MB.");
       event.currentTarget.value = "";
       return;
@@ -130,21 +131,22 @@ export function useCleanEvidenceAttachments(): CleanEvidenceAttachmentState {
   }, [hydratePhoto]);
 
   const handleEvidenceFileChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] ?? null;
+    const file = event.target.files?.[0];
+    if (!file) return;
     setAttachmentError("");
-    if (file && !isSupportedCleanCaptureFile(file)) {
+    if (!isSupportedCleanCaptureFile(file)) {
       setAttachmentError("Choose a JPEG, PNG, WebP, GIF, PDF, Word, or text file.");
       event.currentTarget.value = "";
       return;
     }
-    if (file && file.size > CLEAN_CAPTURE_MAX_FILE_BYTES) {
+    if (file.size > CLEAN_CAPTURE_MAX_FILE_BYTES) {
       setAttachmentError("Choose a file smaller than 10 MB.");
       event.currentTarget.value = "";
       return;
     }
     setEvidenceFile(file);
-    setEvidenceFileName(file?.name ?? "");
-    setFileSelectionMessage(file ? "File attached and ready to save." : "No file was selected.");
+    setEvidenceFileName(file.name);
+    setFileSelectionMessage("File attached and ready to save.");
     event.currentTarget.value = "";
   }, []);
 

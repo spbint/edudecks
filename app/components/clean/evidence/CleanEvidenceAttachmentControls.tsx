@@ -34,12 +34,23 @@ const tertiaryButtonStyle: React.CSSProperties = {
   cursor: "pointer",
 };
 
+const pickerButtonStyle: React.CSSProperties = {
+  border: "1px solid #cbd5e1",
+  borderRadius: 12,
+  background: "#fff",
+  color: "#17204b",
+  font: "inherit",
+  fontWeight: 700,
+  cursor: "pointer",
+};
+
 type Props = {
   attachments: CleanEvidenceAttachmentState;
   disabled?: boolean;
   uploadsDisabled?: boolean;
   cameraFirst?: boolean;
   compact?: boolean;
+  combinedPicker?: boolean;
   title?: string;
   storageNotice?: string | null;
   storageNoticeLevel?: "usage" | "near-limit" | "full";
@@ -53,6 +64,7 @@ export default function CleanEvidenceAttachmentControls({
   uploadsDisabled = false,
   cameraFirst = false,
   compact = false,
+  combinedPicker = false,
   title = "Add evidence",
   storageNotice = null,
   storageNoticeLevel = "usage",
@@ -62,6 +74,7 @@ export default function CleanEvidenceAttachmentControls({
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const libraryInputRef = useRef<HTMLInputElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const replacingFile = useRef(false);
   const uploadControlsDisabled = disabled || uploadsDisabled;
   const trackSource = (attachmentSource: "camera" | "photo_library" | "file_picker") => {
     trackCoreJourneyEvent(
@@ -121,43 +134,61 @@ export default function CleanEvidenceAttachmentControls({
             cameraInputRef.current?.click();
           }}
           disabled={uploadControlsDisabled}
-          style={{ minHeight: compact ? 56 : 64, border: `1px solid ${cameraFirst ? "#6c4df6" : "#c4b5fd"}`, borderRadius: 12, background: cameraFirst ? "#6c4df6" : "#faf9ff", color: cameraFirst ? "#ffffff" : "#17204b", fontWeight: 800, cursor: uploadControlsDisabled ? "default" : "pointer", ...(cameraFirst ? { gridColumn: "1 / -1" } : {}) }}
+          style={{ minHeight: compact ? 56 : 64, border: `1px solid ${cameraFirst ? "#6c4df6" : "#c4b5fd"}`, borderRadius: 12, background: cameraFirst ? "#6c4df6" : "#faf9ff", color: cameraFirst ? "#ffffff" : "#17204b", fontWeight: 800, cursor: uploadControlsDisabled ? "default" : "pointer", ...(cameraFirst && !combinedPicker ? { gridColumn: "1 / -1" } : {}) }}
         >
-          Take photo
+          {combinedPicker ? "Take a photo" : "Take photo"}
         </button>
+        {!combinedPicker ? (
+          <button
+            type="button"
+            disabled={uploadControlsDisabled}
+            onClick={() => {
+              trackSource("photo_library");
+              libraryInputRef.current?.click();
+            }}
+            style={{ ...pickerButtonStyle, minHeight: compact ? 56 : 64 }}
+          >
+            Choose photo
+          </button>
+        ) : null}
         <button
           type="button"
-          onClick={() => {
-            trackSource("photo_library");
-            libraryInputRef.current?.click();
-          }}
           disabled={uploadControlsDisabled}
-          style={{ minHeight: compact ? 56 : 64, border: "1px solid #cbd5e1", borderRadius: 12, background: "#ffffff", color: "#17204b", fontWeight: 800, cursor: uploadControlsDisabled ? "default" : "pointer" }}
+          onClick={() => {
+            replacingFile.current = false;
+            fileInputRef.current?.click();
+          }}
+          style={{ ...pickerButtonStyle, minHeight: compact ? 56 : 64 }}
         >
-          Choose photo
+          {combinedPicker ? "Choose a photo or file" : "Upload file"}
         </button>
-        <label
-          style={{ minHeight: compact ? 56 : 64, border: "1px solid #cbd5e1", borderRadius: 12, background: "#ffffff", color: "#17204b", fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: uploadControlsDisabled ? "default" : "pointer" }}
-        >
-          Upload file
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept={CLEAN_CAPTURE_FILE_ACCEPT}
-            disabled={uploadControlsDisabled}
-            onClick={() => trackSource("file_picker")}
-            onChange={attachments.handleEvidenceFileChange}
-            aria-label="Upload a file"
-            style={visuallyHiddenFileInputStyle}
-            data-capture-file-input="shared"
-          />
-        </label>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept={CLEAN_CAPTURE_FILE_ACCEPT}
+          disabled={uploadControlsDisabled}
+          tabIndex={-1}
+          aria-hidden="true"
+          aria-label={combinedPicker ? "Choose a photo or file" : "Upload a file"}
+          style={visuallyHiddenFileInputStyle}
+          data-capture-file-input="shared"
+          onClick={() => trackSource("file_picker")}
+          onChange={(event) => {
+            if (combinedPicker && !replacingFile.current && event.target.files?.[0]?.type.startsWith("image/")) {
+              attachments.handlePhotoChange(event);
+            } else {
+              attachments.handleEvidenceFileChange(event);
+            }
+          }}
+        />
       </div>
       <input
         ref={cameraInputRef}
         type="file"
         accept={CLEAN_CAPTURE_IMAGE_ACCEPT}
         capture="environment"
+        tabIndex={-1}
+        aria-hidden="true"
         disabled={uploadControlsDisabled}
         onChange={attachments.handlePhotoChange}
         aria-label="Take a photo"
@@ -166,6 +197,8 @@ export default function CleanEvidenceAttachmentControls({
       />
       <input
         ref={libraryInputRef}
+        tabIndex={-1}
+        aria-hidden="true"
         type="file"
         accept={CLEAN_CAPTURE_IMAGE_ACCEPT}
         disabled={uploadControlsDisabled}
@@ -197,7 +230,10 @@ export default function CleanEvidenceAttachmentControls({
         <div style={{ display: "flex", gap: 10, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", border: "1px solid #dbeafe", borderRadius: 12, padding: 10, background: "#eff6ff" }}>
           <div style={{ display: "grid", gap: 3 }}>
             <strong style={{ color: "#1d4ed8", fontSize: 13 }}>File attached: {attachments.evidenceFileName}</strong>
-            <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploadControlsDisabled} style={{ ...tertiaryButtonStyle, width: "fit-content" }}>Replace file</button>
+            <button type="button" onClick={() => {
+              replacingFile.current = true;
+              fileInputRef.current?.click();
+            }} disabled={uploadControlsDisabled} style={{ ...tertiaryButtonStyle, width: "fit-content" }}>Replace file</button>
             <span style={{ color: "#64748b", fontSize: 12 }}>{attachments.fileSelectionMessage}</span>
           </div>
           <button type="button" onClick={attachments.removeEvidenceFile} disabled={disabled} style={tertiaryButtonStyle}>Remove file</button>

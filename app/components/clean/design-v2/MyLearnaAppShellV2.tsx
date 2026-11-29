@@ -427,19 +427,21 @@ function NavLink({
   pathname,
   learnerId,
   nested = false,
+  href,
   onNavigate,
 }: {
   item: ProductNavItem;
   pathname: string;
   learnerId: string;
   nested?: boolean;
+  href?: string;
   onNavigate?: () => void;
 }) {
   const active = isActive(pathname, item.matches);
 
   return (
     <Link
-      href={buildShellLearnerHref(item.href, learnerId)}
+      href={href ?? buildShellLearnerHref(item.href, learnerId)}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       style={{
@@ -672,7 +674,8 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
     ? learnerIdFromQuery
     : "";
   const quickCaptureReturnPath = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`;
-  const quickCaptureHref = buildLearnerContextHref("/my-capture?mode=quick", shellLearnerId, {
+  const alreadyInQuickCapture = pathname === "/my-capture" && searchParams.get("mode") === "quick";
+  const quickCaptureHref = alreadyInQuickCapture ? quickCaptureReturnPath : buildLearnerContextHref("/my-capture?mode=quick", shellLearnerId, {
     returnTo: quickCaptureReturnPath,
   });
   const captureMode = searchParams.get("mode");
@@ -1258,7 +1261,7 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
                   {section.label}
                 </div>
                 {visibleItems.map((item) => (
-                  <NavLink key={item.href} item={item} pathname={pathname} learnerId={shellLearnerId} />
+                  <NavLink key={item.href} item={item} href={item.href === "/my-capture" ? quickCaptureHref : undefined} pathname={pathname} learnerId={shellLearnerId} />
                 ))}
               </div>;
             })}
@@ -1407,7 +1410,7 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
                   {section.label}
                 </div>
                 {section.items.map((item) => (
-                  <NavLink key={item.href} item={item} pathname={pathname} learnerId={shellLearnerId} onNavigate={() => closeMobileMore(false)} />
+                  <NavLink key={item.href} item={item} href={item.href === "/my-capture" ? quickCaptureHref : undefined} pathname={pathname} learnerId={shellLearnerId} onNavigate={() => closeMobileMore(false)} />
                 ))}
               </div>
             ))}

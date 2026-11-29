@@ -25,7 +25,7 @@ describe("mobile Capture companion", () => {
 
   it("makes the existing camera input visually primary without changing its attachment contract", () => {
     expect(attachments).toContain("cameraFirst?: boolean");
-    expect(attachments).toContain("cameraFirst ? { gridColumn: \"1 / -1\" }");
+    expect(attachments).toContain("cameraFirst && !combinedPicker ? { gridColumn: \"1 / -1\" }");
     expect(attachments).toContain('capture="environment"');
     expect(attachments).toContain("attachments.handlePhotoChange");
     expect(attachments).toContain("attachments.handleEvidenceFileChange");
@@ -73,8 +73,7 @@ describe("mobile Capture companion", () => {
     expect(capture).toContain("View in Portfolio");
     expect(capture).toContain("Capture another");
     expect(capture).toContain("successHandoff?.returnHref");
-    expect(capture).toContain("mobileCompanion && successHandoff?.portfolioHref");
-    expect(capture).toContain("!mobileCompanion && successHandoff?.portfolioHref");
+    expect(capture.match(/href=\{successHandoff.portfolioHref\}/g)).toHaveLength(1);
     expect(capture).not.toContain("!mobileCompanion ? <button type=\"button\" onClick={addMoreDetail}");
     expect(capture).not.toContain("!mobileCompanion ? <button type=\"button\" onClick={() => setSharingOpen(true)}");
     expect(capture).not.toContain("New detailed capture");

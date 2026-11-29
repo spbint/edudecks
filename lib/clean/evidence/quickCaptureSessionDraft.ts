@@ -1,5 +1,6 @@
 export type QuickCaptureSessionDraft = {
   learnerId: string;
+  participantLearnerIds?: string[];
   observedOn: string;
   caption: string;
   reflection: string;
@@ -33,6 +34,10 @@ export function readQuickCaptureSessionDraft(key: string): QuickCaptureSessionDr
       typeof parsed.reflection !== "string" ||
       typeof parsed.learningArea !== "string"
     ) return null;
+    if (!Array.isArray(parsed.participantLearnerIds) ||
+        !parsed.participantLearnerIds.every((id) => typeof id === "string")) {
+      delete parsed.participantLearnerIds;
+    }
     return parsed as QuickCaptureSessionDraft;
   } catch {
     return null;
