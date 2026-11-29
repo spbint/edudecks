@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAuthUser } from "@/app/components/AuthUserProvider";
 import { useCleanFamilyWorkspace } from "@/app/components/clean/CleanFamilyWorkspaceProvider";
 import CleanFirstRunSetupGate from "@/app/components/clean/setup/CleanFirstRunSetupGate";
@@ -567,10 +567,25 @@ function CleanPortfolioWorkspaceBody() {
   const calendarItems = useMemo(() => scopeReady ? storedCalendarItems : [], [scopeReady, storedCalendarItems]);
   const itemsLoading = loadingItems || (!!workspace.profile && !scopeReady);
   const requestIdRef = useRef(0);
-  const [itemsError, setItemsError] = useState<string | null>(null);
+  const [storedItemsError, setItemsError] = useState<string | null>(null);
+  const itemsError = scopeReady ? storedItemsError : null;
   const [submitting, setSubmitting] = useState(false);
-  const [pendingDeleteItem, setPendingDeleteItem] = useState<CleanPortfolioItem | null>(null);
-  const [linkingItem, setLinkingItem] = useState<CleanPortfolioItem | null>(null);
+  const [deleteDialog, setDeleteDialog] = useState<{ scope: string; item: CleanPortfolioItem } | null>(null);
+  const [linkDialog, setLinkDialog] = useState<{ scope: string; item: CleanPortfolioItem } | null>(null);
+  const pendingDeleteItem = deleteDialog?.scope === scope ? deleteDialog.item : null;
+  const linkingItem = linkDialog?.scope === scope ? linkDialog.item : null;
+  const setPendingDeleteItem = (item: CleanPortfolioItem | null) => setDeleteDialog(item ? { scope, item } : null);
+  const setLinkingItem = (item: CleanPortfolioItem | null) => setLinkDialog(item ? { scope, item } : null);
+  const activeScopeRef = useRef({ scope, epoch: 0 });
+  useLayoutEffect(() => {
+    activeScopeRef.current = { scope, epoch: activeScopeRef.current.epoch + 1 };
+    setLoadedScope("");
+    setDeleteDialog(null);
+    setLinkDialog(null);
+    setMessage(null);
+    setActionError(null);
+    setSubmitting(false);
+  }, [scope]);
   const [selectedPathwayStepId, setSelectedPathwayStepId] = useState("");
   const [selectedPathwaySubjectKey, setSelectedPathwaySubjectKey] = useState("");
   const [selectedPathwayStrandKey, setSelectedPathwayStrandKey] = useState("");
@@ -626,6 +641,11 @@ function CleanPortfolioWorkspaceBody() {
     [workspace.learners],
   );
   const learnerIdFromQuery = searchParams.get("learner_id") || searchParams.get("learnerId") || "";
+  useEffect(() => {
+    if (!workspace.loading && selectedLearnerId && !workspace.learners.some((learner) => learner.id === selectedLearnerId)) {
+      setSelectedLearnerId("");
+    }
+  }, [selectedLearnerId, workspace.learners, workspace.loading]);
   const latestEvidenceIdFromQuery =
     searchParams.get("latestEvidenceId") || searchParams.get("evidence_entry_id") || "";
   const sourceFromQuery = searchParams.get("source") || "";
@@ -822,8 +842,8 @@ function CleanPortfolioWorkspaceBody() {
     };
   }, [filteredItems]);
 
-  const reloadItems = useCallback(async () => {
-    if (!workspace.profile) return;
+  const reloadItems = useCallback(async (expectedEpoch?: number) => {
+    if (!workspace.profile || activeScopeRef.current.scope !== scope || (expectedEpoch !== undefined && activeScopeRef.current.epoch !== expectedEpoch)) return;
 
     const requestId = ++requestIdRef.current;
     setItemsLoading(true);
@@ -960,7 +980,9 @@ function CleanPortfolioWorkspaceBody() {
   }, [reloadItems]);
 
   async function handleToggleHighlight(item: CleanPortfolioItem) {
-    if (!workspace.profile) return;
+    if (!workspace.profile || activeScopeRef.current.scope !== scope) return;
+    const epoch = activeScopeRef.current.epoch;
+    const current = () => activeScopeRef.current.scope === scope && activeScopeRef.current.epoch === epoch;
 
     setSubmitting(true);
     setMessage(null);
@@ -969,12 +991,14 @@ function CleanPortfolioWorkspaceBody() {
     try {
       if (item.highlight) {
         await deleteCleanPortfolioHighlight(workspace.profile.id, item.highlight.id);
+        if (!current()) return;
         setMessage("Removed from portfolio.");
       } else {
         await createCleanPortfolioHighlight(workspace.profile.id, {
           learnerId: selectedLearnerId || item.evidence.learnerId,
           evidenceEntryId: item.evidence.id,
         });
+        if (!current()) return;
         setMessage(
           items.some((portfolioItem) => portfolioItem.highlight)
             ? "Added to portfolio."
@@ -982,8 +1006,9 @@ function CleanPortfolioWorkspaceBody() {
         );
       }
 
-      await reloadItems();
+      await reloadItems(epoch);
     } catch (error) {
+      if (!current()) return;
       setActionError(
         normalizeCleanErrorMessage(
           error,
@@ -991,12 +1016,14 @@ function CleanPortfolioWorkspaceBody() {
         ),
       );
     } finally {
-      setSubmitting(false);
+      if (current()) setSubmitting(false);
     }
   }
 
   async function handleConfirmDeleteEvidence() {
-    if (!workspace.profile || !pendingDeleteItem) return;
+    if (!workspace.profile || !pendingDeleteItem || activeScopeRef.current.scope !== scope) return;
+    const epoch = activeScopeRef.current.epoch;
+    const current = () => activeScopeRef.current.scope === scope && activeScopeRef.current.epoch === epoch;
 
     setSubmitting(true);
     setMessage(null);
@@ -1008,6 +1035,7 @@ function CleanPortfolioWorkspaceBody() {
           workspace.profile.id,
           pendingDeleteItem.highlight.id,
         );
+        if (!current()) return;
       }
 
       await deleteCleanEvidenceEntry(
@@ -1015,11 +1043,13 @@ function CleanPortfolioWorkspaceBody() {
         pendingDeleteItem.evidence.id,
         pendingDeleteItem.evidence.learnerId,
       );
+      if (!current()) return;
 
       setPendingDeleteItem(null);
       setMessage("Evidence deleted.");
-      await reloadItems();
+      await reloadItems(epoch);
     } catch (error) {
+      if (!current()) return;
       setActionError(
         normalizeCleanErrorMessage(
           error,
@@ -1027,7 +1057,7 @@ function CleanPortfolioWorkspaceBody() {
         ),
       );
     } finally {
-      setSubmitting(false);
+      if (current()) setSubmitting(false);
     }
   }
 
@@ -1074,7 +1104,9 @@ function CleanPortfolioWorkspaceBody() {
   }
 
   async function savePathwayLink() {
-    if (!workspace.profile || !linkingItem) return;
+    if (!workspace.profile || !linkingItem || activeScopeRef.current.scope !== scope) return;
+    const epoch = activeScopeRef.current.epoch;
+    const current = () => activeScopeRef.current.scope === scope && activeScopeRef.current.epoch === epoch;
     const selectedStep = pathwaySteps.find((step) => step.id === selectedPathwayStepId);
     if (!selectedStep) {
       setActionError("Choose a Pathway step before saving.");
@@ -1109,6 +1141,7 @@ function CleanPortfolioWorkspaceBody() {
           nextContext,
         ),
       });
+      if (!current()) return;
       const action = existingContext?.pathwayStepId
         ? existingContext.pathwayStepId === selectedStep.id
           ? "added"
@@ -1121,16 +1154,19 @@ function CleanPortfolioWorkspaceBody() {
       }, user?.id);
       setMessage(action === "changed" ? "Pathway link changed." : "Linked to Pathway.");
       closePathwayLink();
-      await reloadItems();
+      await reloadItems(epoch);
     } catch (error) {
+      if (!current()) return;
       setActionError(normalizeCleanErrorMessage(error, "We could not link this evidence to a Pathway step."));
     } finally {
-      setSubmitting(false);
+      if (current()) setSubmitting(false);
     }
   }
 
   async function removePathwayLink(item: CleanPortfolioItem) {
-    if (!workspace.profile) return;
+    if (!workspace.profile || activeScopeRef.current.scope !== scope) return;
+    const epoch = activeScopeRef.current.epoch;
+    const current = () => activeScopeRef.current.scope === scope && activeScopeRef.current.epoch === epoch;
     setSubmitting(true);
     setMessage(null);
     setActionError(null);
@@ -1138,13 +1174,15 @@ function CleanPortfolioWorkspaceBody() {
       await updateCleanEvidenceEntry(workspace.profile.id, item.evidence.id, {
         curriculumNodeIds: removePortfolioPathwayLinkNodeIds(item.evidence.curriculumNodeIds),
       });
+      if (!current()) return;
       trackProductEvent("portfolio_pathway_link_removed", { surface: "portfolio" }, user?.id);
       setMessage("Pathway link removed.");
-      await reloadItems();
+      await reloadItems(epoch);
     } catch (error) {
+      if (!current()) return;
       setActionError(normalizeCleanErrorMessage(error, "We could not remove this Pathway link."));
     } finally {
-      setSubmitting(false);
+      if (current()) setSubmitting(false);
     }
   }
 
@@ -1215,7 +1253,9 @@ function CleanPortfolioWorkspaceBody() {
     : "My Portfolio";
 
   async function handleDownloadLearningRecord() {
-    if (!workspace.profile || !selectedLearnerId || !selectedLearnerLabel) return;
+    if (!workspace.profile || !selectedLearnerId || !selectedLearnerLabel || activeScopeRef.current.scope !== scope) return;
+    const epoch = activeScopeRef.current.epoch;
+    const current = () => activeScopeRef.current.scope === scope && activeScopeRef.current.epoch === epoch;
 
     setSubmitting(true);
     setMessage(null);
@@ -1271,12 +1311,14 @@ function CleanPortfolioWorkspaceBody() {
         },
       });
 
+      if (!current()) return;
       downloadPdf(
         pdfBytes,
         buildCleanLearningRecordPdfFilename(selectedLearnerLabel, today),
       );
       setMessage("Learning record PDF downloaded.");
     } catch (error) {
+      if (!current()) return;
       setActionError(
         normalizeCleanErrorMessage(
           error,
@@ -1284,9 +1326,164 @@ function CleanPortfolioWorkspaceBody() {
         ),
       );
     } finally {
-      setSubmitting(false);
+      if (current()) setSubmitting(false);
     }
   }
+
+  const portfolioFeedback = (<>
+        {message ? (
+          <section style={cardStyle}>
+            <p style={{ margin: 0, color: "#0f766e" }}>{message}</p>
+          </section>
+        ) : null}
+
+        {actionError ? (
+          <section style={cardStyle}>
+            <p style={{ margin: 0, color: "#b91c1c" }}>{actionError}</p>
+          </section>
+        ) : null}
+
+        {linkingItem ? (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="portfolio-pathway-link-title"
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && !submitting) closePathwayLink();
+            }}
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 60,
+              overflowY: "auto",
+              background: "rgba(15,23,42,0.35)",
+              padding: "max(16px, env(safe-area-inset-top)) 12px",
+              display: "grid",
+              placeItems: "center",
+            }}
+          >
+            <section
+              style={{
+                ...cardStyle,
+                width: "min(100%, 600px)",
+                margin: "auto",
+                display: "grid",
+                gap: 14,
+              }}
+            >
+              <div style={{ display: "grid", gap: 6 }}>
+                <h2 className="family-section-heading" id="portfolio-pathway-link-title" style={{ margin: 0, color: "#0f172a", }}>
+                  Link to a Pathway step
+                </h2>
+                <p style={{ margin: 0, color: "#475569", lineHeight: 1.5 }}>
+                  This keeps the learning record as supporting evidence. It does not confirm progress or completion.
+                </p>
+              </div>
+              <label style={{ display: "grid", gap: 6, color: "#334155", fontSize: 13, fontWeight: 700 }}>
+                Subject
+                <select value={selectedPathwaySubjectKey} onChange={(event) => changePathwaySubject(event.target.value)} style={{ ...inputStyle, minHeight: 44 }}>
+                  <option value="">Choose a subject</option>
+                  {pathwaySubjects.map((subject) => <option key={subject.subjectKey} value={subject.subjectKey}>{subject.subjectTitle}</option>)}
+                </select>
+              </label>
+              <label style={{ display: "grid", gap: 6, color: "#334155", fontSize: 13, fontWeight: 700 }}>
+                Strand / area
+                <select value={selectedPathwayStrandKey} onChange={(event) => changePathwayStrand(event.target.value)} disabled={!selectedPathwaySubjectKey} style={{ ...inputStyle, minHeight: 44 }}>
+                  <option value="">Choose a strand / area</option>
+                  {pathwayStrands.map((strand) => <option key={strand.strandKey} value={strand.strandKey}>{strand.strandTitle}</option>)}
+                </select>
+              </label>
+              <label style={{ display: "grid", gap: 6, color: "#334155", fontSize: 13, fontWeight: 700 }}>
+                Stage
+                <select value={selectedPathwayStageKey} onChange={(event) => changePathwayStage(event.target.value)} disabled={!selectedPathwayStrandKey} style={{ ...inputStyle, minHeight: 44 }}>
+                  <option value="">Choose a stage</option>
+                  {pathwayStages.map((stage) => <option key={stage.stageKey} value={stage.stageKey}>{stage.stageTitle}</option>)}
+                </select>
+              </label>
+              <label style={{ display: "grid", gap: 6, color: "#334155", fontSize: 13, fontWeight: 700 }}>
+                Pathway step
+                <select value={selectedPathwayStepId} onChange={(event) => setSelectedPathwayStepId(event.target.value)} disabled={!selectedPathwayStageKey} style={{ ...inputStyle, minHeight: 44 }}>
+                  <option value="">Choose a Pathway step</option>
+                  {pathwayStepOptions.map((step) => <option key={step.id} value={step.id}>Step {step.legacyStepNumber} — {step.stepTitle}</option>)}
+                </select>
+              </label>
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                <button type="button" onClick={closePathwayLink} disabled={submitting} style={{ ...secondaryButtonStyle, minHeight: 44 }}>
+                  Cancel
+                </button>
+                <button type="button" onClick={() => void savePathwayLink()} disabled={submitting || !selectedPathwayStepId} style={{ ...buttonStyle, minHeight: 44 }}>
+                  {submitting ? "Saving…" : "Save link"}
+                </button>
+              </div>
+            </section>
+          </div>
+        ) : null}
+
+        {pendingDeleteItem ? (
+          <div
+            role="dialog"
+            aria-modal="true"
+            style={{
+              position: "fixed",
+              inset: 0,
+              background: "rgba(15,23,42,0.35)",
+              display: "grid",
+              placeItems: "center",
+              padding: 20,
+              zIndex: 50,
+            }}
+          >
+            <div
+              style={{
+                width: "min(100%, 520px)",
+                border: "1px solid #fecaca",
+                borderRadius: 18,
+                background: "#ffffff",
+                padding: 20,
+                boxShadow: "0 24px 60px rgba(15,23,42,0.18)",
+                display: "grid",
+                gap: 14,
+              }}
+            >
+              <div style={{ display: "grid", gap: 8 }}>
+                <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a", }}>
+                  Delete this evidence note?
+                </h2>
+                <p style={{ margin: 0, color: "#475569", lineHeight: 1.7 }}>
+                  {(pendingDeleteItem.evidence.participantLearnerCount ?? 1) > 1
+                    ? `This removes this learning record for ${buildEvidenceLearnerLabel(pendingDeleteItem.evidence, learnerLabelById)}.`
+                    : "This removes it from Quick Capture, Portfolio, Reports, and Outputs."} This cannot be undone.
+                </p>
+                <div style={{ color: "#64748b", lineHeight: 1.6 }}>
+                  {portfolioCardTitle(pendingDeleteItem)}
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                <button
+                  type="button"
+                  style={secondaryButtonStyle}
+                  onClick={() => setPendingDeleteItem(null)}
+                  disabled={submitting}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  style={{
+                    ...buttonStyle,
+                    background: "#b91c1c",
+                    borderColor: "#b91c1c",
+                  }}
+                  onClick={() => void handleConfirmDeleteEvidence()}
+                  disabled={submitting}
+                >
+                  {submitting ? "Deleting..." : "Delete evidence"}
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+  </>);
 
   if (mobileCompanion) {
     return (
@@ -1313,6 +1510,7 @@ function CleanPortfolioWorkspaceBody() {
           workspaceNeedsFamily={workspace.requiresFamilyCreation}
           workspaceSchemaMissing={workspace.schemaMissing}
         />
+        {portfolioFeedback}
       </div>
     );
   }
@@ -1576,14 +1774,15 @@ function CleanPortfolioWorkspaceBody() {
                       ? `${selectedLearnerLabel}'s recent learning`
                       : "Your family's recent learning"}
                   </h2>
-                  {!portfolioLearningStory.evidenceCount ? (
+                  {itemsLoading ? <p role="status">Loading recent learning...</p> : itemsError ? <p role="alert">{itemsError}</p> : null}
+                  {!itemsLoading && !itemsError && !portfolioLearningStory.evidenceCount ? (
                     <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>
                       {selectedLearnerLabel
                         ? `Start ${selectedLearnerLabel}'s learning story with a short observation, work sample, or photo.`
                         : "Choose a learner, then capture a short observation, work sample, or photo to begin their learning story."}
                     </p>
                   ) : null}
-                  {portfolioLearningStory.evidenceCount ? (
+                  {!itemsLoading && !itemsError && portfolioLearningStory.evidenceCount ? (
                     <div
                       className="mylearna-portfolio-story-metrics"
                       aria-label="Learning story summary"
@@ -1598,7 +1797,7 @@ function CleanPortfolioWorkspaceBody() {
                       <div><strong style={{ color: "#0f172a", fontSize: 15 }}>{portfolioLearningStory.latestObservedOn ? formatDateLabel(portfolioLearningStory.latestObservedOn) : "Not recorded"}</strong><div style={{ color: "#64748b", fontSize: 13 }}>Latest learning</div></div>
                     </div>
                   ) : null}
-                  {portfolioLearningStory.learningAreas.length ? (
+                  {!itemsLoading && !itemsError && portfolioLearningStory.learningAreas.length ? (
                     <div style={{ display: "grid", gap: 6 }}>
                       <strong style={{ color: "#0f172a", fontSize: 13 }}>Learning areas represented</strong>
                       <div className="mylearna-portfolio-learning-areas" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -1795,7 +1994,7 @@ function CleanPortfolioWorkspaceBody() {
               </section>
             ) : null}
 
-            {portfolioLearningStory.evidenceCount ? (
+            {!itemsLoading && !itemsError && portfolioLearningStory.evidenceCount ? (
               <section
                 className="mylearna-portfolio-story-evidence"
                 style={{
@@ -2452,158 +2651,7 @@ function CleanPortfolioWorkspaceBody() {
           </>
         ) : null}
 
-        {message ? (
-          <section style={cardStyle}>
-            <p style={{ margin: 0, color: "#0f766e" }}>{message}</p>
-          </section>
-        ) : null}
-
-        {actionError ? (
-          <section style={cardStyle}>
-            <p style={{ margin: 0, color: "#b91c1c" }}>{actionError}</p>
-          </section>
-        ) : null}
-
-        {linkingItem ? (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="portfolio-pathway-link-title"
-            onKeyDown={(event) => {
-              if (event.key === "Escape" && !submitting) closePathwayLink();
-            }}
-            style={{
-              position: "fixed",
-              inset: 0,
-              zIndex: 60,
-              overflowY: "auto",
-              background: "rgba(15,23,42,0.35)",
-              padding: "max(16px, env(safe-area-inset-top)) 12px",
-              display: "grid",
-              placeItems: "center",
-            }}
-          >
-            <section
-              style={{
-                ...cardStyle,
-                width: "min(100%, 600px)",
-                margin: "auto",
-                display: "grid",
-                gap: 14,
-              }}
-            >
-              <div style={{ display: "grid", gap: 6 }}>
-                <h2 className="family-section-heading" id="portfolio-pathway-link-title" style={{ margin: 0, color: "#0f172a", }}>
-                  Link to a Pathway step
-                </h2>
-                <p style={{ margin: 0, color: "#475569", lineHeight: 1.5 }}>
-                  This keeps the learning record as supporting evidence. It does not confirm progress or completion.
-                </p>
-              </div>
-              <label style={{ display: "grid", gap: 6, color: "#334155", fontSize: 13, fontWeight: 700 }}>
-                Subject
-                <select value={selectedPathwaySubjectKey} onChange={(event) => changePathwaySubject(event.target.value)} style={{ ...inputStyle, minHeight: 44 }}>
-                  <option value="">Choose a subject</option>
-                  {pathwaySubjects.map((subject) => <option key={subject.subjectKey} value={subject.subjectKey}>{subject.subjectTitle}</option>)}
-                </select>
-              </label>
-              <label style={{ display: "grid", gap: 6, color: "#334155", fontSize: 13, fontWeight: 700 }}>
-                Strand / area
-                <select value={selectedPathwayStrandKey} onChange={(event) => changePathwayStrand(event.target.value)} disabled={!selectedPathwaySubjectKey} style={{ ...inputStyle, minHeight: 44 }}>
-                  <option value="">Choose a strand / area</option>
-                  {pathwayStrands.map((strand) => <option key={strand.strandKey} value={strand.strandKey}>{strand.strandTitle}</option>)}
-                </select>
-              </label>
-              <label style={{ display: "grid", gap: 6, color: "#334155", fontSize: 13, fontWeight: 700 }}>
-                Stage
-                <select value={selectedPathwayStageKey} onChange={(event) => changePathwayStage(event.target.value)} disabled={!selectedPathwayStrandKey} style={{ ...inputStyle, minHeight: 44 }}>
-                  <option value="">Choose a stage</option>
-                  {pathwayStages.map((stage) => <option key={stage.stageKey} value={stage.stageKey}>{stage.stageTitle}</option>)}
-                </select>
-              </label>
-              <label style={{ display: "grid", gap: 6, color: "#334155", fontSize: 13, fontWeight: 700 }}>
-                Pathway step
-                <select value={selectedPathwayStepId} onChange={(event) => setSelectedPathwayStepId(event.target.value)} disabled={!selectedPathwayStageKey} style={{ ...inputStyle, minHeight: 44 }}>
-                  <option value="">Choose a Pathway step</option>
-                  {pathwayStepOptions.map((step) => <option key={step.id} value={step.id}>Step {step.legacyStepNumber} — {step.stepTitle}</option>)}
-                </select>
-              </label>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}>
-                <button type="button" onClick={closePathwayLink} disabled={submitting} style={{ ...secondaryButtonStyle, minHeight: 44 }}>
-                  Cancel
-                </button>
-                <button type="button" onClick={() => void savePathwayLink()} disabled={submitting || !selectedPathwayStepId} style={{ ...buttonStyle, minHeight: 44 }}>
-                  {submitting ? "Saving…" : "Save link"}
-                </button>
-              </div>
-            </section>
-          </div>
-        ) : null}
-
-        {pendingDeleteItem ? (
-          <div
-            role="dialog"
-            aria-modal="true"
-            style={{
-              position: "fixed",
-              inset: 0,
-              background: "rgba(15,23,42,0.35)",
-              display: "grid",
-              placeItems: "center",
-              padding: 20,
-              zIndex: 50,
-            }}
-          >
-            <div
-              style={{
-                width: "min(100%, 520px)",
-                border: "1px solid #fecaca",
-                borderRadius: 18,
-                background: "#ffffff",
-                padding: 20,
-                boxShadow: "0 24px 60px rgba(15,23,42,0.18)",
-                display: "grid",
-                gap: 14,
-              }}
-            >
-              <div style={{ display: "grid", gap: 8 }}>
-                <h2 className="family-section-heading" style={{ margin: 0, color: "#0f172a", }}>
-                  Delete this evidence note?
-                </h2>
-                <p style={{ margin: 0, color: "#475569", lineHeight: 1.7 }}>
-                  {(pendingDeleteItem.evidence.participantLearnerCount ?? 1) > 1
-                    ? `This removes this learning record for ${buildEvidenceLearnerLabel(pendingDeleteItem.evidence, learnerLabelById)}.`
-                    : "This removes it from Quick Capture, Portfolio, Reports, and Outputs."} This cannot be undone.
-                </p>
-                <div style={{ color: "#64748b", lineHeight: 1.6 }}>
-                  {portfolioCardTitle(pendingDeleteItem)}
-                </div>
-              </div>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}>
-                <button
-                  type="button"
-                  style={secondaryButtonStyle}
-                  onClick={() => setPendingDeleteItem(null)}
-                  disabled={submitting}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  style={{
-                    ...buttonStyle,
-                    background: "#b91c1c",
-                    borderColor: "#b91c1c",
-                  }}
-                  onClick={() => void handleConfirmDeleteEvidence()}
-                  disabled={submitting}
-                >
-                  {submitting ? "Deleting..." : "Delete evidence"}
-                </button>
-              </div>
-            </div>
-          </div>
-        ) : null}
+        {portfolioFeedback}
       </div>
     </div>
   );
