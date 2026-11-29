@@ -13,16 +13,16 @@ describe("Calendar planning model", () => {
     expect(source).not.toContain('aria-label="Calendar planning mode"');
   });
 
-  it("keeps Master Week secondary for ordinary Calendar while preserving planning setup", () => {
+  it("exposes the master timetable alongside the dated calendar", () => {
     expect(source).toContain('if (!planningOnly || setupLoading || !masterWeekBlocksResolved || calendarModelDefaultedRef.current) return;');
     expect(source).toContain('calendarSettingsOpen && shouldShowWeeklyPlanner && planningView === "master"');
-    expect(source).toContain("Add your first Master Week block");
+    expect(source).toContain("Add repeating block");
     expect(source).toContain("Your Master Week is ready.");
     expect(source).toContain('href="/my-day"');
   });
 
   it("keeps dated planning in Current Calendar with Week and Month boards", () => {
-    expect(source).toContain('{!planningOnly ? (');
+    expect(source).toContain('{!planningOnly && !timetableOpen ? (');
     expect(source).toContain("Current Calendar");
     expect(source).toContain("Week");
     expect(source).toContain("Month");

@@ -17,7 +17,7 @@ const reloadSource = source.slice(reloadStart, reloadEnd);
 describe("Mobile Calendar companion experience", () => {
   it("uses the companion branch and puts glance-first views before planning administration", () => {
     expect(source).toContain("const mobileCompanion = useMobileCompanion();");
-    expect(source).toContain("const mobileCalendarCompanion = mobileCompanion && !planningOnly;");
+    expect(source).toContain("const mobileCalendarCompanion = mobileCompanion && !planningOnly && !timetableOpen && !visitScheduledWeek;");
     expect(source).toContain("if (mobileCalendarCompanion) {");
     expect(mobileCalendarSource).toContain('aria-labelledby="mobile-calendar-title"');
     expect(mobileCalendarSource).toContain("Today");
