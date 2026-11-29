@@ -26,6 +26,7 @@ export default function TimetableSetupForm({ familyId, template, year, learners,
   const [start, setStart] = useState(year?.startsOn ?? "");
   const [end, setEnd] = useState(year?.endsOn ?? "");
   const [zone, setZone] = useState(year?.timeZone || browserTimeZoneSuggestion() || "");
+  const [confirmed, setConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const busy = useRef(false);
@@ -35,6 +36,7 @@ export default function TimetableSetupForm({ familyId, template, year, learners,
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy.current) return;
+    if (!confirmed) { setError("Confirm the dates and time zone to continue."); return; }
     const title = name.trim();
     const issue = validateLearningYearDates(start, end);
     if (!title || issue || end < today || !isValidIanaTimeZone(zone)) {
@@ -59,7 +61,7 @@ export default function TimetableSetupForm({ familyId, template, year, learners,
           setError(`These dates overlap ${overlap.title} (${overlap.startsOn} to ${overlap.endsOn}). Use those dates or choose a separate range.`);
           return;
         }
-        period = await createCleanAcademicYear(familyId, { title: start.slice(0, 4) === end.slice(0, 4) ? start.slice(0, 4) + " learning year" : start + " to " + end, startsOn: start, endsOn: end, timeZone: zone.trim(), confirmTimeZone: true });
+        period = await createCleanAcademicYear(familyId, { title: start.slice(0, 4) === end.slice(0, 4) ? start.slice(0, 4) + " learning year" : start + " to " + end, startsOn: start, endsOn: end, timeZone: zone.trim(), confirmTimeZone: confirmed });
       }
       if (!mounted.current) return;
       const scopeType = learner ? "learner" : "family";
@@ -82,14 +84,16 @@ export default function TimetableSetupForm({ familyId, template, year, learners,
         <option value="">Whole family</option>
         {learners.map(person => <option key={person.value} value={person.value}>{person.label}</option>)}
       </select></label>
-      <label>Start date<input required type="date" value={start} onChange={e => setStart(e.target.value)} style={inputStyle} /></label>
-      <label>End date<input required type="date" value={end} min={start > today ? start : today} onChange={e => setEnd(e.target.value)} style={inputStyle} /></label>
-      <label>Time zone<input required list="timetable-zones" value={zone} onChange={e => setZone(e.target.value)} style={inputStyle} /></label>
+      <label>Start date<input required type="date" value={start} onChange={e => { setStart(e.target.value); setConfirmed(false); }} style={inputStyle} /></label>
+      <label>End date<input required type="date" value={end} min={start > today ? start : today} onChange={e => { setEnd(e.target.value); setConfirmed(false); }} style={inputStyle} /></label>
+      <label>Time zone<input required list="timetable-zones" value={zone} onChange={e => { setZone(e.target.value); setConfirmed(false); }} style={inputStyle} /></label>
       <datalist id="timetable-zones">{LEARNING_YEAR_TIME_ZONE_OPTIONS.map(z => <option key={z} value={z} />)}</datalist>
     </div>
     {!template && <details><summary>Optional notes</summary><label>Timetable notes<textarea style={inputStyle} value={notes} onChange={e => setNotes(e.target.value)} /></label></details>}
     <p style={{ margin: 0 }}>Repeating blocks use these dates. You can add terms and holidays later in Calendar settings.</p>
+    {year && !year.timeZone && start === year.startsOn && end === year.endsOn && <p>This uses your existing learning year. Its time zone will stay as recorded.</p>}
+    <label><input type="checkbox" required checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /> I have checked the dates and time zone.</label>
     {error && <p role="alert">{error}</p>}
-    <button type="submit" style={{ ...buttonStyle, justifySelf: "start" }} disabled={saving}>{saving ? "Saving timetable…" : "Save and add first block"}</button>
+    <button type="submit" style={{ ...buttonStyle, justifySelf: "start" }} disabled={saving || !confirmed}>{saving ? "Saving timetable…" : "Save and add first block"}</button>
   </form>;
 }

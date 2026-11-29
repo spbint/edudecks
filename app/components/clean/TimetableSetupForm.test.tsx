@@ -26,6 +26,7 @@ function open(existing: CleanMasterTemplate | null = null) {
   for (const [label, value] of [["Timetable name", "Master 27"], ["Start date", year.startsOn], ["End date", year.endsOn], ["Time zone", year.timeZone!]]) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   }
+  fireEvent.click(screen.getByRole("checkbox", { name: "I have checked the dates and time zone." }));
   return ready;
 }
 const save = () => fireEvent.click(screen.getByRole("button", { name: "Save and add first block" }));
@@ -56,6 +57,13 @@ describe("first timetable setup", () => {
     save();
     await waitFor(() => expect(ready).toHaveBeenCalledWith(template, year));
     expect(createCleanAcademicYear).toHaveBeenCalledTimes(1);
+  });
+  it("requires fresh confirmation after the dates change", () => {
+    open();
+    fireEvent.change(screen.getByLabelText("End date"), { target: { value: "2027-12-11" } });
+    save();
+    expect(createCleanAcademicYear).not.toHaveBeenCalled();
+    expect((screen.getByRole("button", { name: "Save and add first block" }) as HTMLButtonElement).disabled).toBe(true);
   });
   it("explains an overlapping range inline before writing", async () => {
     vi.mocked(listCleanAcademicYears).mockResolvedValue([{ ...year, startsOn: "2027-01-01" }]);
