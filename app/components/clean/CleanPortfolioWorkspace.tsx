@@ -12,6 +12,7 @@ import CoreJourneyCue, {
   CoreJourneyHelp,
 } from "@/app/components/clean/design-v2/CoreJourneyCue";
 import { useMobileCompanion } from "@/app/components/clean/design-v2/useMobileCompanion";
+import FamilyJournal, { journalMomentHref } from "./FamilyJournal";
 import journal from "./PortfolioJournal.module.css";
 import { readCaptureReflection } from "@/lib/clean/evidence/captureReflection";
 import EvidenceThumbnail from "@/app/components/clean/evidence/EvidenceThumbnail";
@@ -232,6 +233,9 @@ const MOBILE_RECENT_EVIDENCE_LIMIT = 6;
 function PortfolioJournalMoment({
   item, learnerLabel,
 }: { item: CleanPortfolioItem; learnerLabel: string | null }) {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const learnerId = params.get("learner_id") || params.get("learnerId") || "";
   const image = getEvidencePreviewImage(item.evidence);
   const title = portfolioCardTitle(item);
   const summary = getParentFacingEvidenceSummary(item);
@@ -243,7 +247,7 @@ function PortfolioJournalMoment({
         <p className={journal.meta}>
           {[learnerLabel, formatDateLabel(item.evidence.observedOn), item.evidence.learningArea].filter(Boolean).join(" · ")}
         </p>
-        <h3>{title}</h3>
+        <h3><Link href={journalMomentHref(pathname, learnerId, item.evidence.id)}>{title}</Link></h3>
         {summary && summary !== title ? <p>{summary}</p> : null}
         {parentNote && parentNote !== title && parentNote !== summary ? <p>{parentNote}</p> : null}
       </div>
@@ -2529,5 +2533,17 @@ function CleanPortfolioWorkspaceBody() {
 }
 
 export default function CleanPortfolioWorkspace() {
-  return <CleanPortfolioWorkspaceBody />;
+  const params = useSearchParams();
+  const workspace = useCleanFamilyWorkspace();
+  const momentId = params.get("moment");
+  if (!momentId) return <CleanPortfolioWorkspaceBody />;
+  if (workspace.loading) return <p role="status">Opening your Portfolio…</p>;
+  if (!workspace.profile || workspace.error) return <p role="alert">Your family Portfolio is unavailable.</p>;
+  const learners = new Map(workspace.learners.map(learner => [learner.id, getLearnerLabel(learner.firstName, learner.preferredName)]));
+  const learnerId = params.get("learner_id") || "";
+  if (learnerId && !learners.has(learnerId)) return <p>This moment is unavailable in this Portfolio.</p>;
+  return <main style={{ ...wrapStyle, padding: "clamp(16px, 3vw, 32px)" }}>
+    <FamilyJournal key={workspace.currentUserId} familyId={workspace.profile.id} learnerId={learnerId} learners={learners}
+      momentId={momentId} showFollowups={params.get("section") === "followups"} />
+  </main>;
 }

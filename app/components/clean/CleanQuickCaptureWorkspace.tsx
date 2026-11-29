@@ -1,5 +1,6 @@
 "use client";
 
+import { buildLearnerContextHref } from "@/lib/clean/learners/learnerContextHref";
 import Link from "next/link";
 import styles from "./QuickCaptureForm.module.css";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -46,6 +47,7 @@ import {
 } from "@/lib/clean/evidence/captureNetworkStatus";
 
 const MAX_CHRONICLE_LENGTH = 1200;
+const missingLearnerMessage = "Choose at least one learner for this learning note.";
 
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
 
@@ -160,6 +162,7 @@ function QuickCaptureForm({ mode, workspace, user }: {
   const requestedObservedOn = searchParams.get("observed_on") || "";
   const requestedLearningArea = searchParams.get("learning_area") || "";
   const requestedActivityTitle = searchParams.get("activity_title") || "";
+  const fromJournal = searchParams.get("source") === "my_day_journal";
   const returnPath = safeQuickCaptureReturnPath(searchParams.get("returnTo"));
   const mobileCompanion = useMobileCompanion();
   const [selectedLearnerIds, setSelectedLearnerIds] = useState<string[]>(
@@ -338,7 +341,10 @@ function QuickCaptureForm({ mode, workspace, user }: {
       }
     }
     restoredDraftKeyRef.current = sessionDraftKey;
-    if (!draft) return;
+    if (!draft) {
+      if (!requestedLearnerId && workspace.learners.length === 1) setSelectedLearnerIds([workspace.learners[0].id]);
+      return;
+    }
     const draftLearners = (draft.participantLearnerIds ?? [draft.learnerId]).filter(
       (id) => workspace.learners.some((learner) => learner.id === id),
     );
@@ -437,6 +443,7 @@ function QuickCaptureForm({ mode, workspace, user }: {
   }, [chronicleMode, pathname, user?.id]);
 
   function toggleLearnerSelection(nextLearnerId: string) {
+    if (error === missingLearnerMessage) setError("");
     const cleanLearnerId = String(nextLearnerId ?? "").trim();
     if (!cleanLearnerId) return;
 
@@ -534,7 +541,8 @@ function QuickCaptureForm({ mode, workspace, user }: {
     const primaryLearnerId = participantLearnerIds[0] ?? learnerId;
     const primaryLearner = workspace.learners.find((learner) => learner.id === primaryLearnerId) ?? null;
     if (!participantLearnerIds.length || !primaryLearner) {
-      setError("Choose at least one learner for this learning note.");
+      setError(missingLearnerMessage);
+      quickCaptureFormRef.current?.querySelector<HTMLInputElement>('fieldset input[type="checkbox"]')?.focus();
       return;
     }
     if (!attachments.hasSelectedAttachments && !nextCaption) {
@@ -582,7 +590,7 @@ function QuickCaptureForm({ mode, workspace, user }: {
         },
         availableLearners: workspace.learners,
         activityDate: observedOn,
-        title: nextCaption ? nextCaption.slice(0, 80) : "Learning moment",
+        title: nextCaption ? nextCaption.split(/\r?\n/, 1)[0].slice(0, 80) : "Learning moment",
         whatHappened: nextCaption || "Learning moment captured.",
         parentNote: reflection.trim() || null,
         learningArea: learningArea.trim() || null,
@@ -800,7 +808,7 @@ function QuickCaptureForm({ mode, workspace, user }: {
     setCaption("");
     setReflection("");
     setLearningArea("");
-    setSelectedLearnerIds(requestedLearnerId ? [requestedLearnerId] : []);
+    setSelectedLearnerIds(requestedLearnerId ? [requestedLearnerId] : workspace.learners.length === 1 ? [workspace.learners[0].id] : []);
     setSpeechMessage("");
     setSpeechListening(false);
     speechTranscriptUsedRef.current = false;
@@ -871,7 +879,7 @@ function QuickCaptureForm({ mode, workspace, user }: {
 
   const learnerSelectionControl = (
     <fieldset
-      aria-label="Who was involved?"
+      aria-label="Who was learning?"
       aria-describedby="learning-moment-learner-requirement"
       style={{
         border: "1px solid #dbe4ef",
@@ -884,11 +892,12 @@ function QuickCaptureForm({ mode, workspace, user }: {
       }}
     >
       <legend style={{ color: "#17204b", fontWeight: 850, padding: "0 6px", fontSize: 16 }}>
-        Who was involved? <span style={{ color: "#6c4df6", fontSize: 13 }}>Required</span>
+        Who was learning? <span style={{ color: "#6c4df6", fontSize: 13 }}>Required</span>
       </legend>
       <span id="learning-moment-learner-requirement" style={{ color: "#475569", fontSize: 13, lineHeight: 1.45 }}>
         Choose one or more learners before saving.
       </span>
+      {error === missingLearnerMessage && <span role="alert">{error}</span>}
       <div
         style={{
           display: "grid",
@@ -993,7 +1002,7 @@ function QuickCaptureForm({ mode, workspace, user }: {
             <div className="mylearna-quick-capture-receipt-primary-actions">
               {successHandoff?.portfolioHref ? (
                 <Link
-                  href={successHandoff.portfolioHref}
+                  href={fromJournal ? buildLearnerContextHref("/my-portfolio", savedEntry.learnerId, { moment: savedEntry.id }) : successHandoff.portfolioHref}
                   style={buttonStyle}
                   onClick={trackPrimaryHandoff}
                 >
@@ -1046,9 +1055,9 @@ function QuickCaptureForm({ mode, workspace, user }: {
           style={{ display: "grid", gap: 14 }}
         >
           {learnerSelectionControl}
-          {chronicleMode ? chronicleTextField : attachmentControls}
+          {chronicleMode || fromJournal ? chronicleTextField : attachmentControls}
           {chronicleMode ? speechControl : null}
-          {chronicleMode ? attachmentControls : chronicleTextField}
+          {chronicleMode || fromJournal ? attachmentControls : chronicleTextField}
           <details className={styles.details}>
             <summary>Optional details</summary>
             <div className={styles.fields}>
@@ -1081,7 +1090,7 @@ function QuickCaptureForm({ mode, workspace, user }: {
               available.
             </p>
           ) : null}
-          {error ? <p role="alert" style={{ margin: 0, color: "#b91c1c", lineHeight: 1.5 }}>{error}</p> : null}
+          {error && error !== missingLearnerMessage ? <p role="alert" style={{ margin: 0, color: "#b91c1c", lineHeight: 1.5 }}>{error}</p> : null}
           <CoreJourneyHelp>
             <p>
               A photo or short caption is enough. Reflection and learning area are

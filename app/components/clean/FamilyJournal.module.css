@@ -1,0 +1,27 @@
+.journal, .copy, .form, .form label { display: grid; min-width: 0; gap: .75rem; }
+.journal { color: #17204b; margin-block: .75rem; }
+.heading, .links { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.2rem; }
+.heading { justify-content: space-between; }
+.journal h2 { font-size: 1.2rem; margin: 0; font-weight: 700; }
+.card { display: grid; gap: 1rem; min-width: 0; padding: clamp(1rem, 3vw, 1.75rem); border: 1px solid #dbe4ef; border-radius: 18px; background: white; }
+.card p, .card h1, .card h3 { margin: 0; overflow-wrap: anywhere; }
+.card p, .card blockquote { white-space: pre-line; line-height: 1.55; }
+.card h3 { font-size: clamp(1.15rem, 2vw, 1.55rem); }
+.meta, .hint, .card cite { color: #526178; font-size: .9rem; }
+.hint { margin: .5rem 0; }
+.withPhoto { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: 1.5rem; }
+.withPhoto .media { grid-area: 1 / 1; }
+.withPhoto .copy { grid-area: 1 / 2; }
+.media img { display: block; width: 100%; max-height: 17rem; object-fit: contain; border-radius: 10px; }
+.card blockquote, .note { margin: 0; border-left: 3px solid #b8abf4; padding-left: .85rem; }
+.card cite { display: block; font-style: normal; }
+.links a, .heading button { color: #234bb3; text-decoration: underline; text-underline-offset: .18em; }
+.heading button { border: none; background: transparent; font: inherit; min-height: 44px; cursor: pointer; }
+.card button { width: fit-content; min-height: 44px; padding: .5rem .9rem; border-radius: 10px; border: 1px solid #bdcadc; background: white; color: #17204b; font: inherit; font-weight: 700; }
+.card button[type=submit] { background: #17204b; color: white; }
+.form { max-width: 42rem; }
+.form input, .form textarea, .form select { padding: .65rem; border: 1px solid #aebbd0; border-radius: 8px; color: #17204b; background: white; font: inherit; }
+@media (max-width: 720px) {
+  .withPhoto { grid-template-columns: minmax(0, 1fr); }
+  .withPhoto .copy, .withPhoto .media { grid-area: auto; }
+}

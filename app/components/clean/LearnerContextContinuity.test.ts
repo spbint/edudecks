@@ -20,7 +20,8 @@ describe("ordinary learner-context continuity", () => {
 
   it("carries My Day learner context into ordinary Capture handoffs", () => {
     expect(daySource).toContain("const quickCaptureLearnerId");
-    expect(daySource).toContain("&learner_id=${encodeURIComponent(quickCaptureLearnerId)}");
+    expect(daySource).toContain("buildLearnerContextHref(capturePathBase, quickCaptureLearnerId");
+    expect(daySource).toContain("returnTo: mobileDayReturnHref");
     expect(daySource).toContain('params.set("learner_id", item.learnerId)');
     expect(daySource).toContain('params.set("returnTo", buildDayPath(selectedDate))');
   });

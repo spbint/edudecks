@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import FamilyJournal from "./FamilyJournal";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Sentry from "@sentry/nextjs";
 import { useAuthUser } from "@/app/components/AuthUserProvider";
@@ -871,6 +872,8 @@ type MobileTodayContentProps = {
   pathwaysHref: string;
   whereWeAreHref: string;
   quickCaptureHref: string;
+  journalSection: React.ReactNode;
+  planAction: React.ReactNode;
   selectedLearnerId: string;
   selectedLearnerLabel: string | null;
   setupNextAction: { href: string; label: string } | null;
@@ -932,6 +935,8 @@ function MobileTodayContent({
   pathwaysHref,
   whereWeAreHref,
   quickCaptureHref,
+  journalSection,
+  planAction,
   selectedLearnerId,
   selectedLearnerLabel,
   setupNextAction,
@@ -1034,6 +1039,12 @@ function MobileTodayContent({
               </Link>
             </section>
           ) : null}
+          <div style={{ display: "grid", gap: 8 }}>
+            <Link href={quickCaptureHref} style={{ ...actionStyle, background: "#17204b", color: "#ffffff" }}>Capture a learning moment</Link>
+            {planAction}
+            <Link href={calendarHref}>View calendar</Link>
+          </div>
+          {journalSection}
           <section aria-labelledby="mobile-today-learning-title" style={{ display: "grid", gap: 10 }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
               <h2 id="mobile-today-learning-title" style={{ margin: 0, color: "#17204b", fontSize: 16, letterSpacing: "0.06em", textTransform: "uppercase" }}>
@@ -1062,7 +1073,7 @@ function MobileTodayContent({
               const updating = completionUpdatingIds.has(item.id);
 
               return (
-                <article key={item.id} style={{ ...mobileCardStyle, opacity: completed ? 0.72 : 1 }}>
+                <article key={item.id} tabIndex={-1} id={`day-plan-${item.id}`} style={{ ...mobileCardStyle, opacity: completed ? 0.72 : 1 }}>
                   <div style={{ display: "grid", gap: 5, minWidth: 0 }}>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", color: "#64748b", fontSize: 12, fontWeight: 750 }}>
                       <span>{formatTimeLabel(item.startsAt)}</span>
@@ -1143,14 +1154,7 @@ function MobileTodayContent({
             </section>
           ) : null}
 
-          <div style={{ display: "grid", gap: 8 }}>
-            <Link href={quickCaptureHref} style={{ ...actionStyle, border: "1px solid #6c4df6", background: "#6c4df6", color: "#ffffff" }}>
-              + Capture learning
-            </Link>
-            <Link href={calendarHref} style={{ ...actionStyle, border: "1px solid #cbd5e1", background: "#ffffff", color: "#17204b" }}>
-              View calendar
-            </Link>
-          </div>
+
         </>
       )}
     </main>
@@ -1184,6 +1188,7 @@ function CleanDayWorkspaceBody() {
   const [quickAddLearningArea, setQuickAddLearningArea] = useState("");
   const [quickAddSubmitting, setQuickAddSubmitting] = useState(false);
   const [quickAddError, setQuickAddError] = useState<string | null>(null);
+  const [addedPlanId, setAddedPlanId] = useState("");
   const [quickAddMessage, setQuickAddMessage] = useState<string | null>(null);
   const [completionUpdatingIds, setCompletionUpdatingIds] = useState<Set<string>>(() => new Set());
   const completionPendingIdsRef = useRef(new Set<string>());
@@ -1425,9 +1430,11 @@ function CleanDayWorkspaceBody() {
     ? "Add one thing for today. You can plan more whenever you need to."
     : "Add one thing for this day. You can plan more whenever you need to.";
   const accountSetup = workspace.setupStatus;
-  const quickCaptureLearnerId = selectedLearnerId || accountSetup.activeLearnerId || "";
-  const quickCaptureHref = `${capturePathBase}?mode=quick&returnTo=${encodeURIComponent(buildDayPath(selectedDate))}${quickCaptureLearnerId ? `&learner_id=${encodeURIComponent(quickCaptureLearnerId)}` : ""}`;
-  const mobileQuickCaptureHref = `${capturePathBase}?mode=quick&returnTo=${encodeURIComponent(mobileDayReturnHref)}${quickCaptureLearnerId ? `&learner_id=${encodeURIComponent(quickCaptureLearnerId)}` : ""}`;
+  const quickCaptureLearnerId = selectedLearnerId || (workspace.learners.length === 1 ? workspace.learners[0].id : "");
+  const quickCaptureHref = buildLearnerContextHref(capturePathBase, quickCaptureLearnerId, { mode: "quick", source: "my_day_journal", returnTo: mobileDayReturnHref });
+  const journalSection = isViewingToday && workspace.profile && workspace.learners.length > 0 && !workspace.loading
+    ? <FamilyJournal key={workspace.currentUserId} familyId={workspace.profile.id} learnerId={selectedLearnerId} learners={learnerLabelById} revisitId={searchParams.get("journal_moment") ?? undefined} />
+    : null;
   const buildOnDeckCaptureHref = useMemo(
     () => (item: LearningQueueItem) => {
       const params = new URLSearchParams({
@@ -1900,7 +1907,8 @@ function CleanDayWorkspaceBody() {
       );
       setItems((current) => [...current, createdItem]);
       setExpandedItemIds([createdItem.id]);
-      setQuickAddMessage("Added to My Day.");
+      setAddedPlanId(createdItem.id);
+      setQuickAddMessage(`“${title}” added to My Day.`);
       setQuickAddTitle("");
       setQuickAddTime("");
       setQuickAddLearningArea("");
@@ -2306,6 +2314,9 @@ function CleanDayWorkspaceBody() {
     );
   }, [recoverableLearningItems.length, selectedLearnerId, today, user?.id]);
 
+  const planItemVisible = sortedVisibleItems.some(item => item.id === addedPlanId);
+  const planReceipt = quickAddMessage && (planItemVisible || quickAddMessage === "Daily planner downloaded.") ? <p role="status" style={{ color: "#166534" }}>{quickAddMessage} {quickAddMessage !== "Daily planner downloaded." && <a href={`#day-plan-${addedPlanId}`}>View plan</a>}</p> : null;
+
   function renderQuickAddForm() {
     if (!quickAddOpen) return null;
 
@@ -2400,7 +2411,9 @@ function CleanDayWorkspaceBody() {
           onToday={() => router.push(buildDayPath(today))}
           pathwaysHref={currentPathwayHref}
           whereWeAreHref={buildLearnerContextHref("/my-learna", selectedLearnerId)}
-          quickCaptureHref={mobileQuickCaptureHref}
+          quickCaptureHref={quickCaptureHref}
+          journalSection={journalSection}
+          planAction={<><button type="button" onClick={openQuickAdd} style={secondaryButtonStyle}>Plan an activity</button>{renderQuickAddForm()}{planReceipt}</>}
           selectedLearnerId={selectedLearnerId}
           selectedLearnerLabel={selectedLearnerLabel}
           setupNextAction={myDayPresentationState === "SETUP_INCOMPLETE" ? accountSetup.nextAction : null}
@@ -2695,6 +2708,9 @@ function CleanDayWorkspaceBody() {
                 <>
                   <h1 className="family-page-title" id="my-day-activation-title" style={{ margin: 0, color: "#17204b", textWrap: "balance" }}>{isViewingToday ? "Today’s learning" : "Learning on this day"}</h1>
                   <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>Keep a note about something you did together, or plan what comes next.</p>
+                  {learnerOptions.length > 1 && <label>Showing <select aria-label="Filter the family journal by learner" value={selectedLearnerId} onChange={event => handleLearnerChange(event.target.value)} style={compactInputStyle}>
+                    <option value="">All learners</option>{learnerOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                  </select></label>}
                   <div style={{ display: "grid", gap: 10, width: "min(100%, 480px)" }}>
                     <Link href={quickCaptureHref} onClick={() => trackFirstValueChoice("capture")} style={{ ...primaryButtonStyle, textDecoration: "none", textAlign: "center" }}>Capture a learning moment</Link>
                     <button type="button" onClick={() => { trackFirstValueChoice("add-today"); openQuickAdd(); }} style={secondaryButtonStyle}>Plan an activity</button>
@@ -2714,8 +2730,9 @@ function CleanDayWorkspaceBody() {
                 </>
               ) : null}
               {myDayPresentationState !== "SETUP_INCOMPLETE" ? renderQuickAddForm() : null}
-              {quickAddMessage ? <div role="status" style={{ color: "#166534", fontSize: 13, fontWeight: 700 }}>{quickAddMessage}</div> : null}
+              {planReceipt}
             </section> : null}
+            {myDayPresentationState === "READY_FOR_FIRST_VALUE" && journalSection}
             {workspace.learners.length ? <div className={`mylearna-day-mature-content mylearna-day-mature-content-${myDayPresentationState.toLowerCase()}${quickAddOpen ? " mylearna-day-quick-add-open" : ""}`}>
             <section
               className="mylearna-day-plan-card"
@@ -2772,10 +2789,14 @@ function CleanDayWorkspaceBody() {
                       </select>
                     </label>
                     <Link href={quickCaptureHref} style={{ ...primaryButtonStyle, textDecoration: "none" }}>
-                      Capture learning
+                      Capture a learning moment
                     </Link>
+                    <button type="button" onClick={openQuickAdd} style={secondaryButtonStyle}>Plan an activity</button>
                   </div>
                 </header>
+                {myDayPresentationState !== "READY_FOR_FIRST_VALUE" && renderQuickAddForm()}
+                {planReceipt}
+                {myDayPresentationState !== "READY_FOR_FIRST_VALUE" && myDayPresentationState !== "SETUP_INCOMPLETE" && journalSection}
                 <div
                   className="mylearna-day-overview-card"
                   style={{
@@ -2998,14 +3019,6 @@ function CleanDayWorkspaceBody() {
                   </div>
                 </div>
 
-                {renderQuickAddForm()}
-
-                {quickAddMessage ? (
-                  <div role="status" style={{ color: "#166534", fontSize: 13, fontWeight: 700 }}>
-                    {quickAddMessage}
-                  </div>
-                ) : null}
-
                 {itemsLoading ? (
                   <p style={{ marginTop: 0, marginBottom: 0, color: "#475569" }}>
                     Loading this day&apos;s flow...
@@ -3107,6 +3120,8 @@ function CleanDayWorkspaceBody() {
                     return (
                       <div
                         key={item.id}
+                        tabIndex={-1}
+                        id={`day-plan-${item.id}`}
                         style={{
                           border: expanded ? "1px solid #cfe3ff" : "1px solid #e2e8f0",
                           borderRadius: 18,

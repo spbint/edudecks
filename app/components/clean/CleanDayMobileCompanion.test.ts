@@ -34,9 +34,9 @@ describe("Mobile Today companion experience", () => {
     expect(source).toContain("observed_on: item.plannedDate");
     expect(source).toContain('activity_title", item.title');
     expect(source).toContain("returnTo: mobileDayReturnHref");
-    expect(source).toContain("const mobileQuickCaptureHref");
+    expect(source).toContain("const quickCaptureHref");
     expect(mobileTodaySource).toContain("buildItemCaptureHref(item)");
-    expect(mobileTodaySource).toContain("+ Capture learning");
+    expect(mobileTodaySource).toContain("Capture a learning moment");
     expect(mobileTodaySource).not.toContain("saveUnifiedLearningCapture");
   });
 
