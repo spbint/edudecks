@@ -1,0 +1,11 @@
+.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; color: #17204b; }
+.header h1 { margin: 0; }
+.header p { margin: .35rem 0 0; color: #475569; line-height: 1.5; }
+.back { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+.details { border-block-start: 1px solid #e2e8f0; color: #17204b; }
+.details summary { padding: .75rem 0; font-weight: 700; cursor: pointer; min-height: 44px; }
+.fields, .fields label { display: grid; gap: .375rem; }
+.fields { gap: 1rem; padding-bottom: .5rem; }
+.fields label { font-weight: 700; }
+.fields input, .fields textarea { min-width: 0; width: 100%; min-height: 44px; padding: .65rem .75rem; border: 1px solid #cbd5e1; border-radius: 12px; font: inherit; font-weight: 400; }
+.fields textarea { resize: vertical; }
