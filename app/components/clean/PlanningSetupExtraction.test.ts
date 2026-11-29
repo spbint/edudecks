@@ -23,7 +23,7 @@ describe("Planning Setup extraction", () => {
     expect(calendar).toContain("Calendar settings");
     expect(calendar).toContain("learning year");
     expect(calendar).toContain("learning periods");
-    expect(calendar).toContain("createCleanMasterTemplate");
+    expect(calendar).toContain("<TimetableSetupForm");
     expect(calendar).toContain("createCleanTemplateBlock");
   });
 

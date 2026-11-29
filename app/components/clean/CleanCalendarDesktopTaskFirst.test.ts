@@ -33,7 +33,7 @@ describe("Desktop Calendar task-first presentation", () => {
   it("keeps Master Week and learning periods behind secondary planning tools", () => {
     expect(source).toContain("Planning tools");
     expect(source).toContain('aria-expanded={calendarSettingsOpen}');
-    expect(source).toContain("calendarSettingsOpen ? <section");
+    expect(source).toContain("calendarSettingsOpen && (!timetableOpen || !needsTimetableSetup || learningPeriodsOpen) ? <section");
     expect(source).toContain(
       'calendarSettingsOpen && shouldShowWeeklyPlanner && planningView === "master"',
     );
