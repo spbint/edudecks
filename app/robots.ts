@@ -90,6 +90,7 @@ const PRIVATE_DISALLOW_PATHS = [
   "/portfolio/share/",
   "/reports",
   "/reports/",
+  "/authority-service",
   "/authority",
   "/authority/",
   "/authority-au",
