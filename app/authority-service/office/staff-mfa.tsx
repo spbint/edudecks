@@ -1,6 +1,7 @@
 "use client";
 
 import React, { type FormEvent, useEffect, useState } from "react";
+import { useAuthorityFormReady } from "@/lib/authority-enrolment/form-ready";
 import { supabase } from "@/lib/supabaseClient";
 import styles from "./office.module.css";
 
@@ -8,6 +9,7 @@ type Factor = { id: string; name: string };
 type Phase = "loading" | "verify" | "can-enrol" | "unavailable";
 
 export default function StaffMfa() {
+  const ready = useAuthorityFormReady();
   const [phase, setPhase] = useState<Phase>("loading");
   const [factors, setFactors] = useState<Factor[]>([]);
   const [factorId, setFactorId] = useState("");
@@ -52,7 +54,7 @@ export default function StaffMfa() {
 
   async function verify(event: FormEvent) {
     event.preventDefault();
-    if (busy || !factorId || !/^\d{6}$/.test(code)) return;
+    if (!ready || busy || !factorId || !/^\d{6}$/.test(code)) return;
     setBusy(true); setMessage("");
     try {
       const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
@@ -79,10 +81,10 @@ export default function StaffMfa() {
         <img src={setup.qr} width={180} height={180} alt="Authenticator setup QR code" />
         <details><summary>Enter a setup key manually</summary><code>{setup.secret}</code></details>
       </div>}
-      <form onSubmit={verify}>
-        {factors.length > 1 && <label>Authenticator<select value={factorId} onChange={(event) => setFactorId(event.target.value)}>{factors.map((factor) => <option key={factor.id} value={factor.id}>{factor.name}</option>)}</select></label>}
-        <label>Authenticator code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(event) => setCode(event.target.value)} /></label>
-        <button type="submit" disabled={busy}>Verify and open register</button>
+      <form method="post" action="/authority-service/office" onSubmit={verify}>
+        {factors.length > 1 && <label>Authenticator<select disabled={busy || !ready} value={factorId} onChange={(event) => setFactorId(event.target.value)}>{factors.map((factor) => <option key={factor.id} value={factor.id}>{factor.name}</option>)}</select></label>}
+        <label>Authenticator code<input id="staff-authenticator-code" disabled={busy || !ready} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(event) => setCode(event.target.value)} /></label>
+        <button type="submit" disabled={busy || !ready}>Verify and open register</button>
       </form>
     </>}
     <p role="status">{message}</p>

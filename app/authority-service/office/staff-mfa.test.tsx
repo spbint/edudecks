@@ -26,7 +26,11 @@ describe("staff authenticator verification", () => {
     mfa.listFactors.mockResolvedValue({ data: { all: [{ status: "verified" }], totp: [{ id: "existing-factor" }] } });
     mfa.challengeAndVerify.mockResolvedValue({ error: { message: "provider detail" } });
     render(<StaffMfa />);
-    fireEvent.change(await screen.findByLabelText("Authenticator code"), { target: { value: "123456" } });
+    const input = await screen.findByLabelText("Authenticator code");
+    fireEvent.change(input, { target: { value: "123456" } });
+    const form = input.closest("form")!;
+    expect(form.method).toBe("post");
+    expect(Array.from(new FormData(form).entries())).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Verify and open register" }));
     expect(await screen.findByText(/could not be verified/)).toBeTruthy();
     expect(mfa.challengeAndVerify).toHaveBeenCalledWith({ factorId: "existing-factor", code: "123456" });

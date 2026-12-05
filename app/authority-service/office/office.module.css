@@ -29,6 +29,8 @@
 .actions { margin-top: 10px; align-items: center; }
 .confirm { border-left: 3px solid #bf8934; padding: 12px; background: #fff8e8; margin-top: 12px; }
 .switcher { align-items: center; margin-top: 15px; }
+.switcher a { display: inline-flex; align-items: center; min-height: 44px; padding: 4px 8px; }
+.switcher a[aria-current="page"] { font-weight: 750; }
 .notice { color: #225949; }.error { color: #9d3131; }
 .notice:empty { display: none; }
 .mfa { max-width: 540px; }.mfa form { display: grid; gap: 14px; }.mfa input { max-width: 200px; }

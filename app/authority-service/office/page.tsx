@@ -58,14 +58,12 @@ export default async function AuthorityOffice({ searchParams }: { searchParams: 
         ) : (
           <>
             {workspaces.authorities.length > 1 && (
-              <form action={office} method="get" className={styles.switcher}>
-                <label htmlFor="authority-select">Account holder</label>
-                <select id="authority-select" name="authority" defaultValue={authority?.id || ""}>
-                  {!authority && <option value="" disabled>Choose your authority</option>}
-                  {workspaces.authorities.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                </select>
-                <button type="submit">Open authority</button>
-              </form>
+              <nav className={styles.switcher} aria-label="Switch authority account holder">
+                <strong>Account holder</strong>
+                {workspaces.authorities.map((item) => <a key={item.id}
+                  href={office + "?authority=" + encodeURIComponent(item.id)}
+                  aria-current={authority?.id === item.id ? "page" : undefined}>{item.name}</a>)}
+              </nav>
             )}
             {authority ? (
               <OfficeRegister key={workspaces.officerUserId + authority.id} officerUserId={workspaces.officerUserId} authority={authority} enrolments={workspaces.managed_enrolments.filter((item) => item.authority_id === authority.id)} />

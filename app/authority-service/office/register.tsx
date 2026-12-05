@@ -1,6 +1,7 @@
 "use client";
 
 import React, { type FormEvent, useEffect, useRef, useState } from "react";
+import { useAuthorityFormReady } from "@/lib/authority-enrolment/form-ready";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import { closeEnrolment, openEnrolment, reissueInvitation } from "./actions";
@@ -26,6 +27,9 @@ export default function OfficeRegister({ officerUserId, authority, enrolments }:
   officerUserId: string; authority: { id: string; name: string }; enrolments: Enrolment[];
 }) {
   const router = useRouter();
+  const ready = useAuthorityFormReady();
+  const learnerInput = useRef<HTMLInputElement>(null);
+  const emailInput = useRef<HTMLInputElement>(null);
   const locked = useRef(false);
   const createKey = useRef<{ identity: string; id: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -90,9 +94,9 @@ export default function OfficeRegister({ officerUserId, authority, enrolments }:
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const fields = new FormData(form);
-    const learner = String(fields.get("learner") || "").trim();
-    const email = String(fields.get("email") || "").trim().toLowerCase();
+    if (!ready) return;
+    const learner = learnerInput.current?.value.trim();
+    const email = emailInput.current?.value.trim().toLowerCase();
     if (!learner || !email) return;
     const identity = JSON.stringify([authority.id, learner, email]);
     if (createKey.current?.identity !== identity) createKey.current = { identity, id: crypto.randomUUID() };
@@ -130,11 +134,12 @@ export default function OfficeRegister({ officerUserId, authority, enrolments }:
       <section className={styles.card} aria-labelledby="new-heading">
         <h2 id="new-heading">Open an enrolment</h2>
         <p>Use the guardian email your authority has verified for this learner.</p>
-        <form onSubmit={create} className={styles.form}>
-          <label>Learner name or reference<input name="learner" required maxLength={120} type="text" autoComplete="off" disabled={busy} /></label>
-          <label>Guardian email<input name="email" required maxLength={254} type="email" autoComplete="off" disabled={busy} /></label>
-          <button type="submit" disabled={busy}>Create enrolment</button>
+        <form method="post" action="/authority-service/office" onSubmit={create} className={styles.form}>
+          <label>Learner name or reference<input ref={learnerInput} id="officer-learner" required maxLength={120} type="text" autoComplete="off" disabled={busy || !ready} /></label>
+          <label>Guardian email<input ref={emailInput} id="officer-guardian-email" required maxLength={254} type="email" autoComplete="off" disabled={busy || !ready} /></label>
+          <button type="submit" disabled={busy || !ready}>Create enrolment</button>
         </form>
+        <noscript><p>Enable JavaScript to create an enrolment in this register.</p></noscript>
       </section>
       <p className={error ? styles.error : styles.notice} role="status">{message}</p>
       {issued && (
@@ -156,14 +161,14 @@ export default function OfficeRegister({ officerUserId, authority, enrolments }:
                 <span className={styles.pill}>{statusNames[status]}</span></div>
               {status === "invited" && row.expires_at && <p className={styles.date}>Invitation expiry: {date(row.expires_at)}</p>}
               {status !== "closed" && <div className={styles.actions}>
-                {status === "invited" && <button className={styles.secondary} type="button" disabled={busy} onClick={() => setConfirmation({ row, operation: "reissue" })}>Replace link</button>}
-                <button className={styles.secondary} type="button" disabled={busy} onClick={() => setConfirmation({ row, operation: "close" })}>Close enrolment</button>
+                {status === "invited" && <button className={styles.secondary} type="button" disabled={busy || !ready} onClick={() => setConfirmation({ row, operation: "reissue" })}>Replace link</button>}
+                <button className={styles.secondary} type="button" disabled={busy || !ready} onClick={() => setConfirmation({ row, operation: "close" })}>Close enrolment</button>
               </div>}
               {confirmation?.row.id === row.id && status !== "closed" && <div className={styles.confirm}>
                 <strong>{confirmation.operation === "close" ? "Close this enrolment?" : "Replace this invitation?"}</strong>
                 <p>{confirmation.operation === "close" ? "This ends access for this learner’s authority enrolment and cancels any unused invitation." : "The previous invitation stops working. Deliver the new link to this guardian."}</p>
-                <div className={styles.actions}><button type="button" disabled={busy} onClick={() => void confirmAction()}>{confirmation.operation === "close" ? "Confirm closure" : "Create replacement"}</button>
-                <button type="button" className={styles.secondary} disabled={busy} onClick={() => setConfirmation(null)}>Cancel</button></div>
+                <div className={styles.actions}><button type="button" disabled={busy || !ready} onClick={() => void confirmAction()}>{confirmation.operation === "close" ? "Confirm closure" : "Create replacement"}</button>
+                <button type="button" className={styles.secondary} disabled={busy || !ready} onClick={() => setConfirmation(null)}>Cancel</button></div>
               </div>}
             </li>;
           })}

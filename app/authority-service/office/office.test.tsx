@@ -60,6 +60,8 @@ describe("authority enrolment office", () => {
       { id: "2", learner_label: "East learner", authority_id: "b", status: "active" },
     ] } });
     const html = await renderOffice("b");
+    expect(html).toContain('href="/authority-service/office?authority=a"');
+    expect(html).toContain('href="/authority-service/office?authority=b" aria-current="page"');
     expect(html).toContain("East learner");
     expect(html).not.toContain("North learner");
     expect(await renderOffice("elsewhere")).not.toContain("East learner");

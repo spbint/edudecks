@@ -20,7 +20,7 @@ export function authorityDocumentPolicy(nonce: string, supabaseUrl?: string, dev
     "connect-src " + connections.join(" "),
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    "form-action 'self'",
+    "form-action 'none'",
     "object-src 'none'",
     "frame-ancestors 'none'",
     "base-uri 'none'",

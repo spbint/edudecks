@@ -17,6 +17,7 @@ describe("authority document privacy", () => {
     const request = new NextRequest("https://example.org/authority-service/access");
     const response = proxy(request);
     const policy = response.headers.get("content-security-policy");
+    expect(policy?.split("; ")).toContain("form-action 'none'");
     expect(policy).toMatch(/script-src 'self' 'nonce-[^']+'/);
     expect(policy).toBe(response.headers.get("x-middleware-request-content-security-policy"));
     expect(policy).not.toBe(proxy(request).headers.get("content-security-policy"));

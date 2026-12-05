@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
+import { useAuthorityFormReady } from "@/lib/authority-enrolment/form-ready";
 import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
 import { hasSupabaseEnv, supabase } from "@/lib/supabaseClient";
 import styles from "./access.module.css";
@@ -36,6 +37,7 @@ type Workspace = { authorities: { id: string; name: string }[]; guardian_enrolme
 type Invitation = { authority_name: string; learner_label: string; expires_at: string };
 
 function SignIn({ invitationToken }: { invitationToken: string }) {
+  const ready = useAuthorityFormReady();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [awaitingCode, setAwaitingCode] = useState(false);
@@ -46,7 +48,7 @@ function SignIn({ invitationToken }: { invitationToken: string }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (submitting.current) return;
+    if (!ready || submitting.current) return;
     submitting.current = true;
     setBusy(true);
     setError("");
@@ -85,13 +87,13 @@ function SignIn({ invitationToken }: { invitationToken: string }) {
       : invitationToken
         ? "Use the email address your authority invited. An existing MyLearna sign-in works here too."
         : "Use the email address linked to your authority account. First-time users can start with the invitation from their authority."}</p>
-    <form className={styles.form} onSubmit={submit}>
-      {awaitingCode ? <label>Email code<input key="code" name="code" autoComplete="one-time-code" inputMode="numeric"
+    <form method="post" action="/authority-service/access" className={styles.form} onSubmit={submit}>
+      {awaitingCode ? <label>Email code<input key="code" id="authority-email-code" disabled={busy || !ready} autoComplete="one-time-code" inputMode="numeric"
         pattern="[0-9]{6,10}" minLength={6} maxLength={10} required value={code}
         onChange={event => setCode(event.target.value)} /></label> :
-        <label>Email address<input key="email" type="email" name="email" autoComplete="email" maxLength={254}
+        <label>Email address<input key="email" type="email" id="authority-email" disabled={busy || !ready} autoComplete="email" maxLength={254}
           required value={email} onChange={event => setEmail(event.target.value)} /></label>}
-      <button type="submit" className={styles.primary} disabled={busy}>{busy ? "Please wait…" : awaitingCode ? "Verify code" : "Send sign-in code"}</button>
+      <button type="submit" className={styles.primary} disabled={busy || !ready}>{busy ? "Please wait…" : awaitingCode ? "Verify code" : "Send sign-in code"}</button>
       {awaitingCode && <button type="button" className={styles.linkButton} disabled={busy}
         onClick={() => { setAwaitingCode(false); setError(""); setCode(""); }}>Change email or request another code</button>}
     </form>

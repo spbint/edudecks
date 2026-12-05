@@ -66,6 +66,9 @@ describe("authority enrolment access", () => {
       method: "POST", body: JSON.stringify({ email: guardian.email, invitationToken: token }),
     }));
     fireEvent.change(code, { target: { value: "123456" } });
+    const authForm = code.closest("form")!;
+    expect(authForm.method).toBe("post");
+    expect(Array.from(new FormData(authForm).entries())).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
     await waitFor(() => expect(mocks.verifyOtp).toHaveBeenCalledWith({ email: guardian.email, token: "123456", type: "email" }));
     expect(mocks.rpc).not.toHaveBeenCalled();
