@@ -37,6 +37,12 @@ Use only fictional material and verified test mailboxes. The initial setup requi
 - Deploy `supabase/functions/authority-pilot-mail/index.js` only on intelligence-staging. This function authenticates the calling server independently of the JWT gateway. It checks the exact backend, server credential and DB reservation before dispatch. The pre-provisioned officer's first verification and a new guardian use the invitation template. Subsequent sign-ins use the email OTP template. Public sign-ups stay unchanged.
 - On the protected preview, `/api/authority-service/readiness` checks the server credential, staging reservation RPC with an empty recipient, and the email provider setting. It cannot prove delivery, numeric template content or a successful sign-in. Run `scripts/authority-enrolment/check-governance.sql` separately to verify grants, direct table denial and null-user behaviour.
 
+### Staging authentication email configuration
+
+The versioned Magic link and Invite templates in `supabase/templates` use `{{ .Token }}` and do not contain authentication links. The Governance sign-in accepts the code in the same tab. The staging-only Management API script updates only these two templates and subjects; it does not change redirects, OTP lifetime, MFA, SMTP, or any other setting. Confirm sign up is deliberately unchanged: the Governance flow does not call sign-up, and changing that shared template could break other staging sign-up clients expecting a link.
+
+With a Supabase personal access token that has staging auth configuration read/write access in `SUPABASE_ACCESS_TOKEN`, run `node scripts/authority-enrolment/auth-email-config.mjs verify` to compare the hosted values, or use `apply` to update them and then read them back. The project reference is hard-coded to intelligence-staging. Never commit the token or print the Management API response: it may contain sensitive settings. Verification of configuration is not verification of delivery; complete the two-mailbox walkthrough below.
+
 ### Walkthrough with two identities
 
 1. In the first browser profile, open `/authority-service/office`. Request a code for the assigned officer. Enter it in the same tab. Set up the authenticator app and confirm its code. Check that the correct test organisation appears.
