@@ -1,0 +1,272 @@
+"use client";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import Image from "next/image";
+import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
+import { supabase } from "@/lib/supabaseClient";
+import s from "./review.module.css";
+
+const states = { new:"New request", invite:"Invited", waiting:"Awaiting evidence", ready:"Ready to review", asked:"Follow-up sent", done:"Reviewed", closed:"Closed" };
+type State = keyof typeof states;
+type Params = Record<string, unknown>;
+type Case = { id:string; role:"officer"|"guardian"; learner:string; authority:string; state:State; focus?:string; due?:string };
+type Sample = { title:string; body:string; observed_on:string };
+type Item = Sample & { id:string; updated_at:string };
+type Activity = { action:string; role:string; at:string };
+type Review = Case & {version:number; enrolment_events:Activity[]; events:(Activity & {version:number;data:{
+  focus:string; prompt:string; due:string; samples:Sample[]; statement:string; text:string; reason:string; finding:string;
+}})[]};
+type Receipt = {source:"direct"|"portfolio"; has_image:boolean; image_sha256:string|null};
+const date = (v:string) => new Date(v.slice(0,10)+"T12:00:00Z").toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+const actions:Record<string,string> = {opened:"Invitation issued",reissued:"Invitation replaced",closed:"Enrolment closed",claimed:"Invitation accepted",request:"Evidence requested",submit:"Evidence submitted",question:"Question sent",reply:"Reply received",record:"Outcome recorded",reassigned:"Officer changed"};
+const activityTime = (v:string) => new Date(v).toLocaleString("en-AU",{dateStyle:"medium",timeStyle:"short"});
+const safeError = "This review is unavailable. Return to the dashboard to check your access.";
+const stale = "This record changed. Refresh and check the latest version before sending.";
+const failure = "We could not confirm this step. Refresh the record before trying again.";
+class ReviewError extends Error {}
+async function rpc<T>(name:string, args:Params={}): Promise<T> {
+  const {data,error} = await supabase.rpc("authority_review_"+name,args);
+  if(error) throw new ReviewError(error.code==="42501"?safeError:error.code==="PT409"||error.code==="23505"?stale:error.code==="22023"?"Check the required fields and photo size.":failure);
+  return data as T;
+}
+const errorMessage=(e:unknown)=>e instanceof ReviewError?e.message:failure;
+function Tag({state}:{state:State}){return <span data-state={state} className={s.pill}>{states[state]}</span>}
+function Work({sample}:{sample:Sample}){return <article className={s.sample}><small>{date(sample.observed_on)}</small><h3>{sample.title}</h3><p>{sample.body}</p></article>}
+
+async function encodePhoto(file:File) {
+  if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>8*1024*1024) throw new ReviewError("Choose a PNG, JPEG or WebP up to 8 MB.");
+  const photo=await createImageBitmap(file);
+  try {
+    const canvas=document.createElement("canvas");
+    for(const edge of [1280,900,640,480,320,240]){
+      const scale=Math.min(1,edge/Math.max(photo.width,photo.height));
+      canvas.width=Math.max(1,Math.round(photo.width*scale));canvas.height=Math.max(1,Math.round(photo.height*scale));
+      const ctx=canvas.getContext("2d");if(!ctx)break;
+      ctx.drawImage(photo,0,0,canvas.width,canvas.height);
+      const content=canvas.toDataURL("image/png").split(",")[1];
+      if(content&&content.length<=349524)return content;
+    }
+    throw new ReviewError("Choose a smaller image for this review.");
+  }finally{photo.close()}
+}
+
+type Preview = { input:Params; sample:Sample; statement:string; image:string|null };
+type Send = (kind:string, values:Params)=>Promise<void>;
+function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
+  const [people,setPeople]=useState<{id:string;label:string}[]>([]);
+  const [journal,setJournal]=useState(false);
+  const [learner,setLearner]=useState("");
+  const [entries,setEntries]=useState<Item[]>([]);
+  const [waiting,setWaiting]=useState(false);
+  const [preview,setPreview]=useState<Preview|null>(null);
+  const [error,setError]=useState("");
+  const sequence=useRef(0);
+  const [compressing,setCompressing]=useState(false);
+  async function choose(active:boolean,person=""){
+    const seq=++sequence.current;
+    setLearner(person);setEntries([]);setJournal(active);setWaiting(active);setError("");setPreview(null);
+    if(!active)return;
+    try{
+      const id={p_enrolment_id:review.id};
+      if(!person){
+        const list=await rpc<typeof people>("learners",id);
+        if(seq===sequence.current)setPeople(list);
+      }else{
+        const data=await rpc<Item[]>("samples",{...id,p_learner_id:person});
+        if(seq===sequence.current)setEntries(data);
+      }
+    }catch(e){if(seq===sequence.current)setError(errorMessage(e))}
+    finally{if(seq===sequence.current)setWaiting(false)}
+  }
+  async function prepare(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();if(busy||compressing||waiting)return;
+    const data=new FormData(event.currentTarget);
+    setCompressing(true);setError("");
+    try{
+      const value=(k:string)=>String(data.get(k)??"").trim();
+      const picked=journal?entries.find(x=>x.id===value("sample")):undefined;
+      if(journal&&!picked) throw new ReviewError("Select a matching learner and work sample.");
+      const sample= picked ?? {title:value("title"),body:value("body"),observed_on:value("observed_on")};
+      if(!value("statement")||!sample.body||!sample.title)throw new ReviewError("Complete the statement and work sample.");
+      const file=data.get("photo");
+      const image=file instanceof File&&file.size?await encodePhoto(file):null;
+      setPreview({statement:value("statement"),sample,image,input:{p_statement:value("statement"),
+        p_learner_id:journal?learner:null,p_sample_id:picked?.id??null,p_updated_at:picked?.updated_at??null,
+        p_direct:journal?null:sample,p_image:image}});
+    }catch(e){setError(e instanceof ReviewError?e.message:"Could not prepare this photo. Choose a smaller image.")}
+    finally{setCompressing(false)}
+  }
+  return <section className={s.card}>
+    <form onSubmit={prepare} hidden={!!preview}><h2>Your response</h2>
+      <fieldset disabled={compressing||busy} style={{border:0,padding:0,margin:0,minWidth:0}}>
+      <label>What has changed and what comes next?<textarea name="statement" rows={3} maxLength={2000} required/></label>
+      <div className={s.actions}>
+        <button type="button" className={journal?s.secondary:s.primary} aria-pressed={!journal} onClick={()=>void choose(false)}>New example</button>
+        <button type="button" className={journal?s.primary:s.secondary} aria-pressed={journal} onClick={()=>void choose(true)}>My portfolio</button>
+      </div>
+      {journal?<><p>Choose the matching learner yourself. Only the selected text and date will be copied. Journal photos and reflections stay private.</p>
+        <label>Homeschool learner<select name="learner" required value={learner} onChange={e=>void choose(true,e.target.value)}>
+          <option value="">Choose learner</option>{people.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
+        {waiting?<p role="status">Checking your portfolio…</p>:!people.length?<p>No eligible learner found. You can add a new example instead.</p>:learner&&
+          <label>Work sample<select required name="sample" key={learner} defaultValue=""><option value="">Choose a sample</option>
+          {entries.map(x=><option key={x.id} value={x.id}>{x.title} · {date(x.observed_on)}</option>)}</select>
+          <small>{entries.length?"Up to 40 recent individual entries.":"No suitable individual entries. Try New example."}</small></label>}
+      </>:<><label>Sample title<input required name="title" maxLength={150}/></label><label>Observation date<input type="date" name="observed_on" required/></label>
+        <label>What did the learner do?<textarea required name="body" rows={3} maxLength={1800}/></label></>}
+      <label>Add a photo (optional)<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"/></label>
+      <small>Use fictional material only. Check the resized image in the preview.</small>
+      {error&&<p className={s.alert} role="alert">{error}</p>}
+      <button type="submit" className={s.primary} disabled={waiting||compressing}>Preview submission</button></fieldset>
+    </form>
+    {preview&&<form onSubmit={e=>{e.preventDefault();void send("submit",preview.input)}}>
+      <h2>Preview submission</h2><p>{review.learner} · {review.authority}</p><p>{preview.statement}</p><Work sample={preview.sample}/>
+      {preview.image&&<Image className={s.photo} src={"data:image/png;base64,"+preview.image} width={480} height={360} unoptimized alt="Photo to be shared"/>}
+      <label className={s.check}><input type="checkbox" name="confirm" required/>I confirm this is the correct learner and want to share this dated copy with the authority. Later journal edits will not change it.</label>
+      <div className={s.actions}><button type="button" disabled={busy} className={s.secondary} onClick={()=>setPreview(null)}>Edit</button>
+      <button className={s.primary} disabled={busy}>Submit evidence</button></div></form>}
+  </section>
+}
+
+function Decision({r,busy,send}:{r:Review;busy:boolean;send:Send}){
+  const [mode,setMode]=useState<"question"|"record"|null>(null);
+  const officer=r.role==="officer", action=r.state==="new"&&officer?"request":r.state==="ready"&&officer?mode:r.state==="asked"&&!officer?"reply":null;
+  if(!action)return officer&&r.state==="ready"?<div className={s.actions}><button className={s.secondary} onClick={()=>setMode("question")}>Ask a question</button>
+    <button className={s.primary} onClick={()=>setMode("record")}>Record outcome</button></div>:null;
+  return <form className={s.card} onSubmit={e=>{
+    e.preventDefault();const f=new FormData(e.currentTarget);const t=(k:string)=>String(f.get(k)??"").trim();
+    void send(action,action==="request"?{focus:t("focus"),due:t("due"),prompt:t("prompt")}:action==="record"?{finding:t("finding"),reason:t("reason")}:{text:t("text")});
+  }}>
+    {action==="request"?<><h2>Request evidence</h2><label>Review focus<input name="focus" required maxLength={80} defaultValue="Numeracy"/></label>
+      <label>Due date<input required name="due" type="date"/></label><label>What should the family show?<textarea name="prompt" required maxLength={800} rows={3}/></label></>:
+     action==="record"?<><h2>Record review outcome</h2><p>This finding applies to this evidence request. Registration is separate.</p>
+     <label>Finding<select name="finding" required defaultValue=""><option value="">Choose a finding</option><option value="sufficient">Evidence sufficient</option><option value="visit">Discuss at next visit</option></select></label>
+     <label>Reason and next step<textarea name="reason" required rows={3} maxLength={1500}/></label><label className={s.check}><input name="confirm" type="checkbox" required/>I have reviewed the evidence and replies.</label></>:
+     <label>{action==="reply"?"Your reply":"Your question"}<textarea name="text" required rows={3} maxLength={1200}/></label>}
+    <div className={s.actions}>{mode&&<button type="button" className={s.secondary} disabled={busy} onClick={()=>setMode(null)}>Cancel</button>}
+    <button type="submit" className={s.primary} disabled={busy}>{({record:"Save outcome",question:"Send question",request:"Request evidence",reply:"Send reply"})[action]}</button></div>
+  </form>
+}
+
+type Detail={record:Review;receipt:Receipt|null;image:string|null};
+async function readReview(id:string):Promise<Detail>{
+  const args={p_enrolment_id:id};
+  const record=await rpc<Review>("read",args);
+  const receipt=record.events.some(x=>x.action==="submit")?await rpc<Receipt>("receipt",args):null;
+  const image=receipt?.has_image?await rpc<string>("image",args):null;
+  if(receipt?.has_image){
+    if(!image)throw new ReviewError(failure);
+    const bytes=Uint8Array.from(atob(image),c=>c.charCodeAt(0));
+    const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),v=>v.toString(16).padStart(2,"0")).join("");
+    if(hash!==receipt.image_sha256)throw new ReviewError("Could not verify the submitted image. Refresh this review.");
+  }
+  return {record:{...record,id},receipt,image};
+}
+
+function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
+  const {record:r,receipt,image}=detail;
+  const officer=r.role==="officer";
+  const history=[...r.enrolment_events,...r.events].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+  return <>
+    <div className={s.title}><div><h1>{r.learner}</h1><p>{r.authority} · {officer?"Assigned to you":"Family response"}</p></div><Tag state={r.state}/></div>
+    <div className={s.columns}><div className={s.stack}>
+      {r.state==="new"&&!officer&&<section className={s.card}><h2>Waiting for the first request</h2><p>Your enrolment is linked. Nothing in your personal portfolio has been shared.</p></section>}
+      {r.events.map(({action,role,at,version,data})=><section className={s.card} key={version}>
+        {action==="request"?<><h2>{data.focus} review</h2><p>{data.prompt}</p><small>Due {date(data.due)}</small></>:
+        action==="submit"?<><h2>{officer?"Submitted evidence":"Your submitted copy"}</h2>
+          <small>{receipt?.source==="portfolio"?"Selected portfolio entry":"Guardian example"} · {activityTime(at)}</small>
+          <h3>Guardian statement</h3><p>{data.statement}</p>{data.samples.map((x,i)=><Work key={i} sample={x}/>)}
+          {image&&<Image className={s.photo} src={"data:image/png;base64,"+image} unoptimized alt="Submitted learning sample" width={640} height={480}/>}</>:
+        action==="record"?<><h2>{data.finding==="sufficient"?"Evidence sufficient":"Discuss at next visit"}</h2><p>{data.reason}</p>
+          <small>Recorded {activityTime(at)} · This finding does not decide registration.</small></>:
+         <div className={s.message} data-role={role}><strong>{role==="officer"?"Question from the officer":"Guardian reply"}</strong><p>{data.text}</p><small>{activityTime(at)}</small></div>}
+      </section>)}
+      {r.state==="waiting"&&!officer?<Respond review={r} busy={busy} send={send}/>:<Decision r={r} busy={busy} send={send}/>}
+    </div><aside className={s.stack}>
+      <section className={s.card}><h2>Review details</h2><p>{r.authority}</p><small>{officer?"Review officer":"Authorised guardian"} · Revision {r.version}</small></section>
+      <p className={s.note}>Only submitted material is shared with the assigned officer. Private journal entries and reflections stay with the family.</p>
+      <section className={s.card}><h2>File activity</h2>{history.map((x,i)=><div key={i} className={s.message}>
+        <strong>{actions[x.action]}</strong><small>{x.role} · {activityTime(x.at)}</small></div>)}</section>
+    </aside></div>
+  </>;
+}
+
+function Dashboard({rows,office,open}:{rows:Case[];office:boolean;open:(id:string)=>void}){
+  const [filter,setFilter]=useState("all");
+  const active=rows.filter(x=>x.state!=="closed");
+  const done=active.filter(x=>x.state==="done").length,percent=active.length?Math.round(100*done/active.length):0;
+  const today=new Date().toLocaleDateString("sv-SE");
+  const match=(x:Case,k:string)=>k==="all"||k==="active"&&x.state!=="closed"||k==="awaiting"&&["asked","waiting","invite"].includes(x.state)||
+    k==="late"&&!!x.due&&x.due<today&&!["done","closed"].includes(x.state)||x.state===k;
+  const count=(k:string)=>rows.filter(x=>match(x,k)).length;
+  const shown=rows.filter(x=>match(x,filter));
+  return <><div className={s.title}><div><h1>{office?"Review dashboard":"Your evidence requests"}</h1><p>{office?"Your assigned reviews":"Select a learner to see their request and submitted copy."}</p></div>
+    {office&&<a href="/authority-service/office" className={s.primary}>Register learner</a>}</div>
+    {office&&<div className={s.stats}>{[["active","Active learners","◉"],["ready","Ready to review","✓"],["awaiting","Awaiting family","◷"],["late","Overdue","!"]].map(([k,l,icon])=>
+    <button key={k} aria-pressed={k===filter} onClick={()=>setFilter(k)}><span aria-hidden="true">{icon}</span><div><b>{count(k)}</b><small>{l}</small></div></button>)}</div>}
+    <div className={s.columns}><section className={s.card}><div className={s.title}><h2>Review queue</h2>
+      <button className={s.link} onClick={()=>setFilter("all")}>View all</button></div>
+      {!shown.length&&<p>{rows.length?"No reviews match this filter.":"There are no reviews to show yet."}</p>}
+      {shown.map(x=><button className={s.row} key={x.id} onClick={()=>open(x.id)}>
+        <span className={s.avatar} aria-hidden="true">{x.learner.split(/\s+/).slice(0,2).map(v=>v[0]).join("").toUpperCase()}</span>
+        <div><strong>{x.learner}</strong><small>{x.authority}</small><small>{x.focus||"No request yet"}{x.due?" · Due "+date(x.due):""}</small></div><Tag state={x.state}/></button>)}
+      </section><aside className={s.stack}>
+      {office&&<section className={s.card}><h2>Review progress</h2><div className={s.progress} style={{"--done":percent+"%"} as CSSProperties}><div><strong>{percent}%</strong><small>reviewed</small></div></div>
+        {Object.entries(states).map(([k,l])=><button className={s.legend} key={k} onClick={()=>setFilter(k)}><span>{l}</span><b>{count(k)}</b></button>)}</section>}
+      <p className={s.note}>This pilot uses fictional records only. Findings apply to individual evidence requests.</p></aside>
+    </div></>;
+}
+
+export default function ReviewDesk({office,userId}:{office:boolean;userId:string}){
+  const [rows,setRows]=useState<Case[]|null>(null);
+  const [detail,setDetail]=useState<Detail|null>(null);
+  const [error,setError]=useState("");
+  const [busy,setBusy]=useState(false);
+  const epoch=useRef(0), pending=useRef(false);
+  const retry=useRef<{data:string;key:string}|null>(null);
+  const open=useCallback(async(id?:string)=>{
+    const n=++epoch.current;setDetail(null);setRows(null);setError("");setBusy(false);pending.current=false;retry.current=null;
+    try{
+      const loaded=id?await readReview(id):await rpc<Case[]>("queue");
+      if(n!==epoch.current)return;
+      if(Array.isArray(loaded))setRows(loaded);else setDetail(loaded);
+    } catch(e){if(n===epoch.current)setError(errorMessage(e))}
+  },[]);
+  useEffect(()=>{
+    void open();
+    const {data}=supabase.auth.onAuthStateChange((type,session)=>{
+      if(type==="SIGNED_OUT"||session?.user.id!==userId){epoch.current++;setDetail(null);setRows(null);location.replace("/authority-service/access")}
+    });
+    const restore=(e:PageTransitionEvent)=>{if(e.persisted)void open()};
+    window.addEventListener("pageshow",restore);
+    return ()=>{epoch.current++;data.subscription.unsubscribe();window.removeEventListener("pageshow",restore)};
+  },[userId,open]);
+  const send:Send=async(kind,values)=>{
+    if(!detail||pending.current)return;
+    const n=epoch.current, r=detail.record, data=JSON.stringify([r.id,r.version,kind,values]);
+    if(retry.current?.data!==data)retry.current={key:crypto.randomUUID(),data};
+    pending.current=true;setBusy(true);setError("");
+    try{
+      const args={p_enrolment_id:r.id,p_version:r.version,p_key:retry.current.key};
+      if(kind==="submit")await rpc("submit",{...args,...values});
+      else await rpc("write",{...args,p_action:kind,p_data:values});
+      if(n===epoch.current)await open(r.id);
+    }catch(e){
+      if(n===epoch.current){const msg=errorMessage(e);setError(msg);if(msg===safeError||msg===stale){setDetail(null);retry.current=null}}
+    }finally{if(n===epoch.current){pending.current=false;setBusy(false)}}
+  };
+  const dashboard=()=>void open();
+  const home=office?"/authority-service/office":"/authority-service/access";
+  const leave=async()=>{epoch.current++;setRows(null);setDetail(null);retry.current=null;
+    const {error}=await supabase.auth.signOut({scope:"local"});
+    if(error)setError("Unable to sign out. Return to your account and try again.");else location.replace("/authority-service/access")};
+  return <div className={s.wrap}>
+    <aside className={s.rail}><div><MyLearnaIdentity descriptor={false}/><strong>Governance</strong></div>
+      <nav><button className={s.active} onClick={dashboard}>Review dashboard</button>
+        <a href={home}>{office?"Learner register":"My enrolments"}</a></nav>
+      <small>Private pilot · Fictional records</small><button onClick={()=>void leave()}>Sign out</button></aside>
+    <div className={s.workspace}><header className={s.bar}><strong>MyLearna Governance</strong><a href={home}>{office?"Register":"Account"}</a>
+      <button className={s.link} onClick={()=>void leave()}>Sign out</button></header>
+      <main className={s.main}>{(detail||error)&&<button type="button" className={s.link} onClick={dashboard}>Back to dashboard</button>}
+        {error&&<div className={s.alert} role="alert">{error} <button className={s.link} onClick={()=>void open(detail?.record.id)}>Refresh</button></div>}
+        {detail?<Current key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?<Dashboard rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
+      </main></div></div>;
+}

@@ -5,6 +5,7 @@ import { authorityEnrolmentEnabled } from "@/lib/authority-enrolment/feature";
 import { getServerAuthClient } from "@/lib/auth/serverRouteAuth";
 import { hasSupabaseEnv } from "@/lib/supabaseClient";
 import OfficeRegister, { type Enrolment } from "./register";
+import { reviewBackend } from "@/lib/authority-enrolment/review-backend";
 import styles from "./office.module.css";
 import StaffMfa from "./staff-mfa";
 
@@ -49,6 +50,7 @@ export default async function AuthorityOffice({ searchParams }: { searchParams: 
       </header>
       <main className={styles.main}>
         <h1>Enrolment register</h1>
+          {workspaces && !workspaces.staff_mfa_required && authority && reviewBackend && <p><a href="/authority-service/review">Open review dashboard</a></p>}
         {!workspaces ? (
           <p>The authority service could not load. Try again later or contact your authority administrator.</p>
         ) : workspaces.staff_mfa_required ? (
