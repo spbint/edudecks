@@ -1,5 +1,7 @@
 "use client";
 
+import Share from "@/app/authority-service/review/Share";
+
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -354,6 +356,7 @@ function MobilePortfolioEvidenceCard({
 }
 
 type MobilePortfolioContentProps = {
+  sharing: React.ReactNode;
   captureHref: string;
   capturePathBase: string;
   expandedEvidenceId: string | null;
@@ -375,6 +378,7 @@ type MobilePortfolioContentProps = {
 };
 
 function MobilePortfolioContent({
+  sharing,
   captureHref,
   capturePathBase,
   expandedEvidenceId,
@@ -439,6 +443,7 @@ function MobilePortfolioContent({
             Add a learning moment
           </Link>
         ) : null}
+        {sharing}
       </header>
 
       {learnerOptions.length ? (
@@ -1487,10 +1492,17 @@ function CleanPortfolioWorkspaceBody() {
         ) : null}
   </>);
 
+  const sharing = workspace.profile && scopeReady && !itemsError && !itemsLoading ? (
+    <Share key={scope} family={workspace.profile.id} learner={selectedLearnerId}
+      entries={items.map(({ evidence }) => ({ evidence, path: getEvidencePreviewImage(evidence)?.storagePath }))}
+      calendar={calendarItems} />
+  ) : null;
+
   if (mobileCompanion) {
     return (
       <div style={shellStyle}>
         <MobilePortfolioContent
+          sharing={sharing}
           captureHref={buildLearnerContextHref(`${capturePathBase}?mode=quick`, selectedLearnerId, {
             returnTo: portfolioReturnHref,
           })}
@@ -1614,6 +1626,7 @@ function CleanPortfolioWorkspaceBody() {
               Add a learning moment
             </Link>
           </div>
+          {sharing}
           {showPortfolioGuidance ? <GuidancePageAction tourId="my-portfolio" /> : null}
         </header>
 

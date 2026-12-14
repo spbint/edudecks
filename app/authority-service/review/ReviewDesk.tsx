@@ -1,6 +1,7 @@
 "use client";
 import { liveBackend } from "@/lib/authority-enrolment/review-backend";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import {prepareFile, ReviewError, type EvidenceFile} from "./shareFiles";
 import Image from "next/image";
 import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
 import { supabase } from "@/lib/supabaseClient";
@@ -15,17 +16,8 @@ type Activity = { action:string; role:string; at:string };
 export type Review = Case & {version:number; enrolment_events:Activity[]; events:(Activity & {version:number;data:{
   focus:string; prompt:string; due:string; samples:Sample[]; statement:string; text:string; reason:string; finding:string;
 }})[]};
-export type EvidenceFile={kind:"png"|"pdf";content:string;digest?:string};
+export type { EvidenceFile } from "./shareFiles";
 type Receipt = {source:"direct"|"portfolio"; files:EvidenceFile[]};
-async function prepareFile(file:File):Promise<EvidenceFile>{
- if(file.type!=="application/pdf")return {kind:"png",content:await encodePhoto(file)};
- if(file.size>1048576)throw new ReviewError("Each PDF can be up to 1 MB.");
- const bytes=new Uint8Array(await file.arrayBuffer());
- if(!new TextDecoder().decode(bytes.slice(0,5)).startsWith("%PDF-")||!new TextDecoder().decode(bytes.slice(-64)).includes("%%EOF"))throw new ReviewError("Choose a valid PDF.");
- let raw="";
- for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.slice(i,i+8192));
- return {kind:"pdf",content:btoa(raw)};
-}
 function Attachments({files}:{files:EvidenceFile[]}){
  return <>{files.map((f,i)=>f.kind==="png"?<Image key={i} className={s.photo} src={"data:image/png;base64,"+f.content} width={640} height={480} unoptimized alt={"Learning sample "+(i+1)}/>:
  <button type="button" className={s.secondary} key={i} onClick={()=>{
@@ -40,7 +32,7 @@ const activityTime = (v:string) => new Date(v).toLocaleString("en-AU",{dateStyle
 const safeError = "This review is unavailable. Return to the dashboard to check your access.";
 const stale = "This record changed. Refresh and check the latest version before sending.";
 const failure = "We could not confirm this step. Refresh the record before trying again.";
-class ReviewError extends Error {}
+
 async function rpc<T>(name:string, args:Params={}): Promise<T> {
   const {data,error} = await supabase.rpc("authority_review_"+name,args);
   if(error) throw new ReviewError(error.code==="42501"?safeError:error.code==="PT409"||error.code==="23505"?stale:error.code==="22023"?"Check the required fields and photo size.":failure);
@@ -49,23 +41,6 @@ async function rpc<T>(name:string, args:Params={}): Promise<T> {
 const errorMessage=(e:unknown)=>e instanceof ReviewError?e.message:failure;
 function Tag({state}:{state:State}){return <span data-state={state} className={s.pill}>{states[state]}</span>}
 function Work({sample}:{sample:Sample}){return <article className={s.sample}><small>{date(sample.observed_on)}</small><h3>{sample.title}</h3><p>{sample.body}</p></article>}
-
-async function encodePhoto(file:File) {
-  if(!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size>8*1024*1024) throw new ReviewError("Choose a PNG, JPEG or WebP up to 8 MB.");
-  const photo=await createImageBitmap(file);
-  try {
-    const canvas=document.createElement("canvas");
-    for(const edge of [1280,900,640,480,320,240]){
-      const scale=Math.min(1,edge/Math.max(photo.width,photo.height));
-      canvas.width=Math.max(1,Math.round(photo.width*scale));canvas.height=Math.max(1,Math.round(photo.height*scale));
-      const ctx=canvas.getContext("2d");if(!ctx)break;
-      ctx.drawImage(photo,0,0,canvas.width,canvas.height);
-      const content=canvas.toDataURL("image/png").split(",")[1];
-      if(content&&content.length<=349524)return content;
-    }
-    throw new ReviewError("Choose a smaller image for this review.");
-  }finally{photo.close()}
-}
 
 type Preview = { input:Params; sample:Sample; statement:string; files:EvidenceFile[];extra:Sample[] };
 type Send = (kind:string, values:Params)=>Promise<void>;
@@ -120,6 +95,7 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
   }
   return <section className={s.card}>
     <form onSubmit={prepare} hidden={!!preview}><h2>Your response</h2>
+      <p>Already using MyLearna Homeschool? Choose work in <a href="/my-portfolio">My Portfolio</a> or preview a PDF in <a href="/my-reports">My Reports</a> and select Submit to Authority. You can also respond directly below.</p>
       <fieldset disabled={compressing||busy} style={{border:0,padding:0,margin:0,minWidth:0}}>
       <label>What has changed and what comes next?<textarea name="statement" rows={3} maxLength={2000} required/></label>
       <div className={s.actions}>
