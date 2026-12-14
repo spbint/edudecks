@@ -1,5 +1,7 @@
 "use client";
 
+import Share from "@/app/authority-service/review/Share";
+
 import { useEffect, useState } from "react";
 import { generateCleanReportPdfBytes, type CleanReportPdfModel, type CleanReportPdfGenerationMetrics } from "@/lib/clean/outputs/pdf";
 import type { ReflectionVoice } from "@/lib/clean/reports/reflections";
@@ -57,6 +59,10 @@ function PdfProof({ model, rotations, coverId, downloading, onDownload, onTiming
       <iframe title="Final learning record PDF" src={url} className={styles.proof}/>
       <button type="button" className={styles.primary} disabled={downloading || (missing.length > 0 && !acknowledged)}
         onClick={() => void onDownload(bytes)}>{downloading ? "Downloading…" : "Download reviewed PDF"}</button>
+      {!downloading && (!missing.length || acknowledged) && model.report.learnerId &&
+        <Share key={url} family={model.report.familyId} learner={model.report.learnerId}
+          report={{bytes, url, period: model.reportingPeriod ?
+            [model.reportingPeriod.startsOn, model.reportingPeriod.endsOn].join(" to ") : undefined}}/>}
     </>}
   </div>;
 }
