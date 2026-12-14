@@ -17,5 +17,5 @@ export default async function Reviews() {
   if (error || !data) return <main>Unable to check your review access. <a href="/authority-service/access">Return to sign-in</a></main>;
   if (data.staff_mfa_required) redirect("/authority-service/office");
   if (!data.authorities?.length && !data.guardian_enrolments?.length) notFound();
-  return <ReviewDesk key={user.id} userId={user.id} office={data.authorities.length > 0}/>;
+  return <ReviewDesk registrar={data.authorities.some((o:{is_registrar:boolean})=>o.is_registrar)} key={user.id} userId={user.id} office={data.authorities.length > 0}/>;
 }
