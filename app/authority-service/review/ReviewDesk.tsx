@@ -5,10 +5,8 @@ import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
 import { supabase } from "@/lib/supabaseClient";
 import s from "./review.module.css";
 
-const states = { new:"New request", invite:"Invited", waiting:"Awaiting evidence", ready:"Ready to review", asked:"Follow-up sent", done:"Reviewed", closed:"Closed" };
-type State = keyof typeof states;
+import { states, dayKey, prepareQueue, type Case, type State } from "./queue";
 type Params = Record<string, unknown>;
-type Case = { id:string; role:"officer"|"guardian"; learner:string; authority:string; state:State; focus?:string; due?:string };
 type Sample = { title:string; body:string; observed_on:string };
 type Item = Sample & { id:string; updated_at:string };
 type Activity = { action:string; role:string; at:string };
@@ -191,26 +189,49 @@ function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
 
 function Dashboard({rows,office,open}:{rows:Case[];office:boolean;open:(id:string)=>void}){
   const [filter,setFilter]=useState("all");
-  const active=rows.filter(x=>x.state!=="closed");
-  const done=active.filter(x=>x.state==="done").length,percent=active.length?Math.round(100*done/active.length):0;
-  const today=new Date().toLocaleDateString("sv-SE");
-  const match=(x:Case,k:string)=>k==="all"||k==="active"&&x.state!=="closed"||k==="awaiting"&&["asked","waiting","invite"].includes(x.state)||
-    k==="late"&&!!x.due&&x.due<today&&!["done","closed"].includes(x.state)||x.state===k;
-  const count=(k:string)=>rows.filter(x=>match(x,k)).length;
-  const shown=rows.filter(x=>match(x,filter));
-  return <><div className={s.title}><div><h1>{office?"Review dashboard":"Your evidence requests"}</h1><p>{office?"Your assigned reviews":"Select a learner to see their request and submitted copy."}</p></div>
-    {office&&<a href="/authority-service/office" className={s.primary}>Register learner</a>}</div>
-    {office&&<div className={s.stats}>{[["active","Active learners","◉"],["ready","Ready to review","✓"],["awaiting","Awaiting family","◷"],["late","Overdue","!"]].map(([k,l,icon])=>
-    <button key={k} aria-pressed={k===filter} onClick={()=>setFilter(k)}><span aria-hidden="true">{icon}</span><div><b>{count(k)}</b><small>{l}</small></div></button>)}</div>}
-    <div className={s.columns}><section className={s.card}><div className={s.title}><h2>Review queue</h2>
-      <button className={s.link} onClick={()=>setFilter("all")}>View all</button></div>
-      {!shown.length&&<p>{rows.length?"No reviews match this filter.":"There are no reviews to show yet."}</p>}
-      {shown.map(x=><button className={s.row} key={x.id} onClick={()=>open(x.id)}>
-        <span className={s.avatar} aria-hidden="true">{x.learner.split(/\s+/).slice(0,2).map(v=>v[0]).join("").toUpperCase()}</span>
-        <div><strong>{x.learner}</strong><small>{x.authority}</small><small>{x.focus||"No request yet"}{x.due?" · Due "+date(x.due):""}</small></div><Tag state={x.state}/></button>)}
-      </section><aside className={s.stack}>
-      {office&&<section className={s.card}><h2>Review progress</h2><div className={s.progress} style={{"--done":percent+"%"} as CSSProperties}><div><strong>{percent}%</strong><small>reviewed</small></div></div>
-        {Object.entries(states).map(([k,l])=><button className={s.legend} key={k} onClick={()=>setFilter(k)}><span>{l}</span><b>{count(k)}</b></button>)}</section>}
+  const [query,setQuery]=useState("");
+  const [limit,setLimit]=useState(25);
+  const [scope,setScope]=useState<Case["role"]>(office?"officer":"guardian");
+  const staff=scope==="officer";
+  const now=new Date();
+  const items=prepareQueue(rows.filter(x=>x.role===scope),now);
+  const count=(key:string)=>items.filter(x=>x.filters.includes(key)).length;
+  const shown=items.filter(({row,filters})=>filters.includes(filter) &&
+    [row.learner,row.focus,row.authority].some(v=>v?.toLowerCase().includes(query.trim().toLowerCase())));
+  const select=(key:string)=>{setFilter(key);setLimit(25)};
+  const reset=()=>{setQuery("");select("all")};
+  const percent=count("active")?Math.round(100*count("done")/count("active")):0;
+  const stats=staff?[["active","Active learners","◉"],["ready","Ready to review","✓"],["awaiting","Awaiting family","◷"],["late","Overdue","!"]]
+    :[["action","Your next steps","→"],["done","Reviewed","✓"],["soon","Due within 7 days","◷"],["late","Overdue","!"]];
+  const labels: Record<string,string>={...states,all:"All reviews",active:"Active learners",action:"Your next steps",awaiting:"Awaiting family",late:"Overdue",soon:"Due within 7 days"};
+  return <>
+    <div className={s.title}><div><h1>{staff?"Review dashboard":"Your evidence requests"}</h1>
+      <p>{staff?"Your assigned reviews":"Select a learner to see their request and submitted copy."}</p></div>
+      {staff&&<a href="/authority-service/office" className={s.primary}>Register learner</a>}
+    </div>
+    {office&&(rows.some(x=>x.role==="guardian")||!staff)&&<button className={s.link} onClick={()=>{reset();setScope(staff?"guardian":"officer")}}>
+      {staff?"View my family requests":"View officer assignments"}</button>}
+    <div className={s.stats}>{stats.map(([key,label,icon])=>
+      <button key={key} aria-pressed={key===filter} onClick={()=>select(key)}><span aria-hidden="true">{icon}</span><div><b>{count(key)}</b><small>{label}</small></div></button>)}</div>
+    <div className={s.columns}><section className={s.card}>
+      <div className={s.title}><h2>Review queue</h2><button className={s.link} onClick={reset}>View all</button></div>
+      <label>Search reviews<input type="search" placeholder="Learner, authority or focus" value={query} onChange={e=>{setQuery(e.target.value);setLimit(25)}}/></label>
+      <div className={s.title}><strong aria-live="polite">{labels[filter]} · {shown.length}</strong><small>Priority first</small></div>
+      {!shown.length&&<p>{items.length?"No reviews match this filter.":"There are no reviews to show yet."}</p>}
+      {shown.slice(0,limit).map(({row:x,action,late,soon,deadline})=><button className={s.row} key={x.id} onClick={()=>open(x.id)}>
+        <span className={s.avatar} aria-hidden="true">{x.learner.trim().split(/\s+/).slice(0,2).map(v=>v[0]).join("").toUpperCase()}</span>
+        <div><strong>{x.learner}</strong><small>{x.authority}</small><small>{x.focus||states[x.state]}{deadline?" · Due "+date(deadline):""}</small>
+          {(late||soon)&&<small className={late?s.overdue:s.next}>{late?"Overdue":deadline===dayKey(now)?"Due today":"Due soon"}</small>}
+        </div><span className={s.status}><Tag state={x.state}/>{action&&<small className={s.next}>{action} →</small>}</span></button>)}
+      {shown.length>limit&&<button className={s.link} onClick={()=>setLimit(v=>v+25)}>Show more ({shown.length-limit} remaining)</button>}
+    </section><aside className={s.stack}>
+      <section className={s.card}><h2>Needs attention</h2>
+        {["action","late","soon"].map(k=><button key={k} className={s.legend} aria-pressed={filter===k} onClick={()=>select(k)}><span>{labels[k]}</span><b>{count(k)}</b></button>)}
+        <small>Deadlines use your local date and apply to the first submission.</small>
+      </section>
+      <section className={s.card}><h2>Review progress</h2>
+        {staff&&<div className={s.progress} style={{"--done":percent+"%"} as CSSProperties}><div><strong>{percent}%</strong><small>reviewed</small></div></div>}
+        {Object.entries(states).map(([k,l])=><button className={s.legend} key={k} aria-pressed={filter===k} onClick={()=>select(k)}><span>{l}</span><b>{count(k)}</b></button>)}</section>
       <p className={s.note}>This pilot uses fictional records only. Findings apply to individual evidence requests.</p></aside>
     </div></>;
 }
@@ -220,13 +241,19 @@ export default function ReviewDesk({office,userId}:{office:boolean;userId:string
   const [detail,setDetail]=useState<Detail|null>(null);
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
+  const [checked,setChecked]=useState<Date|null>(null);
+  const [notice,setNotice]=useState("");
+  const [changed,setChanged]=useState(false);
+  const [offline,setOffline]=useState(false);
   const epoch=useRef(0), pending=useRef(false);
   const retry=useRef<{data:string;key:string}|null>(null);
   const open=useCallback(async(id?:string)=>{
+    setNotice("");setChanged(false);setOffline(false);setChecked(null);
     const n=++epoch.current;setDetail(null);setRows(null);setError("");setBusy(false);pending.current=false;retry.current=null;
     try{
       const loaded=id?await readReview(id):await rpc<Case[]>("queue");
       if(n!==epoch.current)return;
+      setChecked(new Date());
       if(Array.isArray(loaded))setRows(loaded);else setDetail(loaded);
     } catch(e){if(n===epoch.current)setError(errorMessage(e))}
   },[]);
@@ -239,6 +266,54 @@ export default function ReviewDesk({office,userId}:{office:boolean;userId:string
     window.addEventListener("pageshow",restore);
     return ()=>{epoch.current++;data.subscription.unsubscribe();window.removeEventListener("pageshow",restore)};
   },[userId,open]);
+  // Poll only the signed-in user's existing views. Never reload an editable form
+  // in the background or fetch attachment bytes just to check a revision.
+  useEffect(()=>{
+    if(!rows&&!detail)return;
+    const n=epoch.current;
+    let stopped=false,checking=false;
+    const valid=()=>!stopped&&epoch.current===n&&!pending.current;
+    async function check(){
+      if(document.hidden||checking||!valid())return;
+      checking=true;
+      try{
+        if(detail){
+          const previous=detail.record;
+          const next=await rpc<Review>("read",{p_enrolment_id:previous.id});
+          if(!valid())return;
+          if(!next || next.role!==previous.role || next.state==="closed"&&previous.state!=="closed"){
+            void open();return;
+          }
+          if(next.version!==previous.version||next.state!==previous.state){
+            const editable=previous.role==="officer"?["ready","new"]:["waiting","asked"];
+            if(editable.includes(previous.state)){
+              setNotice("This review changed. Copy any draft before loading the update.");
+              setChanged(true);
+            }else{
+              await open(previous.id);
+              return;
+            }
+          }
+        }else{
+          const next=await rpc<Case[]>("queue");
+          if(!valid())return;
+          if(JSON.stringify(rows)!==JSON.stringify(next))setNotice("Your review queue has changed.");
+          setRows(next);
+        }
+        setOffline(false);
+        setChecked(new Date());
+      }catch(e){
+        if(!valid())return;
+        if(errorMessage(e)===safeError){
+          ++epoch.current;setDetail(null);setRows(null);setError(safeError);
+        }else setOffline(true);
+      }finally{checking=false}
+    }
+    const timer=window.setInterval(check,30000);
+    document.addEventListener("visibilitychange",check);
+    window.addEventListener("focus",check);
+    return ()=>{stopped=true;window.clearInterval(timer);document.removeEventListener("visibilitychange",check);window.removeEventListener("focus",check)};
+  },[rows,detail,open]);
   const send:Send=async(kind,values)=>{
     if(!detail||pending.current)return;
     const n=epoch.current, r=detail.record, data=JSON.stringify([r.id,r.version,kind,values]);
@@ -267,6 +342,12 @@ export default function ReviewDesk({office,userId}:{office:boolean;userId:string
       <button className={s.link} onClick={()=>void leave()}>Sign out</button></header>
       <main className={s.main}>{(detail||error)&&<button type="button" className={s.link} onClick={dashboard}>Back to dashboard</button>}
         {error&&<div className={s.alert} role="alert">{error} <button className={s.link} onClick={()=>void open(detail?.record.id)}>Refresh</button></div>}
+        {checked&&(detail||rows)&&<div className={s.updates}>
+          <small role="status">{offline?"Updates paused. Retrying automatically.":notice||"Automatic updates on"}</small>
+          <small>Last checked {checked.toLocaleTimeString("en-AU")}</small>
+          {changed&&detail&&<button className={s.link} disabled={busy} onClick={()=>void open(detail.record.id)}>Load update</button>}
+          {notice&&rows&&<button className={s.link} onClick={()=>setNotice("")}>Dismiss</button>}
+        </div>}
         {detail?<Current key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?<Dashboard rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
       </main></div></div>;
 }

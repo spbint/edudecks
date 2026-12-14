@@ -322,3 +322,12 @@
   .columns { display: block; }
   .card, .note, .message, .sample { box-shadow: none; break-inside: avoid; }
 }
+
+.row .status { max-width: 45%; text-align: right; }
+.status .pill { max-width: 100%; white-space: normal; }
+.row .next { color: #214bbd; font-weight: 700; }
+.row .overdue { color: #ab303e; font-weight: 700; }
+.legend[aria-pressed=true] { color: var(--blue); background: var(--pale); }
+.updates { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; margin-bottom: 16px; }
+.updates button { min-height: 40px; }
+@media print { .updates { display: none; } }

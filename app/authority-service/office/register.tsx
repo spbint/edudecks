@@ -18,7 +18,7 @@ export type Enrolment = {
 };
 
 type Confirmation = { row: Enrolment; operation: "reissue" | "close" };
-type IssuedLink = { recipient: string; learner: string; href: string; expiresAt: string };
+type IssuedLink = { mail?: string; recipient: string; learner: string; href: string; expiresAt: string };
 const statusNames = { invited: "Invited", active: "Active", closed: "Closed" };
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 function date(value: string) { return dateFormat.format(new Date(value)) + " UTC"; }
@@ -30,6 +30,8 @@ export default function OfficeRegister({ officerUserId, authority, enrolments }:
   const ready = useAuthorityFormReady();
   const learnerInput = useRef<HTMLInputElement>(null);
   const emailInput = useRef<HTMLInputElement>(null);
+  const emailDelivery = useRef<HTMLInputElement>(null);
+  const resend = useRef<HTMLInputElement>(null);
   const locked = useRef(false);
   const createKey = useRef<{ identity: string; id: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -74,7 +76,7 @@ export default function OfficeRegister({ officerUserId, authority, enrolments }:
       if (result.invitation) {
         const href = new URL("/authority-service/access", window.location.origin);
         href.hash = "invite=" + encodeURIComponent(result.invitation.invitation_token);
-        setIssued({ learner, recipient, href: href.toString(), expiresAt: result.invitation.expires_at });
+        setIssued({ mail: result.invitation.mail, learner, recipient, href: href.toString(), expiresAt: result.invitation.expires_at });
         setMessage("Activation link ready.");
       } else {
         setMessage("Enrolment closed. Access for this enrolment has ended.");
@@ -101,7 +103,7 @@ export default function OfficeRegister({ officerUserId, authority, enrolments }:
     const identity = JSON.stringify([authority.id, learner, email]);
     if (createKey.current?.identity !== identity) createKey.current = { identity, id: crypto.randomUUID() };
     const requestId = createKey.current.id;
-    await perform(() => openEnrolment(authority.id, learner, email, requestId), learner, email, () => {
+    await perform(() => openEnrolment(authority.id, learner, email, requestId, emailDelivery.current?.checked === true), learner, email, () => {
       createKey.current = null;
       form.reset();
     });
@@ -110,7 +112,7 @@ export default function OfficeRegister({ officerUserId, authority, enrolments }:
   async function confirmAction() {
     if (!confirmation) return;
     const { row, operation } = confirmation;
-    await perform(() => operation === "close" ? closeEnrolment(row.id) : reissueInvitation(row.id),
+    await perform(() => operation === "close" ? closeEnrolment(row.id) : reissueInvitation(row.id, resend.current?.checked === true),
       row.learner_label, row.guardian_email, () => {
         if (operation === "close") setDismissedIds((ids) => new Set(ids).add(row.id));
         setConfirmation(null);
@@ -137,6 +139,7 @@ export default function OfficeRegister({ officerUserId, authority, enrolments }:
         <form method="post" action="/authority-service/office" onSubmit={create} className={styles.form}>
           <label>Learner name or reference<input ref={learnerInput} id="officer-learner" required maxLength={120} type="text" autoComplete="off" disabled={busy || !ready} /></label>
           <label>Guardian email<input ref={emailInput} id="officer-guardian-email" required maxLength={254} type="email" autoComplete="off" disabled={busy || !ready} /></label>
+          <label style={{display:"flex",alignItems:"center"}}><input type="checkbox" ref={emailDelivery} disabled={busy || !ready}/>Email the activation link to this guardian</label>
           <button type="submit" disabled={busy || !ready}>Create enrolment</button>
         </form>
         <noscript><p>Enable JavaScript to create an enrolment in this register.</p></noscript>
@@ -145,7 +148,10 @@ export default function OfficeRegister({ officerUserId, authority, enrolments }:
       {issued && (
         <section className={styles.card} aria-labelledby="link-heading">
           <h2 id="link-heading">Deliver the activation link</h2>
-          <p>Send this single-use link to <strong>{issued.recipient}</strong> for <strong>{issued.learner}</strong> using your authority’s approved channel. It expires on {date(issued.expiresAt)}.</p>
+          <p role="status">{issued.mail === "accepted" ? "Email accepted by the mail provider. Inbox delivery is unconfirmed." :
+            issued.mail === "unconfirmed" ? "Email delivery could not be confirmed. Check with the guardian before replacing this link." :
+            "No email was sent. Share the link through your approved channel."}</p>
+          <p>This single-use link is for <strong>{issued.recipient}</strong> regarding <strong>{issued.learner}</strong>. It expires on {date(issued.expiresAt)}.</p>
           <div className={styles.copy}><input id="activation-link" aria-label="Single-use activation link" type="text" readOnly value={issued.href} onFocus={(event) => event.currentTarget.select()} />
             <button type="button" onClick={() => void copy(issued.href)}>{copied ? "Copied" : "Copy link"}</button>
             <button className={styles.secondary} type="button" onClick={() => setIssued(null)}>Hide link</button></div>
@@ -167,6 +173,7 @@ export default function OfficeRegister({ officerUserId, authority, enrolments }:
               {confirmation?.row.id === row.id && status !== "closed" && <div className={styles.confirm}>
                 <strong>{confirmation.operation === "close" ? "Close this enrolment?" : "Replace this invitation?"}</strong>
                 <p>{confirmation.operation === "close" ? "This ends access for this learner’s authority enrolment and cancels any unused invitation." : "The previous invitation stops working. Deliver the new link to this guardian."}</p>
+                {confirmation.operation === "reissue" && <label key={row.id}><input type="checkbox" ref={resend} disabled={busy || !ready}/> Email the replacement to {row.guardian_email}</label>}
                 <div className={styles.actions}><button type="button" disabled={busy || !ready} onClick={() => void confirmAction()}>{confirmation.operation === "close" ? "Confirm closure" : "Create replacement"}</button>
                 <button type="button" className={styles.secondary} disabled={busy || !ready} onClick={() => setConfirmation(null)}>Cancel</button></div>
               </div>}
