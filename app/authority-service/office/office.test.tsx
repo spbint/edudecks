@@ -1,3 +1,4 @@
+vi.mock("server-only", () => ({}));
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import AuthorityOffice from "./page";
@@ -76,4 +77,12 @@ describe("authority enrolment office", () => {
     expect(result.ok).toBe(false);
     expect(JSON.stringify(result)).not.toContain("sensitive raw provider diagnostics");
   });
+});
+
+it("explains self-invitations without calling the enrolment RPC",async()=>{
+  mocks.enabled.mockReturnValue(true);
+  mocks.user.mockResolvedValue({data:{user:{email:"Office@example.test"}}});
+  mocks.rpc.mockClear();
+  expect(await openEnrolment("id","Test","office@example.test","id")).toMatchObject({ok:false,message:expect.stringContaining("different email")});
+  expect(mocks.rpc).not.toHaveBeenCalled();
 });
