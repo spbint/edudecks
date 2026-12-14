@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { isAuthorityServicePath } from "./lib/authority-enrolment/privacy";
 
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
@@ -10,4 +11,7 @@ export async function register() {
   }
 }
 
-export const onRequestError = Sentry.captureRequestError;
+export const onRequestError: typeof Sentry.captureRequestError = (error, request, context) => {
+  if (isAuthorityServicePath(request.path) || isAuthorityServicePath(context.routePath)) return;
+  return Sentry.captureRequestError(error, request, context);
+};

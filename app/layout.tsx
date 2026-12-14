@@ -1,19 +1,12 @@
-import React, { Suspense } from "react";
+import React from "react";
 import type { Metadata, Viewport } from "next";
 import "driver.js/dist/driver.css";
 import "./globals.css";
 
-import { AuthUserProvider } from "@/app/components/AuthUserProvider";
-import GoogleAnalyticsPageTracker from "@/app/components/GoogleAnalyticsPageTracker";
-import PwaAnalyticsProvider from "@/app/components/clean/analytics/PwaAnalyticsProvider";
-import GoogleAdsTag from "@/app/components/GoogleAdsTag";
-import MetaPixel from "@/app/components/MetaPixel";
-import { GuidanceProvider } from "@/app/components/clean/guidance/GuidanceProvider";
+import ApplicationSurface from "@/app/components/ApplicationSurface";
 import { GuidancePendingTourLauncher } from "@/app/components/clean/guidance/GuidanceToggle";
 import { captureDescription, captureFollowup, captureHeadline } from "@/app/lib/publicBrand";
 import { buildPublicMetadata, PUBLIC_SITE_URL } from "@/app/lib/publicMetadata";
-
-const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "G-4MRBYZENKS";
 
 const PUBLIC_STRUCTURED_DATA = {
   "@context": "https://schema.org",
@@ -97,47 +90,17 @@ export default function RootLayout({
           fontFamily: "Nunito, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif",
         }}
       >
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(PUBLIC_STRUCTURED_DATA) }}
-        />
-        <script
-          async
-          src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-        />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              window.gtag = gtag;
-              gtag('js', new Date());
-              gtag('consent', 'default', {
-                analytics_storage: 'granted',
-                ad_storage: 'denied',
-                ad_user_data: 'denied',
-                ad_personalization: 'denied'
-              });
-              gtag('config', '${GA_MEASUREMENT_ID}', {
-                anonymize_ip: true,
-                allow_google_signals: false,
-                allow_ad_personalization_signals: false
-              });
-            `,
-          }}
-        />
-        <GoogleAnalyticsPageTracker />
-        <PwaAnalyticsProvider />
-        <GoogleAdsTag />
-        <Suspense fallback={null}>
-          <MetaPixel />
-        </Suspense>
-        <AuthUserProvider>
-          <GuidanceProvider>
-            <Suspense fallback={<div />}>{children}</Suspense>
-            <GuidancePendingTourLauncher />
-          </GuidanceProvider>
-        </AuthUserProvider>
+        <ApplicationSurface
+          structuredData={
+            <script
+              type="application/ld+json"
+              dangerouslySetInnerHTML={{ __html: JSON.stringify(PUBLIC_STRUCTURED_DATA) }}
+            />
+          }
+          guidanceLauncher={<GuidancePendingTourLauncher />}
+        >
+          {children}
+        </ApplicationSurface>
       </body>
     </html>
   );

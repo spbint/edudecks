@@ -1,0 +1,28 @@
+.portal { color: #17204b; width: min(100% - 2rem, 42rem); margin: 0 auto; padding: clamp(1.5rem, 6vw, 4rem) 0; display: grid; gap: 1rem; }
+.header { display: grid; justify-items: start; gap: 1.25rem; }
+.portal h1, .portal h2, .portal h3, .portal p, .details { margin: 0; }
+.portal h1 { font-size: clamp(1.85rem, 4vw, 2.6rem); line-height: 1.12; }
+.portal h2 { font-size: 1.35rem; }
+.portal p, .details { line-height: 1.55; }
+.card { min-width: 0; padding: clamp(1.15rem, 4vw, 2rem); display: grid; gap: 1rem; background: white; border: 1px solid #d8e0ed; border-radius: 18px; }
+.card p, .identity span, .details dd, .list h3 { overflow-wrap: anywhere; }
+.identity { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.portal button, .secondary { font: inherit; cursor: pointer; min-height: 44px; font-weight: 700; }
+.primary, .secondary { display: inline-flex; justify-content: center; align-items: center; padding: .65rem 1rem; border-radius: 10px; }
+.primary { background: #17204b; color: white; border: 1px solid #17204b; }
+.secondary { color: #17204b; background: white; border: 1px solid #aabbd1; text-decoration: none; }
+.linkButton { width: fit-content; background: none; color: #234bb3; border: 0; padding: 0 .15rem; text-decoration: underline; text-underline-offset: .18em; }
+.portal button:disabled { opacity: .6; cursor: wait; }
+.portal :focus-visible { outline: 3px solid #315db5; outline-offset: 3px; }
+.form, .form label, .list, .details { display: grid; gap: .75rem; }
+.form label { font-weight: 700; gap: .35rem; }
+.form input { min-width: 0; width: 100%; min-height: 44px; padding: .6rem .75rem; font: inherit; color: #17204b; background: white; border: 1px solid #aabbd1; border-radius: 9px; }
+.details { padding: 1rem; background: #f5f7fd; border-radius: 10px; }
+.details dt, .list p { color: #465670; font-size: .95rem; }
+.details dd { margin: 0; font-weight: 700; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { padding: .9rem 0; border-top: 1px solid #d8e0ed; }
+.list h3 { font-size: 1.1rem; }
+.error, .notice { padding: .75rem 1rem; border-radius: 8px; }
+.error { background: #fff3f2; color: #8f2634; }
+.notice { background: #ecf8f2; color: #19583f; }
