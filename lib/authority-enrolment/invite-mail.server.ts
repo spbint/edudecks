@@ -17,7 +17,7 @@ export async function sendInvitation(invite: Invitation, recipients: Recipient[]
   const row = recipients.find(r=>r.id===invite.enrolment_id && r.status==="invited" &&
     Date.parse(r.expires_at)===Date.parse(invite.expires_at) && Date.parse(r.expires_at)>Date.now());
   if (!row || !/^[^@\s,;<>"]+@[^@\s,;<>"]+\.[^@\s,;<>"]+$/.test(row.guardian_email)) return "unavailable";
-  const url = "https://mylearna.com/authority-service/access#invite="+invite.invitation_token;
+  const url = "https://www.mylearna.com/authority-service/access#invite="+invite.invitation_token;
   const intro = "You have been invited to the MyLearna Governance private pilot. Sign in with this email address to review the invitation before accepting.";
   const footer = "This link is for you only. Do not forward it. If you did not expect this invitation, ignore this email.";
   try {
