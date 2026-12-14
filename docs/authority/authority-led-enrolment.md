@@ -28,11 +28,19 @@ Run `npx vitest run app/authority-service app/api/authority-service lib/authorit
 
 For partner acceptance, have a fictional officer open a learner file and deliver its invitation to a fictional guardian. Use separate browser profiles. Confirm the guardian sees only that learner, that a pre-existing private family portfolio stays private, and that closing the enrolment removes access on the next authenticated read.
 
+## Restricted live trial on MyLearna.com
+
+Use only fictional learners. The live pilot is opt-in on Vercel Production main with the MyLearna backend and AUTHORITY_ENROLMENT_ENABLED=private-pilot. Existing accounts sign in via /login and return to the office or guardian access page. A pending invitation stays in tab storage. No Governance mail service, new account registration, production template changes or service-role credential are needed. Only invite an existing test identity. The earlier staging mail instructions below apply only to the separate preview.
+
+Open /authority-service/office, verify the trial authority and complete staff MFA before entering fictional data. MFA is attached to the same MyLearna identity. Use a second existing account for guardian testing. Verify no office access for an unrelated family and no access to private family records for the officer. Do not submit actual family data. The live trial does not authorise real partners or statutory use.
+
+To stop the trial suspend the test organisation in the private schema first, verify access denial, then remove the production environment flag and redeploy. Preserve all records. Check migration history and object definitions before applying any DDL. Hosted migration tools may assign their own versions. Never replay existing migrations.
+
 ## Hosted Governance rehearsal
 
 Use only fictional material and verified test mailboxes. The initial setup requires the enrolment migration followed by `20261213094438_authority_governance_reviews.sql`. Check the migration history before applying either. Never replay these on an already-migrated branch.
 
-- The review workspace is restricted to the intelligence-staging backend or HTTPS loopback and is disabled on Vercel Production. Keep this pull request in draft while testing.
+- Outside the restricted live trial, the review workspace is restricted to the intelligence-staging backend or HTTPS loopback.
 - Only the `codex/authority-led-enrolment` Preview uses the dedicated staging mail function. Give this branch a sensitive server variable `AUTHORITY_PILOT_MAIL_SECRET` containing 32 random bytes encoded as lowercase hexadecimal. The Edge Function checks its SHA-256 digest. Keep the secret out of Git, browser code, logs and any general Preview configuration. Rotate the secret and pin together if either side changes.
 - Deploy `supabase/functions/authority-pilot-mail/index.js` only on intelligence-staging. This function authenticates the calling server independently of the JWT gateway. It checks the exact backend, server credential and DB reservation before dispatch. The pre-provisioned officer's first verification and a new guardian use the invitation template. Subsequent sign-ins use the email OTP template. Public sign-ups stay unchanged.
 - On the protected preview, `/api/authority-service/readiness` checks the server credential, staging reservation RPC with an empty recipient, and the email provider setting. It cannot prove delivery, numeric template content or a successful sign-in. Run `scripts/authority-enrolment/check-governance.sql` separately to verify grants, direct table denial and null-user behaviour.

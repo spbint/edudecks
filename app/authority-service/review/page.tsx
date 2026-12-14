@@ -9,12 +9,13 @@ export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
 export default async function Reviews() {
-  if (!authorityEnrolmentEnabled() || !reviewBackend || process.env.VERCEL_ENV === "production") notFound();
+  if (!authorityEnrolmentEnabled() || !reviewBackend) notFound();
   const client = await getServerAuthClient();
   const {data:{user}} = await client.auth.getUser();
   if (!user) redirect("/authority-service/access");
   const {data,error} = await client.rpc("authority_my_workspaces");
   if (error || !data) return <main>Unable to check your review access. <a href="/authority-service/access">Return to sign-in</a></main>;
   if (data.staff_mfa_required) redirect("/authority-service/office");
+  if (!data.authorities?.length && !data.guardian_enrolments?.length) notFound();
   return <ReviewDesk key={user.id} userId={user.id} office={data.authorities.length > 0}/>;
 }

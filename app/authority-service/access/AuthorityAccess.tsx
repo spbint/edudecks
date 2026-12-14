@@ -5,7 +5,7 @@ import type { User } from "@supabase/supabase-js";
 import { useAuthorityFormReady } from "@/lib/authority-enrolment/form-ready";
 import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
 import { hasSupabaseEnv, supabase } from "@/lib/supabaseClient";
-import { reviewBackend } from "@/lib/authority-enrolment/review-backend";
+import { liveBackend, reviewBackend } from "@/lib/authority-enrolment/review-backend";
 import styles from "./access.module.css";
 
 const invitationKey = "mylearna.authority.pending-invitation";
@@ -255,6 +255,13 @@ export default function AuthorityAccess({ openOffice }: { openOffice: boolean })
     {!hasSupabaseEnv ? <p role="status">Authority sign-in is currently unavailable.</p>
       : !invitation || user === undefined ? <p role="status">Opening secure sign-in…</p>
       : user ? <SignedIn key={user.id + (user.email ?? "")} user={user} token={invitation.token} openOffice={openOffice} clearToken={clearToken} />
+      : liveBackend ? <section className={styles.card}>
+        <h2>Sign in with MyLearna</h2>
+        <p>This private trial uses existing MyLearna accounts. Use your assigned email address. Only fictional learner records are permitted.</p>
+        <a className={styles.primary} href={openOffice && !invitation.token
+          ? "/login?next=%2Fauthority-service%2Foffice"
+          : "/login?next=%2Fauthority-service%2Faccess"}>Continue to MyLearna sign-in</a>
+      </section>
       : <SignIn invitationToken={invitation.token} />}
   </main>;
 }

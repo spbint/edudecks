@@ -32,7 +32,7 @@ async function readSignInRequest(request: Request): Promise<SignInRequest | null
 }
 
 export async function POST(request: Request) {
-  if (!authorityEnrolmentEnabled()) return new Response(null, {status:404, headers});
+  if (process.env.VERCEL_ENV === "production" || !authorityEnrolmentEnabled()) return new Response(null, {status:404, headers});
   if (request.headers.get("origin") !== new URL(request.url).origin) {
     return new Response(null, {status:403, headers});
   }

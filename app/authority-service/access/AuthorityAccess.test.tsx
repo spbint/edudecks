@@ -139,3 +139,19 @@ describe("authority enrolment access", () => {
     expect(screen.getByRole("button", { name: "Send sign-in code" })).toBeTruthy();
   });
 });
+
+it("keeps live invitation credentials out of shared sign-in URLs", async () => {
+  vi.resetModules();
+  vi.doMock("@/lib/authority-enrolment/review-backend", () => ({liveBackend:true, reviewBackend:true}));
+  try {
+    const LiveAccess = (await import("./AuthorityAccess")).default;
+    render(<LiveAccess openOffice />);
+    const link = await screen.findByText("Continue to MyLearna sign-in");
+    expect(link.getAttribute("href")).toBe("/login?next=%2Fauthority-service%2Faccess");
+    expect(window.location.hash).toBe("");
+    expect(fetchMock).not.toHaveBeenCalled();
+  } finally {
+    vi.doUnmock("@/lib/authority-enrolment/review-backend");
+    vi.resetModules();
+  }
+});
