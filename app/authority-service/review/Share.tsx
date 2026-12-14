@@ -107,9 +107,11 @@ function Compose({id,source,busy,lock,finish}:{id:string;source:Source;busy:bool
     pending.current=true;lock(true);setError("");
     try{
       const fd=new FormData(form);
-      const statement=String(fd.get("statement")??"").trim();
+      const note=String(fd.get("statement")??"").trim();
+      const statement=start||end ? "Selected period: "+(start||"earliest loaded")+" to "+(end||"latest loaded")+"\n"+note : note;
+      if(statement.length>2000)throw new ReviewError("Shorten your statement to fit the 2,000 character limit including dates.");
       const selected=rows.filter(x=>checked.includes(x.id));
-      if(!statement||!label||!selected.length||selected.length>4)throw new ReviewError("Choose one to four items and add your statement.");
+      if(!note||!label||!selected.length||selected.length>4)throw new ReviewError("Choose one to four items and add your statement.");
       const files:EvidenceFile[]=[],samples:Proof["samples"]=[];
       for(const x of selected){
         const opts=fd.getAll(x.id).map(String);
@@ -166,7 +168,7 @@ function Compose({id,source,busy,lock,finish}:{id:string;source:Source;busy:bool
               onChange={e=>setChecked(e.target.checked?[...checked,x.id]:checked.filter(k=>k!==x.id))}/>
               {x.title} · {x.date} · {x.kind}</label>
             {checked.includes(x.id)&&<><p>{x.body}</p>
-              {x.area&&<label><input name={x.id} value="area" type="checkbox"/>Learning area · {x.area}</label>}
+              {x.area&&<label><input name={x.id} value="area" type="checkbox"/>Curriculum · {x.area}</label>}
               {x.parent&&<label><input name={x.id} value="parent" type="checkbox"/>Include parent reflection</label>}
               {x.student&&<label><input name={x.id} value="student" type="checkbox"/>Include student reflection</label>}
               {x.path&&<label><input name={x.id} value="photo" type="checkbox"/>Include evidence photo</label>}

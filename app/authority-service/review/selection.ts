@@ -2,6 +2,7 @@ import { readCaptureReflection } from "@/lib/clean/evidence/captureReflection";
 import { evidenceTextForSharing as clean } from "@/lib/clean/evidence/reportText";
 import type { CleanEvidenceEntry } from "@/lib/clean/evidence/types";
 import type { CleanCalendarItem } from "@/lib/clean/calendar/types";
+import { parseCurriculumContextFromNodeIds } from "@/lib/clean/evidence/curriculumContext";
 import { dayKey } from "./queue";
 
 export type Source = {
@@ -23,8 +24,11 @@ export function choices(source:Source, learner:string):Choice[] {
     if(e.familyId!==source.family || e.learnerId!==learner || !e.includeInPortfolio ||
        (e.participantLearnerCount??1)>1 || e.participantLearnerIds?.some(id=>id!==learner)) continue;
     const r=readCaptureReflection(e.reflection);
+    const curriculum=parseCurriculumContextFromNodeIds(e.curriculumNodeIds??[]);
+    const area=[...new Set([e.learningArea,curriculum?.learningAreaLabel,
+      curriculum?.curriculumElementLabel,curriculum?.authorityEvidenceAreaLabel].filter(Boolean))].join(" · ");
     out.push({id:"e"+e.id,date:e.observedOn,title:clean(e.title||"")||"Learning moment",
-      body:clean(e.whatHappened),area:clean(e.learningArea||""),parent:clean(r.parentNote),
+      body:clean(e.whatHappened),area:clean(area),parent:clean(r.parentNote),
       student:clean(r.learnerReflection),kind:"Portfolio",path});
   }
   for(const c of source.calendar ?? []) {
@@ -36,7 +40,7 @@ export function choices(source:Source, learner:string):Choice[] {
   return out.sort((a,b)=>b.date.localeCompare(a.date));
 }
 export function sample(item:Choice, options:string[], photo:number) {
-  const body=[item.kind,item.body,options.includes("area")&&item.area&&"Learning area: "+item.area,
+  const body=[item.kind,item.body,options.includes("area")&&item.area&& "Curriculum: "+item.area,
     options.includes("parent")&&item.parent&&"Parent reflection: "+item.parent,
     options.includes("student")&&item.student&&"Student reflection: "+item.student,
     photo&&"Attached photo "+photo].filter(Boolean).join("\n\n");
