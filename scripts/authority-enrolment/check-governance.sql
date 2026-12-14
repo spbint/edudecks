@@ -5,6 +5,8 @@ set local search_path = pg_catalog;
 do $checks$
 declare
   client_api constant regprocedure[] := array[
+    'public.authority_review_bundle(uuid,integer,uuid,text,uuid,uuid,timestamptz,jsonb,text,jsonb,jsonb)', 'public.authority_review_files(uuid,integer)',
+    'public.authority_review_roster(uuid)', 'public.authority_review_planning(uuid,text,jsonb)',
     'public.authority_my_workspaces()', 'public.authority_open_enrolment(uuid,text,text,uuid)',
     'public.authority_preview_invitation(text)', 'public.authority_claim_invitation(text)',
     'public.authority_reissue_invitation(uuid)', 'public.authority_close_enrolment(uuid)',
@@ -15,6 +17,7 @@ declare
     'public.authority_review_receipt(uuid)', 'public.authority_review_image(uuid)'
   ]::regprocedure[];
   mail_api constant regprocedure[] := array[
+    'public.authority_review_dispatch(uuid)', 'public.authority_review_ack(uuid)',
     'public.authority_invite_matches(text,text)', 'public.authority_reserve_signin(text,text)'
   ]::regprocedure[];
   predicates constant regprocedure[] := array[
@@ -42,6 +45,7 @@ begin
       raise exception 'Unexpected private schema access for %',actor;
     end if;
     foreach rel in array array[
+      'authority_enrolment_private.files','authority_enrolment_private.alerts','authority_enrolment_private.plans','authority_enrolment_private.requirements',
       'authority_enrolment_private.enrolments', 'authority_enrolment_private.events',
       'authority_enrolment_private.review_events', 'authority_enrolment_private.assignment_events',
       'authority_enrolment_private.submission_receipts'

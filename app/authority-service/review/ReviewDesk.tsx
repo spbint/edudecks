@@ -1,8 +1,10 @@
 "use client";
+import { liveBackend } from "@/lib/authority-enrolment/review-backend";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import Image from "next/image";
 import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
 import { supabase } from "@/lib/supabaseClient";
+import { Planning,Management } from "./Operations";
 import s from "./review.module.css";
 
 import { states, dayKey, prepareQueue, type Case, type State } from "./queue";
@@ -10,10 +12,28 @@ type Params = Record<string, unknown>;
 type Sample = { title:string; body:string; observed_on:string };
 type Item = Sample & { id:string; updated_at:string };
 type Activity = { action:string; role:string; at:string };
-type Review = Case & {version:number; enrolment_events:Activity[]; events:(Activity & {version:number;data:{
+export type Review = Case & {version:number; enrolment_events:Activity[]; events:(Activity & {version:number;data:{
   focus:string; prompt:string; due:string; samples:Sample[]; statement:string; text:string; reason:string; finding:string;
 }})[]};
-type Receipt = {source:"direct"|"portfolio"; has_image:boolean; image_sha256:string|null};
+export type EvidenceFile={kind:"png"|"pdf";content:string;digest?:string};
+type Receipt = {source:"direct"|"portfolio"; files:EvidenceFile[]};
+async function prepareFile(file:File):Promise<EvidenceFile>{
+ if(file.type!=="application/pdf")return {kind:"png",content:await encodePhoto(file)};
+ if(file.size>1048576)throw new ReviewError("Each PDF can be up to 1 MB.");
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ if(!new TextDecoder().decode(bytes.slice(0,5)).startsWith("%PDF-")||!new TextDecoder().decode(bytes.slice(-64)).includes("%%EOF"))throw new ReviewError("Choose a valid PDF.");
+ let raw="";
+ for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.slice(i,i+8192));
+ return {kind:"pdf",content:btoa(raw)};
+}
+function Attachments({files}:{files:EvidenceFile[]}){
+ return <>{files.map((f,i)=>f.kind==="png"?<Image key={i} className={s.photo} src={"data:image/png;base64,"+f.content} width={640} height={480} unoptimized alt={"Learning sample "+(i+1)}/>:
+ <button type="button" className={s.secondary} key={i} onClick={()=>{
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(f.content),c=>c.charCodeAt(0))],{type:"application/octet-stream"}));
+ a.download="submitted-"+(i+1)+".pdf";a.click();const href=a.href;setTimeout(()=>URL.revokeObjectURL(href),30000)
+ }}>Download PDF {i+1} · unscanned</button>)}</>
+}
 const date = (v:string) => new Date(v.slice(0,10)+"T12:00:00Z").toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
 const actions:Record<string,string> = {opened:"Invitation issued",reissued:"Invitation replaced",closed:"Enrolment closed",claimed:"Invitation accepted",request:"Evidence requested",submit:"Evidence submitted",question:"Question sent",reply:"Reply received",record:"Outcome recorded",reassigned:"Officer changed"};
 const activityTime = (v:string) => new Date(v).toLocaleString("en-AU",{dateStyle:"medium",timeStyle:"short"});
@@ -47,9 +67,10 @@ async function encodePhoto(file:File) {
   }finally{photo.close()}
 }
 
-type Preview = { input:Params; sample:Sample; statement:string; image:string|null };
+type Preview = { input:Params; sample:Sample; statement:string; files:EvidenceFile[];extra:Sample[] };
 type Send = (kind:string, values:Params)=>Promise<void>;
 function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
+  const [count,setCount]=useState(0);
   const [people,setPeople]=useState<{id:string;label:string}[]>([]);
   const [journal,setJournal]=useState(false);
   const [learner,setLearner]=useState("");
@@ -85,12 +106,16 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
       if(journal&&!picked) throw new ReviewError("Select a matching learner and work sample.");
       const sample= picked ?? {title:value("title"),body:value("body"),observed_on:value("observed_on")};
       if(!value("statement")||!sample.body||!sample.title)throw new ReviewError("Complete the statement and work sample.");
-      const file=data.get("photo");
-      const image=file instanceof File&&file.size?await encodePhoto(file):null;
-      setPreview({statement:value("statement"),sample,image,input:{p_statement:value("statement"),
+      const selected=data.getAll("photo").filter((f):f is File=>typeof f!=="string"&&f.size>0);
+      if(selected.length>4)throw new ReviewError("Choose up to four files.");
+      const files:EvidenceFile[]=[];
+      for(const file of selected)files.push(await prepareFile(file));
+      if(JSON.stringify(files).length>2950000)throw new ReviewError("Reduce the total attachment size to 2 MB.");
+      const extra=Array.from({length:count},(_,i)=>({title:value("title"+i),body:value("body"+i),observed_on:value("date"+i)}));
+      setPreview({statement:value("statement"),sample,files,extra,input:{p_statement:value("statement"),p_files:files,p_extra:extra,
         p_learner_id:journal?learner:null,p_sample_id:picked?.id??null,p_updated_at:picked?.updated_at??null,
-        p_direct:journal?null:sample,p_image:image}});
-    }catch(e){setError(e instanceof ReviewError?e.message:"Could not prepare this photo. Choose a smaller image.")}
+        p_direct:journal?null:sample,p_image:null}});
+    }catch(e){setError(e instanceof ReviewError?e.message:"Could not prepare these attachments. Check the file sizes.")}
     finally{setCompressing(false)}
   }
   return <section className={s.card}>
@@ -110,31 +135,38 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
           <small>{entries.length?"Up to 40 recent individual entries.":"No suitable individual entries. Try New example."}</small></label>}
       </>:<><label>Sample title<input required name="title" maxLength={150}/></label><label>Observation date<input type="date" name="observed_on" required/></label>
         <label>What did the learner do?<textarea required name="body" rows={3} maxLength={1800}/></label></>}
-      <label>Add a photo (optional)<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"/></label>
+      {Array.from({length:count},(_,i)=><section className={s.sample} key={i}><h3>Example {i+2}</h3>
+      <label>Title<input name={"title"+i} required maxLength={150}/></label>
+      <label>Observation date<input type="date" required name={"date"+i}/></label>
+      <label>Description<textarea required name={"body"+i} maxLength={1800}/></label></section>)}
+      <div className={s.actions}>{count<3&&<button type="button" className={s.secondary} onClick={()=>setCount(count+1)}>Add another example</button>}
+      {count>0&&<button type="button" className={s.link} onClick={()=>setCount(count-1)}>Remove last example</button>}</div>
+      <label>Photos or PDFs (optional)<input type="file" multiple name="photo" accept="image/jpeg,image/png,image/webp,application/pdf"/>
+      <small>Up to 4 files. PDFs up to 1 MB each, photos up to 8 MB before resizing. Combined limit after resizing is 2 MB. PDFs are shared in full, including metadata.</small></label>
       <small>Use fictional material only. Check the resized image in the preview.</small>
       {error&&<p className={s.alert} role="alert">{error}</p>}
       <button type="submit" className={s.primary} disabled={waiting||compressing}>Preview submission</button></fieldset>
     </form>
     {preview&&<form onSubmit={e=>{e.preventDefault();void send("submit",preview.input)}}>
       <h2>Preview submission</h2><p>{review.learner} · {review.authority}</p><p>{preview.statement}</p><Work sample={preview.sample}/>
-      {preview.image&&<Image className={s.photo} src={"data:image/png;base64,"+preview.image} width={480} height={360} unoptimized alt="Photo to be shared"/>}
+      {preview.extra.map((x,i)=><Work key={i} sample={x}/>)}<Attachments files={preview.files}/>
       <label className={s.check}><input type="checkbox" name="confirm" required/>I confirm this is the correct learner and want to share this dated copy with the authority. Later journal edits will not change it.</label>
       <div className={s.actions}><button type="button" disabled={busy} className={s.secondary} onClick={()=>setPreview(null)}>Edit</button>
       <button className={s.primary} disabled={busy}>Submit evidence</button></div></form>}
   </section>
 }
 
-function Decision({r,busy,send}:{r:Review;busy:boolean;send:Send}){
+function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string};r:Review;busy:boolean;send:Send}){
   const [mode,setMode]=useState<"question"|"record"|null>(null);
-  const officer=r.role==="officer", action=r.state==="new"&&officer?"request":r.state==="ready"&&officer?mode:r.state==="asked"&&!officer?"reply":null;
+  const officer=r.role==="officer", action=(r.state==="new"||r.state==="done")&&officer?"request":r.state==="ready"&&officer?mode:r.state==="asked"&&!officer?"reply":null;
   if(!action)return officer&&r.state==="ready"?<div className={s.actions}><button className={s.secondary} onClick={()=>setMode("question")}>Ask a question</button>
     <button className={s.primary} onClick={()=>setMode("record")}>Record outcome</button></div>:null;
   return <form className={s.card} onSubmit={e=>{
     e.preventDefault();const f=new FormData(e.currentTarget);const t=(k:string)=>String(f.get(k)??"").trim();
     void send(action,action==="request"?{focus:t("focus"),due:t("due"),prompt:t("prompt")}:action==="record"?{finding:t("finding"),reason:t("reason")}:{text:t("text")});
   }}>
-    {action==="request"?<><h2>Request evidence</h2><label>Review focus<input name="focus" required maxLength={80} defaultValue="Numeracy"/></label>
-      <label>Due date<input required name="due" type="date"/></label><label>What should the family show?<textarea name="prompt" required maxLength={800} rows={3}/></label></>:
+    {action==="request"?<><h2>Request evidence</h2><label>Review focus<input name="focus" required maxLength={80} defaultValue={template?.focus??"Numeracy"}/></label>
+      <label>Due date<input required name="due" type="date"/></label><label>What should the family show?<textarea name="prompt" defaultValue={template?.prompt} required maxLength={800} rows={3}/></label></>:
      action==="record"?<><h2>Record review outcome</h2><p>This finding applies to this evidence request. Registration is separate.</p>
      <label>Finding<select name="finding" required defaultValue=""><option value="">Choose a finding</option><option value="sufficient">Evidence sufficient</option><option value="visit">Discuss at next visit</option></select></label>
      <label>Reason and next step<textarea name="reason" required rows={3} maxLength={1500}/></label><label className={s.check}><input name="confirm" type="checkbox" required/>I have reviewed the evidence and replies.</label></>:
@@ -144,42 +176,60 @@ function Decision({r,busy,send}:{r:Review;busy:boolean;send:Send}){
   </form>
 }
 
-type Detail={record:Review;receipt:Receipt|null;image:string|null};
+export type Detail={record:Review;receipts:Record<number,Receipt>};
 async function readReview(id:string):Promise<Detail>{
   const args={p_enrolment_id:id};
   const record=await rpc<Review>("read",args);
-  const receipt=record.events.some(x=>x.action==="submit")?await rpc<Receipt>("receipt",args):null;
-  const image=receipt?.has_image?await rpc<string>("image",args):null;
-  if(receipt?.has_image){
-    if(!image)throw new ReviewError(failure);
-    const bytes=Uint8Array.from(atob(image),c=>c.charCodeAt(0));
-    const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),v=>v.toString(16).padStart(2,"0")).join("");
-    if(hash!==receipt.image_sha256)throw new ReviewError("Could not verify the submitted image. Refresh this review.");
+  const receipts:Detail["receipts"]={};
+  for(const ev of record.events.filter(e=>e.action==="submit")){
+    const receipt=await rpc<Receipt|null>("files",{...args,p_revision:ev.version});
+    if(!receipt)continue;
+    for(const f of receipt.files){
+      const bytes=Uint8Array.from(atob(f.content),c=>c.charCodeAt(0));
+      const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),v=>v.toString(16).padStart(2,"0")).join("");
+      if(hash!==f.digest)throw new ReviewError("Could not verify the submitted attachment. Refresh this review.");
+    }
+    receipts[ev.version]=receipt;
   }
-  return {record:{...record,id},receipt,image};
+  return {record:{...record,id},receipts};
 }
-
 function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
-  const {record:r,receipt,image}=detail;
+  const {record:r,receipts}=detail;
+  const [template,setTemplate]=useState<{focus:string;prompt:string}>();
+  const [pdfError,warn]=useState(false);
+  const [another,start]=useState(false);
+  const lastRequest=Math.max(0,...r.events.filter(e=>e.action==="request").map(e=>e.version));
   const officer=r.role==="officer";
   const history=[...r.enrolment_events,...r.events].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
   return <>
     <div className={s.title}><div><h1>{r.learner}</h1><p>{r.authority} · {officer?"Assigned to you":"Family response"}</p></div><Tag state={r.state}/></div>
     <div className={s.columns}><div className={s.stack}>
       {r.state==="new"&&!officer&&<section className={s.card}><h2>Waiting for the first request</h2><p>Your enrolment is linked. Nothing in your personal portfolio has been shared.</p></section>}
-      {r.events.map(({action,role,at,version,data})=><section className={s.card} key={version}>
+      {lastRequest>1&&<details className={s.card}><summary>Previous reviews</summary>
+        {r.events.filter(e=>e.version<lastRequest).map(e=><article key={e.version} className={s.sample}>
+        <strong>{actions[e.action]} · {activityTime(e.at)}</strong>
+        <p>{e.data.focus} {e.data.prompt}{e.data.statement}{e.data.text}{e.data.finding} {e.data.reason}</p>
+        {e.data.samples?.map((x,i)=><Work key={i} sample={x}/>)}<Attachments files={receipts[e.version]?.files??[]}/></article>)}</details>}
+      {r.events.filter(e=>e.version>=lastRequest).map(({action,role,at,version,data})=><section className={s.card} key={version}>
         {action==="request"?<><h2>{data.focus} review</h2><p>{data.prompt}</p><small>Due {date(data.due)}</small></>:
         action==="submit"?<><h2>{officer?"Submitted evidence":"Your submitted copy"}</h2>
-          <small>{receipt?.source==="portfolio"?"Selected portfolio entry":"Guardian example"} · {activityTime(at)}</small>
+          <small>{receipts[version]?.source==="portfolio"?"Selected portfolio entry":"Guardian example"} · {activityTime(at)}</small>
           <h3>Guardian statement</h3><p>{data.statement}</p>{data.samples.map((x,i)=><Work key={i} sample={x}/>)}
-          {image&&<Image className={s.photo} src={"data:image/png;base64,"+image} unoptimized alt="Submitted learning sample" width={640} height={480}/>}</>:
+          <Attachments files={receipts[version]?.files??[]}/></>:
         action==="record"?<><h2>{data.finding==="sufficient"?"Evidence sufficient":"Discuss at next visit"}</h2><p>{data.reason}</p>
           <small>Recorded {activityTime(at)} · This finding does not decide registration.</small></>:
          <div className={s.message} data-role={role}><strong>{role==="officer"?"Question from the officer":"Guardian reply"}</strong><p>{data.text}</p><small>{activityTime(at)}</small></div>}
       </section>)}
-      {r.state==="waiting"&&!officer?<Respond review={r} busy={busy} send={send}/>:<Decision r={r} busy={busy} send={send}/>}
+      {r.state==="waiting"&&!officer?<Respond review={r} busy={busy} send={send}/>:officer&&r.state==="done"&&!another?<button className={s.secondary} onClick={()=>start(true)}>Start another review</button>:<Decision key={JSON.stringify(template)} template={template} r={r} busy={busy} send={send}/>}
     </div><aside className={s.stack}>
       <section className={s.card}><h2>Review details</h2><p>{r.authority}</p><small>{officer?"Review officer":"Authorised guardian"} · Revision {r.version}</small></section>
+      {r.events.some(e=>e.action==="record")&&<section className={s.card}><h2>Review record</h2>
+      <button className={s.secondary} onClick={async()=>{try{
+        warn(false);const {saveRecord}=await import("./record");const fresh=await readReview(r.id);
+        if(fresh.record.version!==r.version||fresh.record.role!==r.role)throw Error();await saveRecord(fresh)
+      }catch{warn(true)}}}>Download completed reviews (PDF)</button>
+      {pdfError&&<p role="alert">Refresh the review before downloading.</p>}</section>}
+      {officer&&r.state!=="closed"&&<Planning id={r.id} apply={["done","new"].includes(r.state)?t=>{setTemplate(t);start(true)}:undefined}/>}
       <p className={s.note}>Only submitted material is shared with the assigned officer. Private journal entries and reflections stay with the family.</p>
       <section className={s.card}><h2>File activity</h2>{history.map((x,i)=><div key={i} className={s.message}>
         <strong>{actions[x.action]}</strong><small>{x.role} · {activityTime(x.at)}</small></div>)}</section>
@@ -236,7 +286,7 @@ function Dashboard({rows,office,open}:{rows:Case[];office:boolean;open:(id:strin
     </div></>;
 }
 
-export default function ReviewDesk({office,userId}:{office:boolean;userId:string}){
+export default function ReviewDesk({office,userId,registrar=false}:{registrar?:boolean;office:boolean;userId:string}){
   const [rows,setRows]=useState<Case[]|null>(null);
   const [detail,setDetail]=useState<Detail|null>(null);
   const [error,setError]=useState("");
@@ -321,8 +371,9 @@ export default function ReviewDesk({office,userId}:{office:boolean;userId:string
     pending.current=true;setBusy(true);setError("");
     try{
       const args={p_enrolment_id:r.id,p_version:r.version,p_key:retry.current.key};
-      if(kind==="submit")await rpc("submit",{...args,...values});
+      if(kind==="submit")await rpc("bundle",{...args,...values});
       else await rpc("write",{...args,p_action:kind,p_data:values});
+      if(liveBackend)void fetch("/api/authority-service/notifications",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:args.p_key}),keepalive:true}).catch(()=>{});
       if(n===epoch.current)await open(r.id);
     }catch(e){
       if(n===epoch.current){const msg=errorMessage(e);setError(msg);if(msg===safeError||msg===stale){setDetail(null);retry.current=null}}
@@ -348,6 +399,7 @@ export default function ReviewDesk({office,userId}:{office:boolean;userId:string
           {changed&&detail&&<button className={s.link} disabled={busy} onClick={()=>void open(detail.record.id)}>Load update</button>}
           {notice&&rows&&<button className={s.link} onClick={()=>setNotice("")}>Dismiss</button>}
         </div>}
+        {rows&&registrar&&<Management/>}
         {detail?<Current key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?<Dashboard rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
       </main></div></div>;
 }

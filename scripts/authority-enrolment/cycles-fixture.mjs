@@ -1,0 +1,40 @@
+// Disposable fixture only. Requires isolated GoTrue, REST and local PostgreSQL with five fictional users. Never use against a hosted database.
+import assert from 'node:assert/strict';
+import {randomUUID as uuid} from 'node:crypto';
+export async function test({rpc,db,ids,sessions:{jo,riley,peer,other,joLow},org,record}){
+const item=await rpc(jo,'authority_open_enrolment',{p_authority_id:org,p_learner_label:'Demo',p_guardian_email:'riley@example.test',p_request_id:uuid()});
+await rpc(riley,'authority_claim_invitation',{p_token:item.invitation_token});
+const file={p_enrolment_id:item.enrolment_id};
+const call=(actor,name,args={})=>rpc(actor,'authority_review_'+name,{...file,...args});
+const plan={focus:'Reading',prompt:'Two samples',jurisdiction:'Local',dates:['2030-03-01','2030-06-01'],days:20};
+for(const a of [riley,peer,other,joLow])await assert.rejects(call(a,'planning'));
+await call(jo,'planning',{p_command:'template',p_data:plan});
+const result=await call(jo,'planning',{p_command:'schedule',p_data:plan});
+assert.equal(result.plans.length,2);assert.equal(result.templates.length,1);
+const dispatch=async(key=null)=>(await db.query('select public.authority_review_dispatch($1) as batch',[key])).rows[0].batch;
+const event=(actor,p_version,p_action,p_data)=>call(actor,'write',{p_version,p_action,p_data,p_key:uuid()});
+await event(jo,0,'request',{focus:'Reading',prompt:'Show reading',due:'2026-01-01'});
+let batch=await dispatch();assert.ok(batch.some(b=>b.kind==='overdue'));assert.ok(batch.some(b=>b.kind==='escalation'));assert.equal((await dispatch()).length,0);
+await assert.rejects(rpc(jo,'authority_review_dispatch',{p_key:null}));
+record('Schedule, scoped template, overdue escalation, dispatch lease and staff boundaries');
+const sample={title:'Test',body:'Example',observed_on:'2026-01-01'};
+const pdf=Buffer.from('%PDF-1.4 '+ ' '.repeat(65)+'%%EOF').toString('base64');
+const args={p_version:1,p_key:uuid(),p_statement:'Progress',p_direct:sample,p_extra:[sample],p_files:[{kind:'pdf',content:pdf},{kind:'pdf',content:pdf}],p_image:null,p_updated_at:null,p_sample_id:null,p_learner_id:null};
+await assert.rejects(call(riley,'bundle',{...args,p_files:[{kind:'pdf',content:'YQ=='}]}));
+await call(riley,'bundle',args);await call(riley,'bundle',args);
+assert.equal((await call(jo,'files',{p_revision:2})).files.length,2);
+await assert.rejects(call(peer,'files',{p_revision:2}));
+assert.equal((await dispatch(args.p_key))[0].email,'jo@example.test');
+await event(jo,2,'record',{finding:'sufficient',reason:'Enough'});
+await db.query("update authority_enrolment_private.plans set opens=current_date,due=current_date+3 where id=$1",[result.plans[0].id]);
+await dispatch();
+assert.equal((await call(jo,'read')).version,4);
+await call(riley,'bundle',{...args,p_version:4,p_key:uuid(),p_files:[]});
+assert.equal((await call(jo,'files',{p_revision:2})).files.length,2);
+assert.equal((await call(jo,'files',{p_revision:5})).files.length,0);
+record('Two cycles, multiple samples, binary storage, validation rollback and retry, officer recipient');
+await assert.rejects(rpc(peer,'authority_review_roster',{p_authority_id:org}));
+await db.query('update authority_enrolment_private.staff set is_registrar=true where user_id=$1',[ids.peer]);
+assert.equal((await rpc(peer,'authority_review_roster',{p_authority_id:org})).cases.length,1);
+record('Registrar-only workload view');
+}
