@@ -18,4 +18,12 @@ describe('authority authentication emails', () => {
     expect(script).not.toContain("['confirmation'");
     expect(script).toContain("redirect: 'error'");
   });
+  it('requires a protected backup before interactive staging changes', () => {
+    const helper = readFileSync('scripts/authority-enrolment/configure-staging-email.ps1', 'utf8');
+    expect(helper).toContain('Read-Host');
+    expect(helper).toContain('-AsSecureString');
+    expect(helper).toContain('owvxggviughmpursepof');
+    expect(helper).not.toContain('jgllsqixpfypunnstinl');
+    expect(helper.indexOf('ConvertFrom-SecureString')).toBeLessThan(helper.indexOf("'auth-email-config.mjs') apply"));
+  });
 });

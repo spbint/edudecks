@@ -88,6 +88,7 @@ function SignIn({ invitationToken }: { invitationToken: string }) {
       : invitationToken
         ? "Use the email address your authority invited. An existing MyLearna sign-in works here too."
         : "Use the email address linked to your authority account. First-time users can start with the invitation from their authority."}</p>
+    {awaitingCode && <p>We can’t confirm delivery here. If no email arrives, check your spam folder and wait at least one minute before requesting another code. If the problem continues, contact your authority administrator.</p>}
     <form method="post" action="/authority-service/access" className={styles.form} onSubmit={submit}>
       {awaitingCode ? <label>Email code<input key="code" id="authority-email-code" disabled={busy || !ready} autoComplete="one-time-code" inputMode="numeric"
         pattern="[0-9]{6,10}" minLength={6} maxLength={10} required value={code}
