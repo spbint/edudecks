@@ -18,7 +18,9 @@ it("binds the invitation to its current register recipient",async()=>{
   expect(await sendInvitation(invitation,[row])).toBe("accepted");
   const body=JSON.parse(request.mock.calls[0][1].body);
   expect(body.to).toEqual([row.guardian_email]);
-  expect(body.text).toContain("https://mylearna.com/authority-service/access#invite="+invitation.invitation_token);
+  const url = "https://www.mylearna.com/authority-service/access#invite=" + invitation.invitation_token;
+  expect(body.text).toContain(url);
+  expect(body.html).toContain('href="' + url + '"');
   expect(body.text).not.toContain(row.guardian_email);
 });
 it("does not post with a wrong, stale or already claimed recipient or in preview",async()=>{
