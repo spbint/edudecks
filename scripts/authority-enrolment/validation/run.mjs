@@ -184,4 +184,23 @@ try{
  assert.equal(current.seals[2],other.detail.record.seals[2]);
  pass('Held case inaccessible, independent authority still operational');
 
+ // Preserve the original cluster. Restart only the restored copy.
+ const manifest=async()=> (await db.query(`select e.id,e.assignment_revision,e.assigned_officer_id,
+   (select count(*) from authority_enrolment_private.review_holds where enrolment_id=e.id) holds,
+   (select count(*) from authority_enrolment_private.review_audit where enrolment_id=e.id) audit_rows,
+   (select jsonb_agg(encode(digest,'hex') order by revision) from authority_enrolment_private.revision_seals where enrolment_id=e.id) seals
+   from authority_enrolment_private.enrolments e order by e.id`)).rows;
+ const original=await manifest();
+ assert.equal(original.length,2);
+ await rest.close();rest=null;
+ await db.restoreCopy();
+ assert.deepEqual(await manifest(),original);
+ rest=await startRest(uri.href,auth.jwtSecret);
+ const recovered=await rpc(other.guardian,'review_read',{p_enrolment_id:other.eid});
+ assert.deepEqual(recovered.seals,current.seals);
+ assert.deepEqual(recovered.events,current.events);
+ await denied(rpc(other.officer,'review_read',{p_enrolment_id:other.eid}));
+ await denied(rpc(held.guardian,'review_read',{p_enrolment_id:held.eid}));
+ await denied(rpc(held.successor,'review_read',{p_enrolment_id:other.eid}));
+ pass('Cold backup restored to separate local directory, assignments, audit counts, seals, history and denials verified');
 }finally{await rest?.close();await auth?.close();await db?.close()}

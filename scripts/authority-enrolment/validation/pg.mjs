@@ -1,7 +1,7 @@
 // Optional native runner. It owns a temporary cluster, accepts only password-authenticated loopback connections,
 // and never reads a database URL. Supply a local PostgreSQL bin directory and the pg test driver.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
@@ -22,7 +22,7 @@ async function freeLocalPort() {
 export async function nativeDatabase(binDirectory) {
   const { Pool } = createRequire(import.meta.url)("pg");
   const folder = mkdtempSync(path.join(tmpdir(), "mylearna-enrolment-"));
-  const cluster = path.join(folder, "cluster");
+  let cluster = path.join(folder, "cluster");
   const control = path.join(binDirectory, "pg_ctl");
   const user = "postgres";
   const password = randomBytes(32).toString("hex");
@@ -55,6 +55,7 @@ export async function nativeDatabase(binDirectory) {
       { stdio: "pipe" },
     );
     rmSync(passFile);
+    function start(){
     execFileSync(
       control,
       [
@@ -79,7 +80,21 @@ export async function nativeDatabase(binDirectory) {
       password,
       max: 6,
     });
+    }
+    start();
     return {
+      async restoreCopy(){
+        // Only this launcher's random, disposable data directory can be copied.
+        await pool.end();
+        pool = null;
+        execFileSync(control, ["-D",cluster,"-m","fast","-w","stop"], {stdio:"pipe"});
+        started=false;
+        const backup=path.join(folder,"backup");
+        cpSync(cluster,backup,{recursive:true,errorOnExist:true,force:false});
+        cluster=path.join(folder,"restored");
+        cpSync(backup,cluster,{recursive:true,errorOnExist:true,force:false});
+        start();
+      },
       parallelSessions: true,
       url: `postgresql://${user}:${password}@127.0.0.1:${port}/postgres`,
       query: (sql, args) => pool.query(sql, args),

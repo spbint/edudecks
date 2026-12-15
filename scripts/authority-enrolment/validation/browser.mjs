@@ -1,5 +1,5 @@
 import {createServer} from "vite";
-import {chromium} from "playwright-core";
+import {chromium,webkit} from "playwright-core";
 import binary from "@sparticuz/chromium";
 import {fileURLToPath} from "node:url";
 import {readFileSync} from "node:fs";
@@ -15,7 +15,8 @@ export async function browserCheck(offices,rpc){
  try{
   await server.listen();
   const origin='http://127.0.0.1:'+server.httpServer.address().port;
-  browser=await chromium.launch({headless:true,executablePath:await binary.executablePath(),args:['--disable-dev-shm-usage']});
+  browser=process.argv.includes("--webkit")?await webkit.launch():await chromium.launch({headless:true,executablePath:await binary.executablePath(),args:['--disable-dev-shm-usage']});
+  console.log("Engine",browser.browserType().name(),browser.version());
   for(const x of offices){
   const tabs={};
   for(const width of [390,1366]){
