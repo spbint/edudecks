@@ -1,0 +1,6 @@
+/auth
+/postgrest
+/migrations/
+/node_modules/
+/.rest-tmp-*
+/package-lock.json
