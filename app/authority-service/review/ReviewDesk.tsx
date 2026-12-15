@@ -116,10 +116,10 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
         <button type="button" className={journal?s.secondary:s.primary} aria-pressed={!journal} onClick={()=>void choose(false)}>New example</button>
         <button type="button" className={journal?s.primary:s.secondary} aria-pressed={journal} onClick={()=>void choose(true)}>My portfolio</button>
       </div>
-      {journal?<><p>Confirm the matching learner to link the portfolio on submission. Only the selected text and date will be copied. Journal photos and reflections stay private.</p>
+      {journal?<><p>Only the connected learner’s portfolio is available. Only the selected text and date will be copied. Journal photos and reflections stay private.</p>
         <label>Homeschool learner<select name="learner" required value={learner} onChange={e=>void choose(true,e.target.value)}>
           <option value="">Choose learner</option>{people.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
-        {waiting?<p role="status">Checking your portfolio…</p>:!people.length?<p>No unique first name and surname match. Check the family profile or add a new example.</p>:learner&&
+        {waiting?<p role="status">Checking your portfolio…</p>:!people.length?<p>No verified connection. Use New example or check your connection above.</p>:learner&&
           <label>Work sample<select required name="sample" key={learner} defaultValue=""><option value="">Choose a sample</option>
           {entries.map(x=><option key={x.id} value={x.id}>{x.title} · {date(x.observed_on)}</option>)}</select>
           <small>{entries.length?"Up to 40 recent individual entries.":"No suitable individual entries. Try New example."}</small></label>}
@@ -221,7 +221,7 @@ function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
     <div className={s.title}><div><h1>{r.learner}</h1><p>{r.authority} · {officer?"Assigned to you":"Family response"}</p></div><Tag state={r.state}/></div>
     <div className={s.columns}><div className={s.stack}>
       {r.state==="new"&&!officer&&<section className={s.card}><h2>Waiting for the first request</h2><p>Your enrolment is linked. Nothing in your personal portfolio has been shared.</p></section>}
-      {!officer&&r.state!=="closed"&&<Connection id={r.id} name={r.learner}/>}
+      {!officer&&r.state!=="closed"&&<Connection key={r.id} id={r.id} name={r.learner}/>}
       {officer&&latest&&<div className={s.actions}><button type="button" className={s.link} onClick={()=>document.getElementById("latest-response")?.focus()}>Latest response</button><button type="button" className={s.link} onClick={()=>document.getElementById("original-request")?.focus()}>Original request</button>
        {replies.length>1&&<button type="button" className={s.link} onClick={()=>document.getElementById("previous-response")?.focus()}>Earlier evidence</button>}
        {r.state==="ready"&&<button type="button" className={s.link} onClick={()=>document.getElementById("decision")?.focus()}>Review decision</button>}</div>}

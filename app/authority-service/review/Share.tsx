@@ -161,7 +161,7 @@ function Compose({id,source,busy,lock,finish}:{id:string;source:Source;busy:bool
         <label>Matching Homeschool learner<select required value={learner} onChange={e=>{setLearner(e.target.value);setChecked([])}}>
           <option value="">Choose the same child</option>{people.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}
         </select></label>
-        {!people.length&&<p>No unique full-name match in this family or selection. Check the learner’s first name and surname. You can also <a href={"/authority-service/review#case="+id}>respond directly in Governance</a>.</p>}
+        {!people.length&&<p>This selection has no verified connection to the request. You can also <a href={"/authority-service/review#case="+id}>respond directly in Governance</a>.</p>}
         {learner&&<div key={learner}>
           {source.report?<p>The entire PDF, including any reflections and images in it, will be shared. Maximum 1 MB. For larger reports, use fewer photos or select individual entries in My Portfolio.</p>:<>
             <p>Choose up to four individual examples from the loaded portfolio and calendar. Shared activities with other learners are excluded. Changing dates clears selections.</p>
@@ -190,7 +190,7 @@ function Compose({id,source,busy,lock,finish}:{id:string;source:Source;busy:bool
       <Checklist review={review} draft={proof}/><p>{proof.statement}</p>
       {proof.samples.map((x,i)=><article key={i}><strong>{x.title} · {x.observed_on}</strong><p>{x.body}</p></article>)}
       {proof.files.map((f,i)=>f.kind==="png"?<Image key={i} unoptimized src={"data:image/png;base64,"+f.content} width={480} height={360} alt={"Attached photo "+(i+1)}/>:<a key={i} target="_blank" rel="noopener noreferrer" href={source.report?.url}>Open the entire PDF to check every page</a>)}
-      <label><input type="checkbox" required/>I confirm {label} is {review.learner} and I want to link this learner and send this copy to {review.authority}. Later edits will not update it.</label>
+      <label><input type="checkbox" required/>I confirm {label} is {review.learner} and I want to send this copy to {review.authority}. Later edits will not update it.</label>
       <button type="button" disabled={busy} onClick={()=>{setProof(undefined);setError("")}}>Edit selection</button>
       <button type="submit" disabled={busy}>Send to authority</button>
     </form>}
