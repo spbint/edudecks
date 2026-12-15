@@ -331,3 +331,9 @@
 .updates { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; margin-bottom: 16px; }
 .updates button { min-height: 40px; }
 @media print { .updates { display: none; } }
+
+.stack section[id], .stack div[id] { scroll-margin-top: 6rem; }
+.stack .actions a { color: #214cb8; font-weight: 700; text-underline-offset: .2em; padding-block: .5rem; }
+@media screen { .stack .card form { display: grid; gap: 1rem; min-width: 0; } }
+.stack .card form[hidden] { display: none; }
+.stack .card p { white-space: pre-line; overflow-wrap: anywhere; }

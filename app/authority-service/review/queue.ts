@@ -31,6 +31,7 @@ export function prepareQueue(rows: Case[], now: Date) {
     if(row.submitted) filters.push("submitted");
     if(row.reviewed) filters.push("outcomes");
     if(deadline) filters.push("deadlines");
+    if (["waiting","asked","ready"].includes(row.state)) filters.push("outstanding");
     if (active) filters.push("active");
     if (late) filters.push("late");
     if (soon) filters.push("soon");
