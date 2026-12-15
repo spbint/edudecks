@@ -6,6 +6,7 @@ import {supabase} from "@/lib/supabaseClient";
 import {liveBackend,reviewBackend} from "@/lib/authority-enrolment/review-backend";
 import {prepareFile, ReviewError, type EvidenceFile} from "./shareFiles";
 import {choices,sample,type Source} from "./selection";
+import {Checklist,Reflections,withNotes} from "./Requirements";
 import type {Review} from "./ReviewDesk";
 import type {Case} from "./queue";
 import s from "./share.module.css";
@@ -109,7 +110,7 @@ function Compose({id,source,busy,lock,finish}:{id:string;source:Source;busy:bool
     pending.current=true;lock(true);setError("");
     try{
       const fd=new FormData(form);
-      const note=String(fd.get("statement")??"").trim();
+      const note=withNotes(fd,String(fd.get("statement")??"").trim());
       const statement=start||end ? "Selected period: "+(start||"earliest loaded")+" to "+(end||"latest loaded")+"\n"+note : note;
       if(reply?statement.length>1200:statement.length>2000)throw new ReviewError(reply?"Shorten your reply to 1,200 characters including dates.":"Shorten your statement to fit the 2,000 character limit including dates.");
       const selected=rows.filter(x=>checked.includes(x.id));
@@ -155,6 +156,7 @@ function Compose({id,source,busy,lock,finish}:{id:string;source:Source;busy:bool
   return <>
     <section><strong>{review.authority} · {review.learner}</strong><p>{request?.focus}{!reply&&" · Due "+request?.due}</p>{reply?question?.data.text:request?.prompt}</section>
     <form hidden={!!proof} onSubmit={e=>{e.preventDefault();void preview(e.currentTarget)}}>
+      <Checklist review={review}/>
       <fieldset disabled={busy}>
         <label>Matching Homeschool learner<select required value={learner} onChange={e=>{setLearner(e.target.value);setChecked([])}}>
           <option value="">Choose the same child</option>{people.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}
@@ -178,13 +180,14 @@ function Compose({id,source,busy,lock,finish}:{id:string;source:Source;busy:bool
             </>}
           </article>)}
           <label>{reply?"Your reply":"Your statement for the officer"}<textarea name="statement" required maxLength={reply?1200:2000} rows={3}/></label>
+          <Reflections review={review}/>
           <button type="submit" disabled={!checked.length}>Preview submission</button>
         </div>}
       </fieldset>
     </form>
     {proof&&<form onSubmit={e=>{e.preventDefault();void submit(review.version,proof)}}>
       <h3 ref={heading} tabIndex={-1}>What the officer will receive</h3>
-      <p>{proof.statement}</p>
+      <Checklist review={review} draft={proof}/><p>{proof.statement}</p>
       {proof.samples.map((x,i)=><article key={i}><strong>{x.title} · {x.observed_on}</strong><p>{x.body}</p></article>)}
       {proof.files.map((f,i)=>f.kind==="png"?<Image key={i} unoptimized src={"data:image/png;base64,"+f.content} width={480} height={360} alt={"Attached photo "+(i+1)}/>:<a key={i} target="_blank" rel="noopener noreferrer" href={source.report?.url}>Open the entire PDF to check every page</a>)}
       <label><input type="checkbox" required/>I confirm {label} is {review.learner} and I want to link this learner and send this copy to {review.authority}. Later edits will not update it.</label>

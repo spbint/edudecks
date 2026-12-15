@@ -1,4 +1,6 @@
 "use client";
+import {Connection} from "./Connection";
+import {Checklist,Reflections,makeRequest,withNotes} from "./Requirements";
 import { liveBackend } from "@/lib/authority-enrolment/review-backend";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import {prepareFile, ReviewError, type EvidenceFile} from "./shareFiles";
@@ -79,9 +81,11 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
     setCompressing(true);setError("");
     try{
       const value=(k:string)=>String(data.get(k)??"").trim();
+      const statement=withNotes(data,value("statement"));
+      if(statement.length>(reply?1200:2000))throw new ReviewError("Shorten the response including reflections to "+(reply?1200:2000)+" characters.");
       if(reply&&!attach){
         if(!value("statement"))throw new ReviewError("Enter your reply.");
-        await send("reply",{text:value("statement")});
+        await send("reply",{text:statement});
         return;
       }
       const picked=journal?entries.find(x=>x.id===value("sample")):undefined;
@@ -94,7 +98,7 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
       for(const file of selected)files.push(await prepareFile(file));
       if(JSON.stringify(files).length>2950000)throw new ReviewError("Reduce the total attachment size to 2 MB.");
       const extra=Array.from({length:count},(_,i)=>({title:value("title"+i),body:value("body"+i),observed_on:value("date"+i)}));
-      setPreview({statement:value("statement"),sample,files,extra,input:{p_statement:value("statement"),p_files:files,p_extra:extra,
+      setPreview({statement,sample,files,extra,input:{p_statement:statement,p_files:files,p_extra:extra,
         p_learner_id:journal?learner:null,p_sample_id:picked?.id??null,p_updated_at:picked?.updated_at??null,
         p_direct:journal?null:sample,p_image:null}});
     }catch(e){setError(e instanceof ReviewError?e.message:"Could not prepare these attachments. Check the file sizes.")}
@@ -105,6 +109,7 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
       <p>Already using MyLearna Homeschool? Choose work in <a href="/my-portfolio">My Portfolio</a> or preview a PDF in <a href="/my-reports">My Reports</a> and select Submit to Authority. You can also respond directly below.</p>
       <fieldset disabled={compressing||busy} style={{border:0,padding:0,margin:0,minWidth:0}}>
       <label>{reply?"Your reply":"What has changed and what comes next?"}<textarea name="statement" rows={3} maxLength={reply?1200:2000} required/></label>
+      <Reflections review={review}/>
       {reply&&<label className={s.check}><input type="checkbox" checked={attach} onChange={event=>{setAttach(event.target.checked);setError("")}}/>Attach evidence to this reply</label>}
       {(!reply||attach)&&<>
       <div className={s.actions}>
@@ -133,7 +138,7 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
       <button type="submit" className={s.primary} disabled={waiting||compressing}>{reply&&!attach?"Send reply":"Preview submission"}</button></fieldset>
     </form>
     {preview&&<form onSubmit={e=>{e.preventDefault();void send("submit",preview.input)}}>
-      <h2>Preview submission</h2><p>{review.learner} · {review.authority}</p><p>{preview.statement}</p><Work sample={preview.sample}/>
+      <h2>Preview submission</h2><p>{review.learner} · {review.authority}</p><Checklist review={review} draft={{statement:preview.statement,samples:[preview.sample,...preview.extra]}}/><p>{preview.statement}</p><Work sample={preview.sample}/>
       {preview.extra.map((x,i)=><Work key={i} sample={x}/>)}<Attachments files={preview.files}/>
       <label className={s.check}><input type="checkbox" name="confirm" required/>I confirm this is the correct learner and want to share this dated copy with the authority. Later journal edits will not change it.</label>
       <div className={s.actions}><button type="button" disabled={busy} className={s.secondary} onClick={()=>setPreview(null)}>Edit</button>
@@ -142,16 +147,29 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
 }
 
 function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string};r:Review;busy:boolean;send:Send}){
+  const [number,setNumber]=useState("");
+  const [problem,setProblem]=useState("");
   const [mode,setMode]=useState<"question"|"record"|null>(null);
   const officer=r.role==="officer", action=(r.state==="new"||r.state==="done")&&officer?"request":r.state==="ready"&&officer?mode:null;
   if(!action)return officer&&r.state==="ready"?<div className={s.actions}><button className={s.secondary} onClick={()=>setMode("question")}>Ask a question</button>
     <button className={s.primary} onClick={()=>setMode("record")}>Record outcome</button></div>:null;
   return <form className={s.card} onSubmit={e=>{
     e.preventDefault();const f=new FormData(e.currentTarget);const t=(k:string)=>String(f.get(k)??"").trim();
-    void send(action,action==="request"?{focus:t("focus"),due:t("due"),prompt:t("prompt")}:action==="record"?{finding:t("finding"),reason:t("reason")}:{text:t("text")});
+    let prompt="";
+    try{if(action==="request")prompt=makeRequest(f)}catch(e){setProblem((e as Error).message);return}
+    setProblem("");
+    void send(action,action==="request"?{focus:t("focus"),due:t("due"),prompt}:action==="record"?{finding:t("finding"),reason:t("reason")}:{text:t("text")});
   }}>
     {action==="request"?<><h2>Request evidence</h2><label>Review focus<input name="focus" required maxLength={80} defaultValue={template?.focus??"Numeracy"}/></label>
-      <label>Due date<input required name="due" type="date"/></label><label>What should the family show?<textarea name="prompt" defaultValue={template?.prompt} required maxLength={800} rows={3}/></label></>:
+      <label>Due date<input required name="due" type="date"/></label><label>What should the family show?<textarea name="prompt" defaultValue={template?.prompt} required maxLength={800} rows={3}/></label>
+      <label>Evidence checklist<select name="number" value={number} onChange={e=>setNumber(e.target.value)}>
+        <option value="">Written request only</option>{[1,2,3,4].map(n=><option key={n} value={n}>{n} learning example{n>1?"s":""}</option>)}
+      </select></label>
+      {number&&<><label className={s.check}><input type="checkbox" name="parent"/>Parent reflection</label>
+        <label className={s.check}><input type="checkbox" name="student"/>Learner reflection</label>
+        <label>Reporting period start (optional)<input type="date" name="start"/></label>
+        <label>Reporting period end (optional)<input type="date" name="end"/></label></>}
+      {problem&&<p role="alert">{problem}</p>}</>:
      action==="record"?<><h2>Record review outcome</h2><p>This finding applies to this evidence request. Registration is separate.</p>
      <label>Finding<select name="finding" required defaultValue=""><option value="">Choose a finding</option><option value="sufficient">Evidence sufficient</option><option value="visit">Discuss at next visit</option></select></label>
      <label>Reason and next step<textarea name="reason" required rows={3} maxLength={1500}/></label><label className={s.check}><input name="confirm" type="checkbox" required/>I have reviewed the evidence and replies.</label></>:
@@ -185,19 +203,37 @@ function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
   const [another,start]=useState(false);
   const lastRequest=Math.max(0,...r.events.filter(e=>e.action==="request").map(e=>e.version));
   const officer=r.role==="officer";
+  const current=r.events.filter(e=>e.version>=lastRequest);
+  const replies=current.filter(e=>["submit","reply"].includes(e.action));
+  const latest=replies[replies.length-1];
+  const display=officer&&latest?[latest,...current.filter(e=>e!==latest)]:current;
+  const counts=(ev:Review["events"][number])=>{
+    const work=ev.data.samples??[];
+    const planned=work.filter(x=>x.body.startsWith("Calendar · planned only")).length;
+    const reports=work.filter(x=>x.body.startsWith("Reviewed PDF")).length;
+    const n=work.length-planned-reports;
+    const attachments=receipts[ev.version]?.files.length??0;
+    return [n+" learning example"+(n===1?"":"s"),planned?planned+" planned":null,reports?reports+" report":null,
+      ev.action==="reply"?"1 guardian reply":"1 guardian statement",attachments+" attachment"+(attachments===1?"":"s")].filter(Boolean).join(" · ");
+  };
   const history=[...r.enrolment_events,...r.events].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
   return <>
     <div className={s.title}><div><h1>{r.learner}</h1><p>{r.authority} · {officer?"Assigned to you":"Family response"}</p></div><Tag state={r.state}/></div>
     <div className={s.columns}><div className={s.stack}>
       {r.state==="new"&&!officer&&<section className={s.card}><h2>Waiting for the first request</h2><p>Your enrolment is linked. Nothing in your personal portfolio has been shared.</p></section>}
+      {!officer&&r.state!=="closed"&&<Connection id={r.id} name={r.learner}/>}
+      {officer&&latest&&<div className={s.actions}><button type="button" className={s.link} onClick={()=>document.getElementById("latest-response")?.focus()}>Latest response</button><button type="button" className={s.link} onClick={()=>document.getElementById("original-request")?.focus()}>Original request</button>
+       {replies.length>1&&<button type="button" className={s.link} onClick={()=>document.getElementById("previous-response")?.focus()}>Earlier evidence</button>}
+       {r.state==="ready"&&<button type="button" className={s.link} onClick={()=>document.getElementById("decision")?.focus()}>Review decision</button>}</div>}
       {lastRequest>1&&<details className={s.card}><summary>Previous reviews</summary>
         {r.events.filter(e=>e.version<lastRequest).map(e=><article key={e.version} className={s.sample}>
         <strong>{actions[e.action]} · {activityTime(e.at)}</strong>
         <p>{e.data.focus} {e.data.prompt}{e.data.statement}{e.data.text}{e.data.finding} {e.data.reason}</p>
         {e.data.samples?.map((x,i)=><Work key={i} sample={x}/>)}<Attachments files={receipts[e.version]?.files??[]}/></article>)}</details>}
       {!officer&&r.state==="asked"&&<button className={s.primary} onClick={()=>document.getElementById("reply-options")?.scrollIntoView()} type="button">Go to question and reply ↓</button>}
-      {r.events.filter(e=>e.version>=lastRequest).map(({action,role,at,version,data})=><section className={s.card} id={action==="question"&&version===r.version?"reply-options":undefined} key={version}>
-        {action==="request"?<><h2>{data.focus} review</h2><p>{data.prompt}</p><small>Due {date(data.due)}</small></>:
+      {display.map(({action,role,at,version,data})=><section tabIndex={-1} className={s.card} id={officer&&version===latest?.version?"latest-response":action==="request"?"original-request":officer&&version===replies[0]?.version?"previous-response":action==="question"&&version===r.version?"reply-options":undefined} key={version}>
+        {officer&&version===latest?.version&&<strong className={s.next}>Latest response · Revision {version}</strong>}
+        {action==="request"?<><h2>{data.focus} review</h2><p>{data.prompt}</p><small>Due {date(data.due)}</small><Checklist review={r}/></>:
         action==="submit"||(action==="reply"&&data.samples)?<><h2>{action==="reply"?"Guardian reply with evidence":""}{action==="submit"&&(officer?"Submitted evidence":"Your submitted copy")}</h2>
           <small>{receipts[version]?.source==="portfolio"?"Selected portfolio entry":"Guardian example"} · {activityTime(at)}</small>
           <h3>{action==="reply"?"Reply":"Guardian statement"}</h3><p>{data.statement||data.text}</p>{data.samples.map((x,i)=><Work key={i} sample={x}/>)}
@@ -206,10 +242,11 @@ function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
           <small>Recorded {activityTime(at)} · This finding does not decide registration.</small></>:
          <div className={s.message} data-role={role}><strong>{role==="officer"?"Question from the officer":"Guardian reply"}</strong><p>{data.text}</p><small>{activityTime(at)}</small></div>}
       </section>)}
-      {(r.state==="waiting"||r.state==="asked")&&!officer?<Respond review={r} busy={busy} send={send}/>:officer&&r.state==="done"&&!another?<button className={s.secondary} onClick={()=>start(true)}>Start another review</button>:<Decision key={JSON.stringify(template)} template={template} r={r} busy={busy} send={send}/>}
+      {(r.state==="waiting"||r.state==="asked")&&!officer?<Respond review={r} busy={busy} send={send}/>:officer&&r.state==="done"&&!another?<button className={s.secondary} onClick={()=>start(true)}>Start another review</button>:<div id="decision" tabIndex={-1}><Decision key={JSON.stringify(template)} template={template} r={r} busy={busy} send={send}/></div>}
     </div><aside className={s.stack}>
       {!officer&&r.events.some(e=>["submit","reply"].includes(e.action))&&<section className={s.card}><h2>Submission receipts</h2>
-        {r.events.filter(e=>["submit","reply"].includes(e.action)).reverse().map(e=><p key={e.version}><strong>{e.action==="reply"?"Reply":"Evidence"} received · Revision {e.version}</strong><br/>{activityTime(e.at)} · {receipts[e.version]?.files.length??0} files</p>)}
+        {r.events.filter(e=>["submit","reply"].includes(e.action)).reverse().map(e=><p key={e.version}><strong>{e.action==="reply"?"Reply":"Evidence"} received · Revision {e.version}</strong><br/>{activityTime(e.at)}<br/>
+          {counts(e)}</p>)}
       </section>}
       <section className={s.card}><h2>Review details</h2><p>{r.authority}</p><small>{officer?"Review officer":"Authorised guardian"} · Revision {r.version}</small></section>
       {r.events.some(e=>e.action==="record")&&<section className={s.card}><h2>Review record</h2>
@@ -242,9 +279,9 @@ function Dashboard({rows,office,open}:{rows:Case[];office:boolean;open:(id:strin
   const select=(key:string)=>{setFilter(key);setLimit(25)};
   const reset=()=>{setQuery("");select("all")};
   const percent=count("active")?Math.round(100*count("done")/count("active")):0;
-  const stats=staff?[["active","Active learners","◉"],["ready","Ready to review","✓"],["awaiting","Awaiting family","◷"],["late","Overdue","!"]]
+  const stats=staff?[["outstanding","Open reviews","◉"],["ready","Responses to review","✓"],["soon","Due within 7 days","◷"],["late","Overdue","!"]]
     :[["action","Your next steps","→"],["done","Reviewed","✓"],["soon","Due within 7 days","◷"],["late","Overdue","!"]];
-  const labels: Record<string,string>={...states,submitted:"Submitted evidence",outcomes:"Review outcomes",deadlines:"Reporting deadlines",all:"All reviews",active:"Active learners",action:"Your next steps",awaiting:"Awaiting family",late:"Overdue",soon:"Due within 7 days"};
+  const labels: Record<string,string>={...states,submitted:"Submitted evidence",outcomes:"Review outcomes",deadlines:"Reporting deadlines",all:"All reviews",outstanding:"Open reviews",active:"Active learners",action:"Your next steps",awaiting:"Awaiting family",late:"Overdue",soon:"Due within 7 days"};
   return <>
     <div className={s.title}><div><h1>{staff?"Review dashboard":"Your evidence requests"}</h1>
       <p>{staff?"Your assigned reviews":"Select a learner to see their request and submitted copy."}</p></div>
@@ -267,7 +304,7 @@ function Dashboard({rows,office,open}:{rows:Case[];office:boolean;open:(id:strin
       {shown.length>limit&&<button className={s.link} onClick={()=>setLimit(v=>v+25)}>Show more ({shown.length-limit} remaining)</button>}
     </section><aside className={s.stack}>
       <section className={s.card}><h2>Needs attention</h2>
-        {["action","late","soon"].map(k=><button key={k} className={s.legend} aria-pressed={filter===k} onClick={()=>select(k)}><span>{labels[k]}</span><b>{count(k)}</b></button>)}
+        {(staff?["new","waiting","asked","ready","late","soon"]:["action","late","soon"]).map(k=><button key={k} className={s.legend} aria-pressed={filter===k} onClick={()=>select(k)}><span>{labels[k]}</span><b>{count(k)}</b></button>)}
         <small>Deadlines use your local date and apply to the first submission.</small>
       </section>
       <section className={s.card}><h2>Review progress</h2>

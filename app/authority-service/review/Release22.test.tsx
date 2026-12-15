@@ -1,0 +1,59 @@
+// @vitest-environment jsdom
+import {cleanup,fireEvent,render,screen} from "@testing-library/react";
+import {afterEach,expect,it,vi} from "vitest";
+import {Connection} from "./Connection";
+import {coverage,makeRequest,withNotes} from "./Requirements";
+import ReviewDesk,{type Review} from "./ReviewDesk";
+import {prepareQueue} from "./queue";
+const rpc=vi.hoisted(()=>vi.fn());
+vi.mock("@/lib/supabaseClient",()=>({supabase:{rpc,auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe:vi.fn()}}})}}}));
+vi.mock("@/app/components/MyLearnaIdentity",()=>({default:()=>null}));
+afterEach(()=>{cleanup();rpc.mockReset()});
+function form(){
+ const f=new FormData();
+ for(const [key,value] of Object.entries({number:"2",prompt:"Show addition",parent:"on",student:"on",start:"2026-11-01",end:"2026-12-15"}))f.set(key,value);
+ return f;
+}
+const sample={observed_on:"2026-12-15",body:"Blocks",title:"Addition"};
+const review={id:"test",state:"ready",role:"officer",learner:"Mia Carter",authority:"Test",version:4,enrolment_events:[],events:[
+ {action:"request",version:1,data:{focus:"Maths",due:"2026-12-21",prompt:makeRequest(form())}},
+ {action:"submit",version:2,data:{statement:"Original",samples:[sample]}},
+ {action:"question",version:3,data:{text:"More?"}},
+ {action:"reply",version:4,data:{text:"Latest"}}
+]} as unknown as Review;
+it("counts dated evidence and labelled reflections across a single review",()=>{
+ const f=form();f.set("parentNote","Improved");f.set("studentNote","I counted");
+ expect(coverage(review,{samples:[sample],statement:withNotes(f,"Yes")}).map(x=>x.met)).toEqual([true,true,true]);
+ for(const item of [{...sample,observed_on:"2026-10-31"},{...sample,body:"Calendar · planned only"},{...sample,body:"Reviewed PDF"}])
+  expect(coverage(review,{samples:[item]})[0].met).toBe(false);
+ const next={...review,events:[...review.events,{...review.events[0],version:5}]};
+ expect(coverage(next)[0].label).toMatch(/^0 of 2/);
+});
+it("refuses incomplete periods and keeps plain requests unchanged",()=>{
+ const f=form();f.delete("end");expect(()=>makeRequest(f)).toThrow();
+ f.delete("number");expect(makeRequest(f)).toBe("Show addition");
+});
+it("keeps closed and completed reviews out of open work",()=>{
+ expect(prepareQueue([review,{...review,state:"done"},{...review,state:"closed"}],new Date()).filter(x=>x.filters.includes("outstanding"))).toHaveLength(1);
+});
+it("puts the latest reply before the original without hiding earlier evidence",async()=>{
+ rpc.mockResolvedValueOnce({data:[review]}).mockResolvedValueOnce({data:review}).mockResolvedValue({data:{files:[]}});
+ render(<ReviewDesk userId="one" office/>);
+ fireEvent.click(await screen.findByText("Mia Carter"));
+ const latest=await screen.findByText("Latest");
+ expect(latest.compareDocumentPosition(screen.getByText("Original"))&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+ expect(screen.queryByText("Connect to MyLearna Homeschool")).toBeNull();
+});
+it.each([true,false])("requires confirmation and reloads the link, existing=%s",async existing=>{
+ const candidate={id:"child",label:"Mia Carter",family:"Carter"};
+ rpc.mockResolvedValueOnce({data:{families:[{id:"f",name:"Carter"}],candidate:existing?candidate:null}})
+ .mockResolvedValueOnce({data:{linked:true}}).mockResolvedValueOnce({data:{linked:true,candidate}});
+ render(<Connection id="test" name="Mia Carter"/>);
+ fireEvent.click(screen.getByText("Check for a matching learner"));
+ const button=await screen.findByText(existing?"Connect existing learner":"Create and connect learner");
+ if(!existing)fireEvent.change(screen.getByLabelText(/Family/),{target:{value:"f"}});
+ fireEvent.click(button);expect(rpc).toHaveBeenCalledTimes(1);
+ fireEvent.click(screen.getByRole("checkbox"));fireEvent.click(button);
+ expect(await screen.findByText(/Connected to Mia/)).toBeTruthy();
+ expect(rpc.mock.calls[1][1]).toMatchObject(existing?{p_mode:"connect",p_child:"child"}:{p_mode:"create",p_family:"f",p_first:"Mia",p_surname:"Carter"});
+});
