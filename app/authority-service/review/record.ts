@@ -1,3 +1,4 @@
+import {sourceLabel} from "./integrity";
 import type {Detail} from "./ReviewDesk";
 import {jsPDF} from "jspdf";
 
@@ -52,13 +53,16 @@ export async function saveRecord({record:r,receipts}:Detail){
  header();
  paragraph("Completed evidence reviews",46,800);
  paragraph("Issued "+new Date().toISOString().slice(0,10)+"   ·   Reference "+r.id,22,500,slate);
- paragraph("This record documents the submitted evidence and officer findings. Registration is decided separately. Attached PDFs are listed and must be downloaded separately.",25,500,slate);
+ paragraph("This record documents the submitted evidence and officer findings. Registration is decided separately. Fingerprints refer to the stored revisions, not this PDF or the authorship of uploads. Attached PDFs are listed separately.",25,500,slate);
  for(const e of r.events.filter(e=>e.version<=end)){
    const d=e.data;
    if(e.action==="request"&&e.version>1){flush();header()}
    paragraph(e.role.toUpperCase()+"   /   "+new Date(e.at).toISOString().slice(0,16).replace("T"," ")+" UTC   /   REVISION "+e.version,22,800,blue);
+   const seal=r.seals?.[e.version];
+   paragraph(seal?"Stored revision verified at export · SHA-256 "+seal:"Earlier revision · no integrity fingerprint",20,500,slate);
    if(e.action==="request"){paragraph(d.focus+"   ·   Due "+d.due,32,800);paragraph(d.prompt)}
    else if(e.action==="submit"||(e.action==="reply"&&d.samples)){
+     paragraph(sourceLabel(receipts[e.version]?.integrity),22,500,slate);
      paragraph(e.action==="reply"?"Guardian reply":"Guardian statement",30,800);paragraph(d.statement||d.text);
      for(const sample of d.samples){paragraph(sample.title+"   ·   "+sample.observed_on,28,700);paragraph(sample.body)}
      for(const [i,file] of (receipts[e.version]?.files??[]).entries()){

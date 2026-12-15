@@ -1,6 +1,7 @@
 "use client";
 import { useEffect,useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import {Audit} from "./Audit";
 import {Registrar} from "./Pairing";
 import { states,type State } from "./queue";
 import s from "./review.module.css";
@@ -84,6 +85,7 @@ function Allocation({org}:{org:string}){
    say(result.error?"Assignment unavailable. Check eligibility and refresh.":"Assignment saved.");await load()
  }}>
  <strong>{c.name} · {states[c.state]}</strong><p>{data.staff.find(p=>p.id===c.officer)?.name??"Inactive officer"}</p>
+ <Audit id={c.id} name={c.name}/>
  <label>New officer<select name="next" required defaultValue=""><option value="">Choose an eligible officer</option>
  {data.staff.filter(p=>p.id!==c.officer&&p.eligible).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
  <button className={s.secondary}>Reassign</button></form>)}</>

@@ -13,7 +13,7 @@ import type {Case} from "./queue";
 import s from "./share.module.css";
 
 type Person={id:string;label:string};
-type Proof={sources:string[];key:string;statement:string;samples:ReturnType<typeof sample>[];files:EvidenceFile[]};
+type Proof={sources:{id:string;updatedAt?:string|null}[];key:string;statement:string;samples:ReturnType<typeof sample>[];files:EvidenceFile[]};
 const changed="This request or your access has changed. Close and reopen to check the latest details.";
 async function read<T>(name:string,id?:string):Promise<T>{
   const {data,error}=await supabase.rpc("authority_review_"+name,id?{p_enrolment_id:id}:{});
@@ -135,7 +135,8 @@ function Compose({id,source,busy,lock,finish}:{id:string;source:Source;busy:bool
         samples.push(work);
       }
       if(JSON.stringify(files).length>2950000)throw new ReviewError("Choose fewer photos to fit the combined attachment limit.");
-      setProof({sources:selected.map(x=>x.id),key:crypto.randomUUID(),statement,samples,files});
+      if(selected.some(x=>x.id!=="report"&&!x.updatedAt))throw new ReviewError("A source has no saved version. Refresh My Portfolio before sharing.");
+      setProof({sources:selected.map(x=>({id:x.id,updatedAt:x.updatedAt})),key:crypto.randomUUID(),statement,samples,files});
     }catch(e){setError(e instanceof ReviewError?e.message:"Unable to prepare this copy. Check the attachments.")}
     finally{pending.current=false;lock(false)}
   }
