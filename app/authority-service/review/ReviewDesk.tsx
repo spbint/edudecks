@@ -45,6 +45,8 @@ function Work({sample}:{sample:Sample}){return <article className={s.sample}><sm
 type Preview = { input:Params; sample:Sample; statement:string; files:EvidenceFile[];extra:Sample[] };
 type Send = (kind:string, values:Params)=>Promise<void>;
 function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
+  const reply=review.state==="asked";
+  const [attach,setAttach]=useState(false);
   const [count,setCount]=useState(0);
   const [people,setPeople]=useState<{id:string;label:string}[]>([]);
   const [journal,setJournal]=useState(false);
@@ -77,6 +79,11 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
     setCompressing(true);setError("");
     try{
       const value=(k:string)=>String(data.get(k)??"").trim();
+      if(reply&&!attach){
+        if(!value("statement"))throw new ReviewError("Enter your reply.");
+        await send("reply",{text:value("statement")});
+        return;
+      }
       const picked=journal?entries.find(x=>x.id===value("sample")):undefined;
       if(journal&&!picked) throw new ReviewError("Select a matching learner and work sample.");
       const sample= picked ?? {title:value("title"),body:value("body"),observed_on:value("observed_on")};
@@ -94,18 +101,20 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
     finally{setCompressing(false)}
   }
   return <section className={s.card}>
-    <form onSubmit={prepare} hidden={!!preview}><h2>Your response</h2>
+    <form onSubmit={prepare} hidden={!!preview}><h2>{reply?"Respond to the officer":"Your response"}</h2>
       <p>Already using MyLearna Homeschool? Choose work in <a href="/my-portfolio">My Portfolio</a> or preview a PDF in <a href="/my-reports">My Reports</a> and select Submit to Authority. You can also respond directly below.</p>
       <fieldset disabled={compressing||busy} style={{border:0,padding:0,margin:0,minWidth:0}}>
-      <label>What has changed and what comes next?<textarea name="statement" rows={3} maxLength={2000} required/></label>
+      <label>{reply?"Your reply":"What has changed and what comes next?"}<textarea name="statement" rows={3} maxLength={reply?1200:2000} required/></label>
+      {reply&&<label className={s.check}><input type="checkbox" checked={attach} onChange={event=>{setAttach(event.target.checked);setError("")}}/>Attach evidence to this reply</label>}
+      {(!reply||attach)&&<>
       <div className={s.actions}>
         <button type="button" className={journal?s.secondary:s.primary} aria-pressed={!journal} onClick={()=>void choose(false)}>New example</button>
         <button type="button" className={journal?s.primary:s.secondary} aria-pressed={journal} onClick={()=>void choose(true)}>My portfolio</button>
       </div>
-      {journal?<><p>Choose the matching learner yourself. Only the selected text and date will be copied. Journal photos and reflections stay private.</p>
+      {journal?<><p>Confirm the matching learner to link the portfolio on submission. Only the selected text and date will be copied. Journal photos and reflections stay private.</p>
         <label>Homeschool learner<select name="learner" required value={learner} onChange={e=>void choose(true,e.target.value)}>
           <option value="">Choose learner</option>{people.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
-        {waiting?<p role="status">Checking your portfolio…</p>:!people.length?<p>No eligible learner found. You can add a new example instead.</p>:learner&&
+        {waiting?<p role="status">Checking your portfolio…</p>:!people.length?<p>No unique first name and surname match. Check the family profile or add a new example.</p>:learner&&
           <label>Work sample<select required name="sample" key={learner} defaultValue=""><option value="">Choose a sample</option>
           {entries.map(x=><option key={x.id} value={x.id}>{x.title} · {date(x.observed_on)}</option>)}</select>
           <small>{entries.length?"Up to 40 recent individual entries.":"No suitable individual entries. Try New example."}</small></label>}
@@ -119,22 +128,22 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
       {count>0&&<button type="button" className={s.link} onClick={()=>setCount(count-1)}>Remove last example</button>}</div>
       <label>Photos or PDFs (optional)<input type="file" multiple name="photo" accept="image/jpeg,image/png,image/webp,application/pdf"/>
       <small>Up to 4 files. PDFs up to 1 MB each, photos up to 8 MB before resizing. Combined limit after resizing is 2 MB. PDFs are shared in full, including metadata.</small></label>
-      <small>Use fictional material only. Check the resized image in the preview.</small>
+      <small>Use fictional material only. Check the resized image in the preview.</small></>}
       {error&&<p className={s.alert} role="alert">{error}</p>}
-      <button type="submit" className={s.primary} disabled={waiting||compressing}>Preview submission</button></fieldset>
+      <button type="submit" className={s.primary} disabled={waiting||compressing}>{reply&&!attach?"Send reply":"Preview submission"}</button></fieldset>
     </form>
     {preview&&<form onSubmit={e=>{e.preventDefault();void send("submit",preview.input)}}>
       <h2>Preview submission</h2><p>{review.learner} · {review.authority}</p><p>{preview.statement}</p><Work sample={preview.sample}/>
       {preview.extra.map((x,i)=><Work key={i} sample={x}/>)}<Attachments files={preview.files}/>
       <label className={s.check}><input type="checkbox" name="confirm" required/>I confirm this is the correct learner and want to share this dated copy with the authority. Later journal edits will not change it.</label>
       <div className={s.actions}><button type="button" disabled={busy} className={s.secondary} onClick={()=>setPreview(null)}>Edit</button>
-      <button className={s.primary} disabled={busy}>Submit evidence</button></div></form>}
+      <button className={s.primary} disabled={busy}>{reply?"Send reply with evidence":"Submit evidence"}</button></div></form>}
   </section>
 }
 
 function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string};r:Review;busy:boolean;send:Send}){
   const [mode,setMode]=useState<"question"|"record"|null>(null);
-  const officer=r.role==="officer", action=(r.state==="new"||r.state==="done")&&officer?"request":r.state==="ready"&&officer?mode:r.state==="asked"&&!officer?"reply":null;
+  const officer=r.role==="officer", action=(r.state==="new"||r.state==="done")&&officer?"request":r.state==="ready"&&officer?mode:null;
   if(!action)return officer&&r.state==="ready"?<div className={s.actions}><button className={s.secondary} onClick={()=>setMode("question")}>Ask a question</button>
     <button className={s.primary} onClick={()=>setMode("record")}>Record outcome</button></div>:null;
   return <form className={s.card} onSubmit={e=>{
@@ -146,7 +155,7 @@ function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string}
      action==="record"?<><h2>Record review outcome</h2><p>This finding applies to this evidence request. Registration is separate.</p>
      <label>Finding<select name="finding" required defaultValue=""><option value="">Choose a finding</option><option value="sufficient">Evidence sufficient</option><option value="visit">Discuss at next visit</option></select></label>
      <label>Reason and next step<textarea name="reason" required rows={3} maxLength={1500}/></label><label className={s.check}><input name="confirm" type="checkbox" required/>I have reviewed the evidence and replies.</label></>:
-     <label>{action==="reply"?"Your reply":"Your question"}<textarea name="text" required rows={3} maxLength={1200}/></label>}
+     <label>Your question<textarea name="text" required rows={3} maxLength={1200}/></label>}
     <div className={s.actions}>{mode&&<button type="button" className={s.secondary} disabled={busy} onClick={()=>setMode(null)}>Cancel</button>}
     <button type="submit" className={s.primary} disabled={busy}>{({record:"Save outcome",question:"Send question",request:"Request evidence",reply:"Send reply"})[action]}</button></div>
   </form>
@@ -157,7 +166,7 @@ async function readReview(id:string):Promise<Detail>{
   const args={p_enrolment_id:id};
   const record=await rpc<Review>("read",args);
   const receipts:Detail["receipts"]={};
-  for(const ev of record.events.filter(e=>e.action==="submit")){
+  for(const ev of record.events.filter(e=>e.action==="submit"||(e.action==="reply"&&e.data.samples))){
     const receipt=await rpc<Receipt|null>("files",{...args,p_revision:ev.version});
     if(!receipt)continue;
     for(const f of receipt.files){
@@ -186,18 +195,22 @@ function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
         <strong>{actions[e.action]} · {activityTime(e.at)}</strong>
         <p>{e.data.focus} {e.data.prompt}{e.data.statement}{e.data.text}{e.data.finding} {e.data.reason}</p>
         {e.data.samples?.map((x,i)=><Work key={i} sample={x}/>)}<Attachments files={receipts[e.version]?.files??[]}/></article>)}</details>}
-      {r.events.filter(e=>e.version>=lastRequest).map(({action,role,at,version,data})=><section className={s.card} key={version}>
+      {!officer&&r.state==="asked"&&<button className={s.primary} onClick={()=>document.getElementById("reply-options")?.scrollIntoView()} type="button">Go to question and reply ↓</button>}
+      {r.events.filter(e=>e.version>=lastRequest).map(({action,role,at,version,data})=><section className={s.card} id={action==="question"&&version===r.version?"reply-options":undefined} key={version}>
         {action==="request"?<><h2>{data.focus} review</h2><p>{data.prompt}</p><small>Due {date(data.due)}</small></>:
-        action==="submit"?<><h2>{officer?"Submitted evidence":"Your submitted copy"}</h2>
+        action==="submit"||(action==="reply"&&data.samples)?<><h2>{action==="reply"?"Guardian reply with evidence":""}{action==="submit"&&(officer?"Submitted evidence":"Your submitted copy")}</h2>
           <small>{receipts[version]?.source==="portfolio"?"Selected portfolio entry":"Guardian example"} · {activityTime(at)}</small>
-          <h3>Guardian statement</h3><p>{data.statement}</p>{data.samples.map((x,i)=><Work key={i} sample={x}/>)}
+          <h3>{action==="reply"?"Reply":"Guardian statement"}</h3><p>{data.statement||data.text}</p>{data.samples.map((x,i)=><Work key={i} sample={x}/>)}
           <Attachments files={receipts[version]?.files??[]}/></>:
         action==="record"?<><h2>{data.finding==="sufficient"?"Evidence sufficient":"Discuss at next visit"}</h2><p>{data.reason}</p>
           <small>Recorded {activityTime(at)} · This finding does not decide registration.</small></>:
          <div className={s.message} data-role={role}><strong>{role==="officer"?"Question from the officer":"Guardian reply"}</strong><p>{data.text}</p><small>{activityTime(at)}</small></div>}
       </section>)}
-      {r.state==="waiting"&&!officer?<Respond review={r} busy={busy} send={send}/>:officer&&r.state==="done"&&!another?<button className={s.secondary} onClick={()=>start(true)}>Start another review</button>:<Decision key={JSON.stringify(template)} template={template} r={r} busy={busy} send={send}/>}
+      {(r.state==="waiting"||r.state==="asked")&&!officer?<Respond review={r} busy={busy} send={send}/>:officer&&r.state==="done"&&!another?<button className={s.secondary} onClick={()=>start(true)}>Start another review</button>:<Decision key={JSON.stringify(template)} template={template} r={r} busy={busy} send={send}/>}
     </div><aside className={s.stack}>
+      {!officer&&r.events.some(e=>["submit","reply"].includes(e.action))&&<section className={s.card}><h2>Submission receipts</h2>
+        {r.events.filter(e=>["submit","reply"].includes(e.action)).reverse().map(e=><p key={e.version}><strong>{e.action==="reply"?"Reply":"Evidence"} received · Revision {e.version}</strong><br/>{activityTime(e.at)} · {receipts[e.version]?.files.length??0} files</p>)}
+      </section>}
       <section className={s.card}><h2>Review details</h2><p>{r.authority}</p><small>{officer?"Review officer":"Authorised guardian"} · Revision {r.version}</small></section>
       {r.events.some(e=>e.action==="record")&&<section className={s.card}><h2>Review record</h2>
       <button className={s.secondary} onClick={async()=>{try{
@@ -214,10 +227,12 @@ function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
 }
 
 function Dashboard({rows,office,open}:{rows:Case[];office:boolean;open:(id:string)=>void}){
-  const [filter,setFilter]=useState("all");
+  const tab=typeof window==="undefined"?"":location.hash.slice(1);
+  const familyTab=["requests","submitted","outcomes","deadlines"].includes(tab);
+  const [filter,setFilter]=useState(familyTab&&tab!=="requests"?tab:"all");
   const [query,setQuery]=useState("");
   const [limit,setLimit]=useState(25);
-  const [scope,setScope]=useState<Case["role"]>(office?"officer":"guardian");
+  const [scope,setScope]=useState<Case["role"]>(office&&!familyTab?"officer":"guardian");
   const staff=scope==="officer";
   const now=new Date();
   const items=prepareQueue(rows.filter(x=>x.role===scope),now);
@@ -229,7 +244,7 @@ function Dashboard({rows,office,open}:{rows:Case[];office:boolean;open:(id:strin
   const percent=count("active")?Math.round(100*count("done")/count("active")):0;
   const stats=staff?[["active","Active learners","◉"],["ready","Ready to review","✓"],["awaiting","Awaiting family","◷"],["late","Overdue","!"]]
     :[["action","Your next steps","→"],["done","Reviewed","✓"],["soon","Due within 7 days","◷"],["late","Overdue","!"]];
-  const labels: Record<string,string>={...states,all:"All reviews",active:"Active learners",action:"Your next steps",awaiting:"Awaiting family",late:"Overdue",soon:"Due within 7 days"};
+  const labels: Record<string,string>={...states,submitted:"Submitted evidence",outcomes:"Review outcomes",deadlines:"Reporting deadlines",all:"All reviews",active:"Active learners",action:"Your next steps",awaiting:"Awaiting family",late:"Overdue",soon:"Due within 7 days"};
   return <>
     <div className={s.title}><div><h1>{staff?"Review dashboard":"Your evidence requests"}</h1>
       <p>{staff?"Your assigned reviews":"Select a learner to see their request and submitted copy."}</p></div>
@@ -284,7 +299,8 @@ export default function ReviewDesk({office,userId,registrar=false}:{registrar?:b
     } catch(e){if(n===epoch.current)setError(errorMessage(e))}
   },[]);
   useEffect(()=>{
-    void open();
+    const target=/^#case=([a-f0-9-]{36})$/i.exec(location.hash)?.[1];
+    void open(target);
     const {data}=supabase.auth.onAuthStateChange((type,session)=>{
       if(type==="SIGNED_OUT"||session?.user.id!==userId){epoch.current++;setDetail(null);setRows(null);location.replace("/authority-service/access")}
     });
@@ -350,12 +366,15 @@ export default function ReviewDesk({office,userId,registrar=false}:{registrar?:b
       if(kind==="submit")await rpc("bundle",{...args,...values});
       else await rpc("write",{...args,p_action:kind,p_data:values});
       if(liveBackend)void fetch("/api/authority-service/notifications",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:args.p_key}),keepalive:true}).catch(()=>{});
-      if(n===epoch.current)await open(r.id);
+      if(n===epoch.current){
+        await open(r.id);
+        if(n+1===epoch.current&&r.role==="guardian")setNotice("Response received. See Submission receipts for the date and revision.");
+      }
     }catch(e){
       if(n===epoch.current){const msg=errorMessage(e);setError(msg);if(msg===safeError||msg===stale){setDetail(null);retry.current=null}}
     }finally{if(n===epoch.current){pending.current=false;setBusy(false)}}
   };
-  const dashboard=()=>void open();
+  const dashboard=()=>{history.replaceState(null,"",location.pathname);void open()};
   const home=office?"/authority-service/office":"/authority-service/access";
   const leave=async()=>{epoch.current++;setRows(null);setDetail(null);retry.current=null;
     const {error}=await supabase.auth.signOut({scope:"local"});
@@ -364,6 +383,7 @@ export default function ReviewDesk({office,userId,registrar=false}:{registrar?:b
     <aside className={s.rail}><div><MyLearnaIdentity descriptor={false}/><strong>Governance</strong></div>
       <nav><button className={s.active} onClick={dashboard}>Review dashboard</button>
         <a href={home}>{office?"Learner register":"My enrolments"}</a></nav>
+      {!office&&<a href="/my-day">Back to My Day</a>}
       <small>Private pilot · Fictional records</small><button onClick={()=>void leave()}>Sign out</button></aside>
     <div className={s.workspace}><header className={s.bar}><strong>MyLearna Governance</strong><a href={home}>{office?"Register":"Account"}</a>
       <button className={s.link} onClick={()=>void leave()}>Sign out</button></header>

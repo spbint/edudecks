@@ -42,3 +42,8 @@ it("accepts a scheduled run only in the enabled environment",async()=>{
  expect(rpc).toHaveBeenCalledWith("authority_review_dispatch",{p_key:null});
  vi.stubEnv("VERCEL_ENV","preview");expect((await tick()).status).toBe(403);
 });
+
+it.each([["https://mylearna.com",204],["https://mylearna.com.example.test",403]] as const)("checks pilot origin %s",async(origin,code)=>{
+ rpc.mockResolvedValueOnce({data:[]});
+ expect((await POST(new Request(address,{method:"POST",headers:{origin,"content-type":"application/json"},body:JSON.stringify({key})}))).status).toBe(code);
+});

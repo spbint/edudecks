@@ -48,7 +48,7 @@ export async function GET(request:Request){
   return dispatch(null);
 }
 export async function POST(request:Request){
-  if(!enabled()||request.headers.get("origin")!=="https://www.mylearna.com"||request.headers.get("content-type")!=="application/json")return status(403);
+  if(!enabled()||!["https://www.mylearna.com","https://mylearna.com"].includes(request.headers.get("origin")??"")||request.headers.get("content-type")!=="application/json")return status(403);
   const key=(await request.json().catch(()=>null))?.key;
   if(typeof key!=="string"||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(key))return status(400);
   if(!await getAuthenticatedRouteUser())return status(403);
