@@ -8,6 +8,7 @@ import {prepareFile, ReviewError, type EvidenceFile} from "./shareFiles";
 import Image from "next/image";
 import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
 import { supabase } from "@/lib/supabaseClient";
+import {Administration,type Office} from "./Administration";
 import { Planning,Management } from "./Operations";
 import s from "./review.module.css";
 
@@ -322,7 +323,7 @@ function Dashboard({rows,office,open}:{rows:Case[];office:boolean;open:(id:strin
     </div></>;
 }
 
-export default function ReviewDesk({office,userId,registrar=false}:{registrar?:boolean;office:boolean;userId:string}){
+export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{offices?:Office[];registrar?:boolean;office:boolean;userId:string}){
   const [rows,setRows]=useState<Case[]|null>(null);
   const [detail,setDetail]=useState<Detail|null>(null);
   const [error,setError]=useState("");
@@ -440,6 +441,7 @@ export default function ReviewDesk({office,userId,registrar=false}:{registrar?:b
           {changed&&detail&&<button className={s.link} disabled={busy} onClick={()=>void open(detail.record.id)}>Load update</button>}
           {notice&&rows&&<button className={s.link} onClick={()=>setNotice("")}>Dismiss</button>}
         </div>}
+        {rows&&office&&offices.map(o=><Administration key={o.id} office={o} refresh={()=>void open()}/>)}
         {rows&&registrar&&<Management/>}
         {detail?<Current key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?<Dashboard rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
       </main></div></div>;

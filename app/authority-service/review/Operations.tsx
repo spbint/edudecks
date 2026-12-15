@@ -21,7 +21,7 @@ export function Planning({id,apply}:{id:string;apply?:(template:Template)=>void}
     const result=await supabase.rpc("authority_review_planning",{p_enrolment_id:id,p_command:command,p_data:values});
     if(result.error)throw Error();
     set(result.data);
-    if(command!=="read")say(command==="cancel"?"Scheduled request cancelled.":command==="template"?"Template saved for your authority.":"Future review dates saved.");
+    if(command!=="read")say(command==="cancel"?"Scheduled request cancelled.":"Future review dates saved.");
    }catch{set(null);say("Could not confirm this action. Check access and dates, then reload the plans.")}
    finally{lock(false)}
  }
@@ -33,12 +33,12 @@ export function Planning({id,apply}:{id:string;apply?:(template:Template)=>void}
  <details><summary>Jurisdictions and future requests</summary>
  <p>Templates are shared within this authority. Use approved wording and omit personal details. The officer remains responsible for each decision.</p>
  <fieldset disabled={busy}>
- <label>Choose a template<select defaultValue="" onChange={e=>{const t=data.templates.find(t=>t.id===e.target.value);if(t){F(t.focus);P(t.prompt);R(t.jurisdiction)}}}>
+ <label>Choose a template<select defaultValue="" onChange={e=>{const t=data.templates.find(t=>t.id===e.target.value);if(t){F(t.focus);P(t.prompt);R(t.jurisdiction)}else{R("");F("");P("")}}}>
  <option value="">Custom request</option>{data.templates.map(t=><option key={t.id} value={t.id}>{t.jurisdiction} · {t.focus}</option>)}</select></label>
- <label>Jurisdiction or policy version<input maxLength={100} value={region} onChange={e=>R(e.target.value)}/></label>
+ {region&&<small>Selected jurisdiction · {region}</small>}
  <label>Learning area<input maxLength={80} value={focus} onChange={e=>F(e.target.value)}/></label>
  <label>Evidence requirements<textarea rows={5} maxLength={800} value={prompt} onChange={e=>P(e.target.value)}/></label>
- <button className={s.secondary} disabled={!region.trim()||!focus.trim()||!prompt.trim()} onClick={()=>void run("template",{jurisdiction:region,focus,prompt})}>Save shared template</button>
+ <small>Authority administrators publish shared templates in Authority administration.</small>
  {apply&&<button className={s.link} onClick={()=>apply({id:"",focus,prompt,jurisdiction:region})}>Use in current request</button>}
  <form onSubmit={e=>{
    e.preventDefault();
