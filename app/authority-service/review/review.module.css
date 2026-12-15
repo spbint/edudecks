@@ -334,6 +334,6 @@
 
 .stack section[id], .stack div[id] { scroll-margin-top: 6rem; }
 .stack .actions a { color: #214cb8; font-weight: 700; text-underline-offset: .2em; padding-block: .5rem; }
-.stack .card form { display: grid; gap: 1rem; min-width: 0; }
+@media screen { .stack .card form { display: grid; gap: 1rem; min-width: 0; } }
 .stack .card form[hidden] { display: none; }
 .stack .card p { white-space: pre-line; overflow-wrap: anywhere; }
