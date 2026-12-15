@@ -5,7 +5,7 @@ export const states = {
 export type State = keyof typeof states;
 export type Case = {
   id: string; role: "officer" | "guardian"; learner: string; authority: string;
-  state: State; focus?: string; due?: string;
+  state: State; submitted?: boolean; reviewed?: boolean; focus?: string; due?: string;
 };
 
 export function dayKey(now: Date, days = 0) {
@@ -28,6 +28,9 @@ export function prepareQueue(rows: Case[], now: Date) {
       : row.state === "asked" ? "Reply to officer" : row.state === "waiting" ? "Submit evidence" : "";
     const priority = late ? 0 : action ? 1 : soon ? 2 : row.state === "closed" ? 5 : row.state === "done" ? 4 : 3;
     const filters = ["all", row.state];
+    if(row.submitted) filters.push("submitted");
+    if(row.reviewed) filters.push("outcomes");
+    if(deadline) filters.push("deadlines");
     if (active) filters.push("active");
     if (late) filters.push("late");
     if (soon) filters.push("soon");

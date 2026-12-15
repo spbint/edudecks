@@ -58,8 +58,8 @@ export async function saveRecord({record:r,receipts}:Detail){
    if(e.action==="request"&&e.version>1){flush();header()}
    paragraph(e.role.toUpperCase()+"   /   "+new Date(e.at).toISOString().slice(0,16).replace("T"," ")+" UTC   /   REVISION "+e.version,22,800,blue);
    if(e.action==="request"){paragraph(d.focus+"   ·   Due "+d.due,32,800);paragraph(d.prompt)}
-   else if(e.action==="submit"){
-     paragraph("Guardian statement",30,800);paragraph(d.statement);
+   else if(e.action==="submit"||(e.action==="reply"&&d.samples)){
+     paragraph(e.action==="reply"?"Guardian reply":"Guardian statement",30,800);paragraph(d.statement||d.text);
      for(const sample of d.samples){paragraph(sample.title+"   ·   "+sample.observed_on,28,700);paragraph(sample.body)}
      for(const [i,file] of (receipts[e.version]?.files??[]).entries()){
        paragraph("Attachment "+(i+1)+"   ·   "+file.kind.toUpperCase()+"   ·   SHA-256 "+file.digest,21,500,slate);

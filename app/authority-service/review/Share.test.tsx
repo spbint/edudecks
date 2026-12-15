@@ -37,17 +37,19 @@ async function choose(){
   fireEvent.change(screen.getByLabelText(/Your statement/),{target:{value:"Progress"}});
   fireEvent.click(screen.getByText("Preview submission"));
   await screen.findByText("What the officer will receive");
-  expect(rpc.mock.calls.some(c=>c[0]==="authority_review_bundle")).toBe(false);
+  expect(rpc.mock.calls.some(c=>c[0]==="authority_review_share")).toBe(false);
 }
 it("sends only previewed material after confirmation, distinguishes plans and omits private reflections",async()=>{
   await choose();
   fireEvent.click(screen.getByLabelText(/I confirm/));
   fireEvent.click(screen.getByText("Send to authority"));
   await screen.findByText("Evidence submitted");
-  const input=rpc.mock.calls.find(c=>c[0]==="authority_review_bundle")?.[1];
-  expect(input.p_direct.body).toContain("planned only");
-  expect(input.p_extra[0].body).toContain("I made quarters");
+  const input=rpc.mock.calls.find(c=>c[0]==="authority_review_share")?.[1];
+  expect(input.p_samples[0].body).toContain("planned only");
+  expect(input.p_samples[1].body).toContain("I made quarters");
   expect(JSON.stringify(input)).not.toContain("PRIVATE");
+  expect(input.p_child).toBe("sky");
+  expect(input.p_sources).toHaveLength(2);
   expect(input.p_version).toBe(2);
 });
 it("stops if the learner is no longer available",async()=>{
@@ -56,5 +58,5 @@ it("stops if the learner is no longer available",async()=>{
   fireEvent.click(screen.getByLabelText(/I confirm/));
   fireEvent.click(screen.getByText("Send to authority"));
   await waitFor(()=>expect(screen.getByRole("alert")).toBeTruthy());
-  expect(rpc.mock.calls.some(c=>c[0]==="authority_review_bundle")).toBe(false);
+  expect(rpc.mock.calls.some(c=>c[0]==="authority_review_share")).toBe(false);
 });

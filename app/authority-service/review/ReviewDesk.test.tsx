@@ -38,3 +38,34 @@ it("protects drafts and clears access on a permission failure",async()=>{
   await waitFor(()=>expect(screen.queryByText("Test learner")).toBeNull());
   expect(screen.getByRole("alert")).toBeTruthy();
 });
+it("opens the linked guardian question, previews a sample and reloads its receipt",async()=>{
+ const id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+ history.replaceState(null,"","#case="+id);
+ const at="2026-12-15T09:00:00Z";
+ const asked={...record,id,role:"guardian",version:3,state:"asked",events:[{version:3,role:"officer",action:"question",at,data:{text:"More maths?"}}]};
+ let submitted=false;
+ rpc.mockImplementation(async(name:string,args)=>{
+   if(name==="authority_review_bundle"){
+     expect(args.p_version).toBe(3);
+     expect(args.p_statement).toBe("Progress");
+     submitted=true;
+     return {data:{version:4}};
+   }
+   if(name==="authority_review_files")return {data:{files:[],source:"direct"}};
+   return {data:submitted?{...asked,state:"ready",version:4,events:[...asked.events,{version:4,role:"guardian",at,action:"reply",data:{text:"Progress",samples:[]}}]}:asked};
+ });
+ try{
+   render(<ReviewDesk userId="guardian" office={false}/>);
+   fireEvent.change(await screen.findByLabelText("Your reply"),{target:{value:"Progress"}});
+   fireEvent.click(screen.getByLabelText(/Attach evidence to this reply/));
+   fireEvent.change(screen.getByLabelText("Sample title"),{target:{value:"Maths"}});
+   fireEvent.change(screen.getByLabelText("Observation date"),{target:{value:"2026-12-15"}});
+   fireEvent.change(screen.getByLabelText(/What did the learner/),{target:{value:"Counted by tens"}});
+   fireEvent.click(screen.getByText("Preview submission"));
+   expect(await screen.findByText("Counted by tens",{selector:"p"})).toBeTruthy();
+   expect(submitted).toBe(false);
+   fireEvent.click(screen.getByLabelText(/I confirm/));
+   fireEvent.click(screen.getByText("Send reply with evidence"));
+   expect(await screen.findByText(/Reply received · Revision 4/)).toBeTruthy();
+ }finally{history.replaceState(null,"",location.pathname)}
+});

@@ -1,5 +1,6 @@
 "use client";
 
+import {AuthorityLinks,AuthorityNotice,useFamilyReviews} from "@/app/authority-service/review/FamilyAccess";
 import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -660,6 +661,7 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
   const searchParams = useSearchParams();
   const { user } = useAuthUser();
   const workspace = useCleanFamilyWorkspace();
+  const authorityRows = useFamilyReviews(user?.id);
   const mobileCompanion = useMobileCompanion();
   const [openMobileNav, setOpenMobileNav] = React.useState<MobileNavKey | null>(null);
   const [mobileCaptureEditing, setMobileCaptureEditing] = React.useState(false);
@@ -1225,6 +1227,7 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
             position: "sticky",
             top: 0,
             height: "100vh",
+            overflowY: "auto",
             borderRight: `1px solid ${v2Tokens.border}`,
             background: "rgba(255,255,255,0.92)",
             boxShadow: "10px 0 30px rgba(23,32,75,0.035)",
@@ -1265,6 +1268,7 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
                 ))}
               </div>;
             })}
+            <AuthorityLinks rows={authorityRows}/>
           </nav>
 
         </aside>
@@ -1360,6 +1364,7 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
 
           <main className={`mylearna-v2-content-main${focusedCaptureRoute ? " mylearna-v2-quick-capture-content" : ""}`} style={{ padding: "clamp(16px, 3vw, 28px)" }}>
             <div className="mylearna-v2-content-inner" style={{ maxWidth: 1240, margin: "0 auto", display: "grid", gap: 18 }}>
+              {isActive(pathname, dayNavItem.matches) && <AuthorityNotice rows={authorityRows}/>}
               {children}
               {!mobileCompanion ? (
                 <div
@@ -1414,6 +1419,7 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
                 ))}
               </div>
             ))}
+            <AuthorityLinks rows={authorityRows}/>
             <Link
               href={buildShellLearnerHref("/my-profile", shellLearnerId)}
               onClick={() => closeMobileMore(false)}

@@ -18,11 +18,12 @@ type Job={id:string;kind:keyof typeof messages;email:string};
 const url="https://www.mylearna.com/authority-service/review";
 const status=(code:number)=>new Response(null,{status:code,headers:{"Cache-Control":"private, no-store"}});
 async function dispatch(key:string|null){
-  const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secret=process.env.AUTHORITY_NOTIFICATION_SECRET;
+  const publicKey=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const from=resolveMylearnaEmailFrom(),api=resolveResendApiKey();
-  if(!secret||!from||!api)return status(503);
-  const client=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,secret,{auth:{persistSession:false,autoRefreshToken:false}});
-  const {data,error}=await client.rpc("authority_review_dispatch",{p_key:key});
+  if(!publicKey||!secret||!from||!api)return status(503);
+  const client=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,publicKey,{auth:{persistSession:false,autoRefreshToken:false}});
+  const {data,error}=await client.rpc("authority_review_mail_job",{p_operation:"dispatch",p_secret:secret,p_id:key});
   if(error||!Array.isArray(data))return status(503);
   let failures=0;
   for(const job of data as Job[]){
@@ -35,7 +36,7 @@ async function dispatch(key:string|null){
           text:[message,"Sign in to view your review dashboard.",url].join("\n\n"),
           html:'<div style="max-width:520px;margin:auto;font:16px/1.55 Arial,sans-serif;color:#17254c;padding:24px"><strong style="color:#2857db">MyLearna Governance</strong><h1 style="font-size:23px">'+message+'</h1><p>Sign in to view the details securely.</p><p><a style="display:inline-block;background:#214bbd;color:white;padding:12px 18px;border-radius:8px" href="'+url+'">Open review dashboard</a></p></div>'})});
       if(!result.ok||!(await result.json())?.id){failures++;continue}
-      const ack=await client.rpc("authority_review_ack",{p_id:job.id});
+      const ack=await client.rpc("authority_review_mail_job",{p_operation:"ack",p_secret:secret,p_id:job.id});
       if(ack.error)failures++;
     }catch{failures++}
     if(!key)await new Promise(resolve=>setTimeout(resolve,600));
@@ -48,7 +49,7 @@ export async function GET(request:Request){
   return dispatch(null);
 }
 export async function POST(request:Request){
-  if(!enabled()||request.headers.get("origin")!=="https://www.mylearna.com"||request.headers.get("content-type")!=="application/json")return status(403);
+  if(!enabled()||!["https://www.mylearna.com","https://mylearna.com"].includes(request.headers.get("origin")??"")||request.headers.get("content-type")!=="application/json")return status(403);
   const key=(await request.json().catch(()=>null))?.key;
   if(typeof key!=="string"||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(key))return status(400);
   if(!await getAuthenticatedRouteUser())return status(403);
