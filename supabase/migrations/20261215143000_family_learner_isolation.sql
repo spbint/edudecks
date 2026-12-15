@@ -299,15 +299,84 @@ end;
 $function$
 ;
 
--- A trusted operator verifies the household independently before a guardian can confirm.
--- No backfill from names, existing submissions or account membership.
+-- A proposal grants no access. Its random ID binds the independent check to
+-- one guardian, household, child, authority and enrolment.
 create table authority_enrolment_private.verified_pairings (
- enrolment_id uuid primary key references authority_enrolment_private.enrolments(id),
- guardian_id uuid not null, family_id uuid not null, learner_id uuid not null,
- verified_at timestamptz not null default now(), verification_ref text not null check(btrim(verification_ref)<>'')
+ id uuid primary key default gen_random_uuid(),
+ enrolment_id uuid not null references authority_enrolment_private.enrolments(id),
+ authority_id uuid not null, guardian_id uuid not null, family_id uuid not null, learner_id uuid not null,
+ proposed_at timestamptz not null default now(),
+ verified_at timestamptz, verified_by uuid, verification_ref text,
+ confirmed_at timestamptz, revoked_at timestamptz, revoked_by uuid,
+ check(verified_by is distinct from guardian_id),
+ check((verified_at is null)=(verified_by is null) and (verified_at is null)=(verification_ref is null)),
+ check(confirmed_at is null or verified_at is not null),
+ check((revoked_at is null)=(revoked_by is null))
 );
+create unique index one_current_pairing on authority_enrolment_private.verified_pairings(enrolment_id) where revoked_at is null;
 alter table authority_enrolment_private.verified_pairings enable row level security;
 revoke all on authority_enrolment_private.verified_pairings from public,anon,authenticated;
+
+create function public.authority_propose_pairing(p_enrolment uuid,p_family uuid,p_child uuid)
+returns uuid language plpgsql security definer set search_path='' as $$
+declare proposal uuid;
+begin
+ perform 1 from authority_enrolment_private.enrolments where id=p_enrolment and guardian_user_id=auth.uid() for update;
+ if not found or authority_enrolment_private.live_reviewer(p_enrolment) is distinct from 'guardian' then
+  raise exception using errcode='42501',message='Review unavailable.';
+ end if;
+ insert into authority_enrolment_private.verified_pairings(enrolment_id,authority_id,guardian_id,family_id,learner_id)
+ select e.id,e.authority_id,e.guardian_user_id,m.family_id,l.id
+ from authority_enrolment_private.enrolments e
+ join public.family_members m on m.user_id=e.guardian_user_id and m.role in ('owner','parent')
+ join public.learners l on l.family_id=m.family_id
+ where e.id=p_enrolment and e.closed_at is null and e.claimed_at is not null and e.guardian_user_id=auth.uid()
+ and l.id=p_child and m.family_id=p_family
+ and not exists(select from authority_enrolment_private.family_links b where b.enrolment_id=e.id
+ and (b.family_id<>m.family_id or b.learner_id<>l.id or b.guardian_id<>e.guardian_user_id))
+ for share of m,l
+ returning id into proposal;
+ if proposal is null then raise exception using errcode='PT409',message='Pairing unavailable.'; end if;
+ return proposal;
+end $$;
+
+-- Registrar verifies an exact proposal using an independent case reference.
+-- Never return private profile data to the registrar.
+create function public.authority_verify_pairing(p_enrolment uuid,p_proposal uuid,p_reference text)
+returns void language plpgsql security definer set search_path='' as $$
+declare e authority_enrolment_private.enrolments;
+begin
+ e:=authority_enrolment_private.lock_case(p_enrolment,true);
+ if e.closed_at is not null or e.claimed_at is null or auth.uid()=e.guardian_user_id
+ or coalesce(length(btrim(p_reference)),0) not between 1 and 120 then
+  raise exception using errcode='42501',message='Verification unavailable.';
+ end if;
+ update authority_enrolment_private.verified_pairings v
+ set verified_at=now(),verified_by=auth.uid(),verification_ref=btrim(p_reference)
+ where v.id=p_proposal and v.enrolment_id=e.id and v.authority_id=e.authority_id and v.guardian_id=e.guardian_user_id
+ and v.revoked_at is null and v.verified_at is null and v.confirmed_at is null
+ and exists(select from public.family_members m join public.learners l using(family_id)
+ where m.user_id=v.guardian_id and m.role in ('parent','owner') and m.family_id=v.family_id and l.id=v.learner_id);
+ if not found then raise exception using errcode='PT409',message='Verification unavailable.'; end if;
+end $$;
+
+create function public.authority_revoke_pairing(p_enrolment uuid,p_proposal uuid)
+returns void language plpgsql security definer set search_path='' as $$
+declare e authority_enrolment_private.enrolments;
+begin
+ select * into e from authority_enrolment_private.enrolments where id=p_enrolment and guardian_user_id=auth.uid() for update;
+ if not found then
+  e:=authority_enrolment_private.lock_case(p_enrolment,true);
+ elsif authority_enrolment_private.live_reviewer(p_enrolment) is distinct from 'guardian' then
+  raise exception using errcode='42501',message='Review unavailable.';
+ end if;
+ update authority_enrolment_private.verified_pairings v set revoked_at=now(),revoked_by=auth.uid()
+ where v.id=p_proposal and v.enrolment_id=e.id and v.authority_id=e.authority_id and v.revoked_at is null;
+ if not found then raise exception using errcode='PT409',message='Pairing unavailable.'; end if;
+end $$;
+
+revoke all on function public.authority_propose_pairing(uuid,uuid,uuid),public.authority_verify_pairing(uuid,uuid,text),public.authority_revoke_pairing(uuid,uuid) from public,anon,authenticated;
+grant execute on function public.authority_propose_pairing(uuid,uuid,uuid),public.authority_verify_pairing(uuid,uuid,text),public.authority_revoke_pairing(uuid,uuid) to authenticated;
 
 create or replace function authority_enrolment_private.paired_child(eid uuid)
 returns jsonb language plpgsql security definer set search_path='' as $$
@@ -315,9 +384,9 @@ begin
  if authority_enrolment_private.live_reviewer(eid) is distinct from 'guardian' then
   raise exception using errcode='42501',message='Review unavailable.';
  end if;
- return (select jsonb_build_object('id',l.id,'familyId',f.id,'family',coalesce(nullif(btrim(f.display_name),''),'Homeschool family'),'label',e.learner_label)
+ return (select jsonb_build_object('proposal',v.id,'confirmed',v.confirmed_at is not null,'id',l.id,'familyId',f.id,'family',coalesce(nullif(btrim(f.display_name),''),'Homeschool family'),'label',concat_ws(' ',l.first_name,l.surname))
  from authority_enrolment_private.enrolments e
- join authority_enrolment_private.verified_pairings v on v.enrolment_id=e.id and v.guardian_id=e.guardian_user_id
+ join authority_enrolment_private.verified_pairings v on v.enrolment_id=e.id and v.guardian_id=e.guardian_user_id and v.authority_id=e.authority_id and v.verified_at is not null and v.revoked_at is null
  join public.family_members m on m.user_id=v.guardian_id and m.family_id=v.family_id and m.role in ('owner','parent')
  join public.family_profiles f on f.id=v.family_id
  join public.learners l on l.family_id=v.family_id and l.id=v.learner_id
@@ -332,7 +401,7 @@ create or replace function public.authority_review_learners(p_enrolment_id uuid)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare p jsonb:=authority_enrolment_private.paired_child(p_enrolment_id);
 begin
- if exists(select 1 from authority_enrolment_private.family_links b where b.enrolment_id=p_enrolment_id
+ if (p->>'confirmed')::boolean and exists(select 1 from authority_enrolment_private.family_links b where b.enrolment_id=p_enrolment_id
  and b.guardian_id=auth.uid() and b.learner_id=(p->>'id')::uuid and b.family_id=(p->>'familyId')::uuid) then
   return jsonb_build_array(jsonb_build_object('id',p->>'id','label',p->>'label'));
  end if;
@@ -348,9 +417,9 @@ begin
  end if;
 end $$;
 
-create or replace function public.authority_review_connection(p_enrolment_id uuid,
- p_mode text default 'inspect', p_child uuid default null, p_family uuid default null,
- p_first text default null, p_surname text default null)
+drop function public.authority_review_connection(uuid,text,uuid,uuid,text,text);
+create function public.authority_review_connection(p_enrolment_id uuid,
+ p_mode text default 'inspect', p_child uuid default null, p_family uuid default null,p_proposal uuid default null)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare p jsonb; linked boolean;
 begin
@@ -358,17 +427,41 @@ begin
  if not found then raise exception using errcode='42501',message='Review unavailable.'; end if;
  p:=authority_enrolment_private.paired_child(p_enrolment_id);
  linked:=jsonb_array_length(public.authority_review_learners(p_enrolment_id))=1;
- if not linked and exists(select from authority_enrolment_private.family_links where enrolment_id=p_enrolment_id) then p:=null; end if;
+ if not linked and exists(select from authority_enrolment_private.family_links where enrolment_id=p_enrolment_id
+ and (guardian_id<>auth.uid() or learner_id<>(p->>'id')::uuid or family_id<>(p->>'familyId')::uuid)) then p:=null; end if;
  if p_mode='inspect' then
   return jsonb_build_object('linked',linked,'candidate',p,'families','[]'::jsonb);
  end if;
  if p_mode is distinct from 'connect' or p is null or p_child is null or p_family is null
- or p_child::text is distinct from p->>'id' or p_family::text is distinct from p->>'familyId' then
+ or p_proposal::text is distinct from p->>'proposal' or p_child::text is distinct from p->>'id' or p_family::text is distinct from p->>'familyId' then
   raise exception using errcode='PT409',message='Verified pairing required.';
  end if;
  if not linked then
   insert into authority_enrolment_private.family_links(enrolment_id,guardian_id,learner_id,family_id)
-  values(p_enrolment_id,auth.uid(),p_child,p_family);
+  values(p_enrolment_id,auth.uid(),p_child,p_family) on conflict (enrolment_id) do nothing;
+  update authority_enrolment_private.verified_pairings set confirmed_at=now()
+   where id=p_proposal and enrolment_id=p_enrolment_id and revoked_at is null and verified_at is not null;
+  if jsonb_array_length(public.authority_review_learners(p_enrolment_id))<>1 then
+   raise exception using errcode='PT409',message='Connection changed.';
+  end if;
  end if;
  return jsonb_build_object('linked',true);
 end $$;
+revoke all on function public.authority_review_connection(uuid,text,uuid,uuid,uuid) from public,anon,authenticated;
+grant execute on function public.authority_review_connection(uuid,text,uuid,uuid,uuid) to authenticated;
+
+-- A different sign-in must claim a new enrolment. Reassigning an officer is independent.
+create function authority_enrolment_private.guard_claimed_subject()
+returns trigger language plpgsql set search_path='' as $$
+begin
+ if old.claimed_at is not null and
+ (new.guardian_user_id is distinct from old.guardian_user_id or
+  new.authority_id is distinct from old.authority_id or
+  new.claimed_at is distinct from old.claimed_at) then
+  raise exception using errcode='PT409',message='A claimed registration cannot be transferred.';
+ end if;
+ return new;
+end $$;
+revoke all on function authority_enrolment_private.guard_claimed_subject() from public,anon,authenticated;
+create trigger guard_claimed_subject before update on authority_enrolment_private.enrolments
+ for each row execute function authority_enrolment_private.guard_claimed_subject();

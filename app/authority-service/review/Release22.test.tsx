@@ -45,7 +45,7 @@ it("puts the latest reply before the original without hiding earlier evidence",a
  expect(screen.queryByText("Connect to MyLearna Homeschool")).toBeNull();
 });
 it("requires a verified pairing and explicit confirmation",async()=>{
- const candidate={id:"child",label:"Mia Carter",family:"Carter",familyId:"f"};
+ const candidate={id:"child",label:"Mia Carter",family:"Carter",familyId:"f",proposal:"version"};
  rpc.mockResolvedValueOnce({data:{candidate}})
  .mockResolvedValueOnce({data:{linked:true}}).mockResolvedValueOnce({data:{linked:true,candidate}});
  render(<Connection id="test" name="Mia Carter"/>);
@@ -54,7 +54,7 @@ it("requires a verified pairing and explicit confirmation",async()=>{
  fireEvent.click(button);expect(rpc).toHaveBeenCalledTimes(1);
  fireEvent.click(screen.getByRole("checkbox"));fireEvent.click(button);
  expect(await screen.findByText(/Connected to Mia/)).toBeTruthy();
- expect(rpc.mock.calls[1][1]).toMatchObject({p_mode:"connect",p_child:"child",p_family:"f"});
+ expect(rpc.mock.calls[1][1]).toMatchObject({p_mode:"connect",p_child:"child",p_family:"f",p_proposal:"version"});
 });
 it("never suggests a guardian household or a legacy name match",async()=>{
  rpc.mockResolvedValueOnce({data:{families:[{id:"f",name:"Other family"}],candidate:{id:"x",label:"Mia Carter",family:"Other family"}}});
@@ -62,4 +62,14 @@ it("never suggests a guardian household or a legacy name match",async()=>{
  fireEvent.click(screen.getByText("Check verified connection"));
  expect(await screen.findByText(/No verified connection/)).toBeTruthy();
  expect(screen.queryByText(/Other family|Create and connect|Connect existing/)).toBeNull();
+});
+it("revokes only the displayed connection and refreshes its state",async()=>{
+ const candidate={id:"child",label:"River Example",family:"Example",familyId:"f",proposal:"v1"};
+ rpc.mockResolvedValueOnce({data:{linked:true,candidate}}).mockResolvedValueOnce({error:null}).mockResolvedValueOnce({data:{linked:false,candidate:null}});
+ render(<Connection id="case" name="River Example"/>);
+ fireEvent.click(screen.getByText("Check verified connection"));
+ fireEvent.click(await screen.findByText("Disconnect portfolio"));
+ fireEvent.click(screen.getByText("Confirm disconnection"));
+ expect(await screen.findByText(/No verified connection/)).toBeTruthy();
+ expect(rpc.mock.calls[1]).toEqual(["authority_revoke_pairing",{p_enrolment:"case",p_proposal:"v1"}]);
 });
