@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {Propose} from "./Pairing";
 import {createPortal} from "react-dom";
 import Image from "next/image";
 import {supabase} from "@/lib/supabaseClient";
@@ -30,7 +31,7 @@ export default function Share(source:Source){
     function refresh(){
       const token=++seq;
       void read<Case[]>("queue").then(list=>{
-        if(current&&token===seq)setRows(list.filter(eligible));
+        if(current&&token===seq)setRows(list.filter(r=>r.role==="guardian"&&r.state!=="closed"&&r.state!=="invite"));
       }).catch(()=>{if(current&&token===seq)setRows([])});
     }
     refresh();
@@ -44,10 +45,13 @@ export default function Share(source:Source){
     window.addEventListener("focus",refresh);
     return ()=>{current=false;sub?.data.subscription.unsubscribe();window.removeEventListener("focus",refresh)};
   },[]);
-  if(!rows.length&&!open)return null;
+  const requests=rows.filter(eligible);
+  const portfolio=source.entries&&!source.report;
+  if(!(portfolio?rows:requests).length&&!open)return null;
   return <>
-    <button type="button" className={s.launch} onClick={()=>setOpen(true)}>Submit to Authority</button>
-    {open&&createPortal(<Dialog source={source} rows={rows} close={id=>{
+    {portfolio&&rows.length>0&&<Propose key={source.family+"-"+source.learner} family={source.family} learner={source.learner} rows={rows}/>}
+    {requests.length>0&&<button type="button" className={s.launch} onClick={()=>setOpen(true)}>Submit to Authority</button>}
+    {open&&createPortal(<Dialog source={source} rows={requests} close={id=>{
       setOpen(false);if(id)setRows(prev=>prev.filter(x=>x.id!==id));
     }}/>,document.body)}
   </>;

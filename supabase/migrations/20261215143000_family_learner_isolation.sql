@@ -307,15 +307,70 @@ create table authority_enrolment_private.verified_pairings (
  authority_id uuid not null, guardian_id uuid not null, family_id uuid not null, learner_id uuid not null,
  proposed_at timestamptz not null default now(),
  verified_at timestamptz, verified_by uuid, verification_ref text,
- confirmed_at timestamptz, revoked_at timestamptz, revoked_by uuid,
+ confirmed_at timestamptz, revoked_at timestamptz, revoked_by uuid, end_reason text,
  check(verified_by is distinct from guardian_id),
  check((verified_at is null)=(verified_by is null) and (verified_at is null)=(verification_ref is null)),
  check(confirmed_at is null or verified_at is not null),
- check((revoked_at is null)=(revoked_by is null))
+ check((revoked_at is null)=(end_reason is null))
 );
 create unique index one_current_pairing on authority_enrolment_private.verified_pairings(enrolment_id) where revoked_at is null;
 alter table authority_enrolment_private.verified_pairings enable row level security;
 revoke all on authority_enrolment_private.verified_pairings from public,anon,authenticated;
+
+
+-- The guardian may preview only the individual selected in their own workspace.
+create function public.authority_pairing_preview(p_enrolment uuid,p_family uuid,p_child uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare result jsonb;
+begin
+ if authority_enrolment_private.live_reviewer(p_enrolment) is distinct from 'guardian' then
+  raise exception using errcode='42501',message='Review unavailable.';
+ end if;
+ select jsonb_build_object('family',coalesce(nullif(btrim(f.display_name),''),'Homeschool family'),
+ 'learner',concat_ws(' ',l.first_name,l.surname),'registered',e.learner_label,'authority',o.name,
+ 'status',case when v.id is null then 'available'
+ when v.family_id<>f.id or v.learner_id<>l.id then 'unavailable'
+ when v.confirmed_at is not null then 'connected'
+ when v.verified_at is not null then 'verified' else 'pending' end)
+ into result
+ from authority_enrolment_private.enrolments e
+ join authority_enrolment_private.organisations o on o.id=e.authority_id
+ join public.family_members m on m.user_id=e.guardian_user_id and m.role in ('owner','parent')
+ join public.family_profiles f on f.id=m.family_id
+ join public.learners l on l.family_id=f.id
+ left join authority_enrolment_private.verified_pairings v on v.enrolment_id=e.id and v.revoked_at is null
+ and (v.confirmed_at is not null or v.proposed_at+interval '168 hours'>now())
+ where e.id=p_enrolment and e.guardian_user_id=auth.uid() and e.closed_at is null and e.claimed_at is not null
+ and f.id=p_family and l.id=p_child and btrim(l.first_name)<>'' and btrim(l.surname)<>''
+ and lower(btrim(l.first_name)||' '||btrim(l.surname))=lower(btrim(e.learner_label))
+ and not exists(select from authority_enrolment_private.family_links b where b.enrolment_id=e.id
+ and (b.family_id<>f.id or b.learner_id<>l.id or b.guardian_id<>e.guardian_user_id));
+ if result is null then raise exception using errcode='PT409',message='Check the registration and selected learner.'; end if;
+ return result;
+end $$;
+
+-- Return registration metadata only. A registrar cannot browse family profiles.
+create function public.authority_pairing_queue(p_authority uuid)
+returns jsonb language plpgsql security definer set search_path='' as $$
+begin
+ perform authority_enrolment_private.require_admin(p_authority);
+ if not authority_enrolment_private.session_live(true) or not exists (
+ select from authority_enrolment_private.staff where authority_id=p_authority
+ and user_id=auth.uid() and active and is_registrar) then raise insufficient_privilege; end if;
+ return (select coalesce(jsonb_agg(jsonb_build_object(
+ 'enrolment',e.id,'proposal',v.id,'name',e.learner_label,
+ 'status',case when v.confirmed_at is not null then 'connected' when v.verified_at is not null then 'verified' else 'pending' end,
+ 'expires',case when v.confirmed_at is null then v.proposed_at+interval '168 hours' end
+ ) order by v.proposed_at),'[]'::jsonb)
+ from authority_enrolment_private.verified_pairings v
+ join authority_enrolment_private.enrolments e on e.id=v.enrolment_id and e.authority_id=v.authority_id
+ and e.guardian_user_id=v.guardian_id
+ where e.authority_id=p_authority and e.closed_at is null and e.claimed_at is not null
+ and v.revoked_at is null and (v.confirmed_at is not null or v.proposed_at+interval '168 hours'>now())
+ and authority_enrolment_private.case_metadata_access(e.id));
+end $$;
+revoke all on function public.authority_pairing_preview(uuid,uuid,uuid),public.authority_pairing_queue(uuid) from public,anon,authenticated;
+grant execute on function public.authority_pairing_preview(uuid,uuid,uuid),public.authority_pairing_queue(uuid) to authenticated;
 
 create function public.authority_propose_pairing(p_enrolment uuid,p_family uuid,p_child uuid)
 returns uuid language plpgsql security definer set search_path='' as $$
@@ -325,13 +380,16 @@ begin
  if not found or authority_enrolment_private.live_reviewer(p_enrolment) is distinct from 'guardian' then
   raise exception using errcode='42501',message='Review unavailable.';
  end if;
+ update authority_enrolment_private.verified_pairings set revoked_at=now(),revoked_by=null,end_reason='expired'
+ where enrolment_id=p_enrolment and revoked_at is null and confirmed_at is null and proposed_at+interval '168 hours'<=now();
  insert into authority_enrolment_private.verified_pairings(enrolment_id,authority_id,guardian_id,family_id,learner_id)
  select e.id,e.authority_id,e.guardian_user_id,m.family_id,l.id
  from authority_enrolment_private.enrolments e
  join public.family_members m on m.user_id=e.guardian_user_id and m.role in ('owner','parent')
  join public.learners l on l.family_id=m.family_id
  where e.id=p_enrolment and e.closed_at is null and e.claimed_at is not null and e.guardian_user_id=auth.uid()
- and l.id=p_child and m.family_id=p_family
+ and l.id=p_child and m.family_id=p_family and btrim(l.first_name)<>'' and btrim(l.surname)<>''
+ and lower(btrim(l.first_name)||' '||btrim(l.surname))=lower(btrim(e.learner_label))
  and not exists(select from authority_enrolment_private.family_links b where b.enrolment_id=e.id
  and (b.family_id<>m.family_id or b.learner_id<>l.id or b.guardian_id<>e.guardian_user_id))
  for share of m,l
@@ -354,7 +412,7 @@ begin
  update authority_enrolment_private.verified_pairings v
  set verified_at=now(),verified_by=auth.uid(),verification_ref=btrim(p_reference)
  where v.id=p_proposal and v.enrolment_id=e.id and v.authority_id=e.authority_id and v.guardian_id=e.guardian_user_id
- and v.revoked_at is null and v.verified_at is null and v.confirmed_at is null
+ and v.proposed_at+interval '168 hours'>now() and v.revoked_at is null and v.verified_at is null and v.confirmed_at is null
  and exists(select from public.family_members m join public.learners l using(family_id)
  where m.user_id=v.guardian_id and m.role in ('parent','owner') and m.family_id=v.family_id and l.id=v.learner_id);
  if not found then raise exception using errcode='PT409',message='Verification unavailable.'; end if;
@@ -370,7 +428,8 @@ begin
  elsif authority_enrolment_private.live_reviewer(p_enrolment) is distinct from 'guardian' then
   raise exception using errcode='42501',message='Review unavailable.';
  end if;
- update authority_enrolment_private.verified_pairings v set revoked_at=now(),revoked_by=auth.uid()
+ update authority_enrolment_private.verified_pairings v set revoked_at=now(),revoked_by=auth.uid(),
+ end_reason=case when v.confirmed_at is not null then 'disconnected' when auth.uid()=v.guardian_id then 'withdrawn' else 'declined' end
  where v.id=p_proposal and v.enrolment_id=e.id and v.authority_id=e.authority_id and v.revoked_at is null;
  if not found then raise exception using errcode='PT409',message='Pairing unavailable.'; end if;
 end $$;
@@ -386,7 +445,7 @@ begin
  end if;
  return (select jsonb_build_object('proposal',v.id,'confirmed',v.confirmed_at is not null,'id',l.id,'familyId',f.id,'family',coalesce(nullif(btrim(f.display_name),''),'Homeschool family'),'label',concat_ws(' ',l.first_name,l.surname))
  from authority_enrolment_private.enrolments e
- join authority_enrolment_private.verified_pairings v on v.enrolment_id=e.id and v.guardian_id=e.guardian_user_id and v.authority_id=e.authority_id and v.verified_at is not null and v.revoked_at is null
+ join authority_enrolment_private.verified_pairings v on v.enrolment_id=e.id and v.guardian_id=e.guardian_user_id and v.authority_id=e.authority_id and v.verified_at is not null and v.revoked_at is null and (v.confirmed_at is not null or v.proposed_at+interval '168 hours'>now())
  join public.family_members m on m.user_id=v.guardian_id and m.family_id=v.family_id and m.role in ('owner','parent')
  join public.family_profiles f on f.id=v.family_id
  join public.learners l on l.family_id=v.family_id and l.id=v.learner_id
@@ -430,7 +489,14 @@ begin
  if not linked and exists(select from authority_enrolment_private.family_links where enrolment_id=p_enrolment_id
  and (guardian_id<>auth.uid() or learner_id<>(p->>'id')::uuid or family_id<>(p->>'familyId')::uuid)) then p:=null; end if;
  if p_mode='inspect' then
-  return jsonb_build_object('linked',linked,'candidate',p,'families','[]'::jsonb);
+  return jsonb_build_object('linked',linked,'candidate',p,'request',(
+   select jsonb_build_object('id',v.id,'expires',v.proposed_at+interval '168 hours',
+   'status',case when v.revoked_at is not null then v.end_reason
+    when v.confirmed_at is not null then 'connected'
+    when v.proposed_at+interval '168 hours'<=now() then 'expired'
+    when v.verified_at is not null then 'verified' else 'pending' end)
+   from authority_enrolment_private.verified_pairings v where v.enrolment_id=p_enrolment_id and v.guardian_id=auth.uid()
+   order by v.proposed_at desc,v.revoked_at nulls first limit 1),'families','[]'::jsonb);
  end if;
  if p_mode is distinct from 'connect' or p is null or p_child is null or p_family is null
  or p_proposal::text is distinct from p->>'proposal' or p_child::text is distinct from p->>'id' or p_family::text is distinct from p->>'familyId' then
@@ -465,3 +531,21 @@ end $$;
 revoke all on function authority_enrolment_private.guard_claimed_subject() from public,anon,authenticated;
 create trigger guard_claimed_subject before update on authority_enrolment_private.enrolments
  for each row execute function authority_enrolment_private.guard_claimed_subject();
+
+-- A membership gap requires a new approval even if the same account later returns.
+create function authority_enrolment_private.end_membership_pairings()
+returns trigger language plpgsql security definer set search_path='' as $$
+begin
+ if tg_op='UPDATE' and new.family_id=old.family_id and new.user_id=old.user_id and new.role in ('owner','parent') then
+  return null;
+ end if;
+ if old.role in ('owner','parent') then
+  update authority_enrolment_private.verified_pairings set revoked_at=now(),revoked_by=auth.uid(),end_reason='membership ended'
+  where family_id=old.family_id and guardian_id=old.user_id and revoked_at is null;
+ end if;
+ return null;
+end $$;
+revoke all on function authority_enrolment_private.end_membership_pairings() from public,anon,authenticated;
+create trigger end_membership_pairings after delete or update of role,user_id,family_id on public.family_members
+ for each row execute function authority_enrolment_private.end_membership_pairings();
+

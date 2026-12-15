@@ -30,10 +30,16 @@ Status: design and database implementation for review. No existing identity or h
 5. The guardian or authorised registrar may revoke the proposal. Preserve timestamps and actor IDs. A new proposal requires both approvals again. A confirmed registration cannot be redirected to a different learner. Correct mistakes under hold with a fresh case.
 6. A case hold restricts both sides, attachments, queues and dispatch. It preserves earlier events. Restrict hold operations to trusted operators. Already downloaded copies and sent mail cannot be recalled.
 
+## Pilot walkthrough
+
+1. In My Portfolio select an individual learner, open Connect portfolio to an authority, select the registration and check the displayed names. Confirm and request verification. The registration name must match the full learner name as an additional check. Name differences require manual review.
+2. Open the request in Governance and select Check verified connection. Use an approved channel to match the displayed request reference to the registration with the registrar. Never provide an OTP. No automated email is sent by this step.
+3. In the registrar dashboard open View connection requests. Verify the guardian and child against the independent record. Record the case reference and confirm, or decline the request. The reference is for matching only and cannot replace the independent check.
+4. The guardian checks the connection again, reviews the family and learner and confirms. Unconfirmed requests expire after 168 hours from proposal. Confirmed links do not expire on this timer. A membership gap, revocation or removal of the parent or owner role requires new verification.
+5. For loss of mailbox access, stop imports, use the existing registration closure or an operator hold according to policy, verify the replacement independently and issue a fresh registration. No automatic transfer of submissions, logins or portfolio access. Escalate disputed identity or custody rather than releasing any history.
+
 ## Before deployment
 
-- Finish the household proposal and registrar verification screens, including secure independent verification, proposal rejection, recovery, expiry and clear status for pending requests. Do not manually insert approved rows.
-- Define guardian succession and lost-mailbox recovery. Close or hold the previous registration under the authority's policy. Do not transfer historic files or grant private access by swapping an ID.
-- Review membership removal and reinstatement, including whether renewed approval is required after a gap. Add durable source references and snapshot integrity checks before representing imports as verified evidence.
+- No manual inserts of approved rows. Check the proposed seven-day expiry and the recovery procedure with each authority. Add durable source references and snapshot integrity checks before representing imports as verified evidence.
 - Exercise concurrent revocation, session expiry, reassignment, alerts, cache clearing, file download, PDF export and two-authority boundaries in a full integration environment. Confirm migration dependencies and older clients. No live household or mailbox is required for database tests.
 - Separately review any suspected historical disclosure with an authorised operator. Do not use account cleanup as a migration or automatically release a hold.

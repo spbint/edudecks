@@ -1,6 +1,7 @@
 "use client";
 import { useEffect,useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import {Registrar} from "./Pairing";
 import { states,type State } from "./queue";
 import s from "./review.module.css";
 
@@ -90,5 +91,5 @@ function Allocation({org}:{org:string}){
 export function Management(){
  const [orgs,set]=useState<{id:string;name:string;is_registrar:boolean}[]>([]);
  useEffect(()=>{let current=true;void supabase.rpc("authority_my_workspaces").then(({data,error})=>{if(current&&!error)set(data?.authorities??[])});return()=>{current=false}},[]);
- return <>{orgs.filter(o=>o.is_registrar).map(o=><section key={o.id} className={s.card}><h2>{o.name} · Workloads</h2><Allocation org={o.id}/></section>)}</>
+ return <>{orgs.filter(o=>o.is_registrar).map(o=><section key={o.id} className={s.card}><h2>{o.name} · Workloads</h2><Allocation org={o.id}/><Registrar org={o.id}/></section>)}</>
 }
