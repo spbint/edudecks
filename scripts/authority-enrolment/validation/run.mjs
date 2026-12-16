@@ -1,3 +1,4 @@
+import {summariseRoster} from "../../../app/authority-service/overview.ts";
 import {nativeDatabase} from './pg.mjs';
 import {startAuth} from './auth.mjs';
 import {startRest} from './rest.mjs';
@@ -100,6 +101,10 @@ try{
   const params={p_authority_id:org,p_guardian_email:guardian.email,p_learner_label:'Robin Example',p_request_id:id()};
   await denied(rpc(y.officer,'open_enrolment',params));
   const invite=await rpc(officer,'open_enrolment',params);
+  const report=async()=>summariseRoster(await rpc(registrar,'review_roster',{p_authority_id:org}));
+  await denied(rpc(y.registrar,'review_roster',{p_authority_id:org}));
+  await denied(rpc(officer,'review_roster',{p_authority_id:org}));
+  assert.equal((await report()).counts.invite,1);
   const claim={p_token:invite.invitation_token};
   const eid=x.eid=invite.enrolment_id;
   await denied(rpc(y.guardian,'claim_invitation',claim));
@@ -149,6 +154,12 @@ try{
   const record=await read(successor);
   assert.equal(record.version,5);
   assert.equal(record.state,'done');
+  const summary=await report();
+  assert.equal(summary.total,1);
+  assert.equal(summary.counts.done,1);
+  assert.equal(summary.officers.find(o=>o.name===successor.email).files,1);
+  assert.equal(JSON.stringify(summary).includes('Robin Example'),false);
+  pass(tag+' registrar totals, transfer and restricted reporting');
   assert.equal(record.events[4].data.reason,outcome.reason);
   assert.equal(record.seals[2],before.seals[2]);
   assert.deepEqual((await read(guardian)).seals,record.seals);
