@@ -9,6 +9,7 @@ import {prepareFile, ReviewError, type EvidenceFile} from "./shareFiles";
 import Image from "next/image";
 import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
 import { supabase } from "@/lib/supabaseClient";
+import {Registrations} from "./Registration";
 import {FrameworkPanel} from "./FrameworkPanel";
 import {sentGuidance,type Framework} from "../framework";
 import {Overview} from "./Overview";
@@ -332,13 +333,14 @@ function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boole
     </div></>;
 }
 
-export default function ReviewDesk({office,userId,registrar=false,offices=[],authority,picker,reviewAction,frameworks}:{frameworks?:Framework[]|null;
+export default function ReviewDesk({office,userId,registrar=false,offices=[],authority,picker,reviewAction,frameworks,registrations=false}:{registrations?:boolean;frameworks?:Framework[]|null;
   authority?:Authority;picker?:React.ReactNode;reviewAction:ReviewAction;offices?:Office[];registrar?:boolean;office:boolean;userId:string}){
   const [versions,saveVersions]=useState(frameworks);
   const [view,setView]=useState(registrar?"overview":"queue");
   const sections=[
     ...(registrar?[["overview","Authority overview"]]:[]),
-    ["queue","My reviews"],
+    ["queue",office?"My reviews":"Evidence requests"],
+    ...(registrations?[["registrations","Registrations"]]:[]),
     ...(registrar?[["assign","Assignments and connections"]]:[]),
     ...(offices[0]?.admin?[["framework","Framework"]]:[]),
     ...(offices.length?[[ "staff",offices[0].admin?"Administration":"Team totals" ]]:[])
@@ -461,9 +463,10 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
           {changed&&detail&&<button className={s.link} disabled={busy} onClick={()=>void open(detail.record.id)}>Load update</button>}
           {notice&&rows&&<button className={s.link} onClick={()=>setNotice("")}>Dismiss</button>}
         </div>}
-        {rows&&office&&sections.length>1&&<nav aria-label="Workspace sections" className={a.tabs}>
+        {rows&&sections.length>1&&<nav aria-label="Workspace sections" className={a.tabs}>
           {sections.map(([key,label])=><button key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}
         </nav>}
+        {rows&&registrations&&<Registrations action={reviewAction} visible={view==="registrations"} open={()=>setView("registrations")}/>}
         {rows&&registrar&&view==="overview"&&<Overview reviewAction={reviewAction} register={home} manage={()=>setView("assign")}/>}
         {rows&&authority&&offices[0]?.admin&&view==="framework"&&(versions?
           <FrameworkPanel name={authority.name} versions={versions} save={saveVersions} action={reviewAction}/>:

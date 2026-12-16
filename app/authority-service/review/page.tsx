@@ -51,6 +51,18 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
     if (actor.error || actor.data.user?.id!==userId) return denied;
     const membership=await db.rpc("authority_my_workspaces");
     if (membership.error || !membership.data) return denied;
+    if(op==="registration"){
+      const m=membership.data;
+      if(m.staff_mfa_required!==false || (authority
+        ? !m.authorities?.some((o:Authority)=>o.id===authority)
+        : !m.guardian_enrolments?.length))return denied;
+      const result=await db.rpc("authority_registration",{
+        p_authority_id:authority,p_id:args.id??null,p_action:args.command,
+        p_expected:args.version??null,p_date:args.date??null,p_message:args.message??null,
+        p_conditions:args.conditions??null
+      });
+      return result.error?denied:{data:result.data,error:null};
+    }
     if(op==="publish"||op==="retire"){
       if(!authority || membership.data.staff_mfa_required!==false ||
         !membership.data.authorities?.some((o:Authority)=>o.id===authority))return denied;
@@ -70,7 +82,7 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
       return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
     });
   }
-  return <ReviewDesk key={userId+":"+authority} userId={userId} office={!!active}
+  return <ReviewDesk registrations key={userId+":"+authority} userId={userId} office={!!active}
     frameworks={Array.isArray(frameworks?.data)?frameworks.data:null} authority={active} registrar={registrar} offices={office?[office]:[]} reviewAction={reviewAction}
     picker={<WorkspacePicker authorities={authorities} selected={active?.id} userId={userId} family={family&&!!authorities.length} role={role}/>}/>;
 }
