@@ -22,7 +22,8 @@ const migrations=[
 '20261215160000_evidence_integrity',
 '20261215173000_authority_administration',
 '20261216210000_governance_frameworks',
-'20261216220000_governance_registration'];
+'20261216220000_governance_registration',
+'20261216230000_governance_reporting'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -52,7 +53,7 @@ try{
   const src=sql('../../../supabase/migrations/'+n+'.sql');
   await db.exec(/^begin;/im.test(src)?src:'begin;\n'+src+'\ncommit;');
  }
- pass('Twelve Governance migrations applied to disposable PostgreSQL');
+ pass(migrations.length+' Governance migrations applied to disposable PostgreSQL');
  const uri=new URL(db.url);uri.username='authenticator';uri.password=password;
  rest=await startRest(uri.href,auth.jwtSecret);
  async function identity(tag,staff=true){
@@ -92,10 +93,10 @@ try{
  const workerKey=randomBytes(32).toString('hex');
  await db.query("insert into authority_enrolment_private.notification_worker(verifier) values(sha256(convert_to($1,'UTF8')))",[workerKey]);
  const job=(p_operation,p_id=null)=>rpc(null,'review_mail_job',{p_secret:workerKey,p_operation,p_id});
- async function checkMail(kind,email){
+ async function checkMail(kind,email,extra=[]){
   const items=await job('dispatch');
-  assert.deepEqual(items.map(row=>[row.kind,row.email]),[[kind,email]]);
-  assert.equal(await job('ack',items[0].id),true);
+  assert.deepEqual(items.map(row=>[row.kind,row.email]).sort(),[[kind,email],...extra].sort());
+  for(const item of items)assert.equal(await job('ack',item.id),true);
   assert.deepEqual(await job('dispatch'),[]);
  }
  for(const x of offices){
@@ -127,6 +128,10 @@ try{
   await denied(rpc(y.registrar,'review_roster',{p_authority_id:org}));
   await denied(rpc(officer,'review_roster',{p_authority_id:org}));
   assert.equal((await report()).counts.invite,1);
+  const stats=(who=registrar)=>rpc(who,'reporting',{p_authority_id:org});
+  for(const who of [y.registrar,officer,guardian,registrar.beforeMfa])await denied(stats(who));
+  const figures=async()=> (await stats()).rows.find(r=>r.kind==='all');
+  assert.equal((await figures()).files,1);
   const claim={p_token:invite.invitation_token};
   const eid=x.eid=invite.enrolment_id;
   const registration=(who,p_action='read',p_expected=null,p_date=null,p_conditions=null)=>
@@ -150,8 +155,13 @@ try{
   await denied(registration(registrar,'conditional',1,future(30)),['22023']);
   await denied(registration(registrar,'approve',1,future(-1)),['22023']);
   await registration(officer,'intervene',1,future(7));
+  assert.equal((await figures()).waiting,1);
+  await db.query("update authority_enrolment_private.registration_events set deadline=(now() at time zone 'UTC')::date-1 where enrolment_id=$1 and seq=2",[eid]);
+  assert.equal((await figures()).overdue,1);
   await denied(registration(registrar,'approve',2,future(30)),['PT409']);
   await registration(guardian,'respond',2);
+  assert.equal((await figures()).responses,1);
+  assert.equal((await figures()).overdue,0);
   await denied(registration(guardian,'respond',3),['PT409']);
   await registration(officer,'resolve',3);
   await registration(registrar,'conditional',4,future(30),'Provide a term update');
@@ -160,6 +170,19 @@ try{
   const pending=(await list(guardian)).items[0];
   assert.equal(pending.pending,'renew');assert.equal(pending.outcome,'conditional');
   assert.equal(pending.expiry,future(30));
+  const snapshot=await stats();
+  const all=snapshot.rows.find(r=>r.kind==='all');
+  assert.equal(all.conditional,1);
+  assert.equal(all.renewals,1);
+  assert.equal(all.first30,1);
+  assert.equal(all.next30+all.final30,0);
+  assert.equal(all.filed,1);
+  assert.equal(snapshot.trend.length,6);
+  assert.equal(snapshot.trend.at(-1).current_count,1);
+  assert.equal(snapshot.trend[0].files,0);
+  assert.ok(!JSON.stringify(snapshot).includes(eid));
+  assert.ok(!JSON.stringify(snapshot).includes('fictional statement'));
+  for(const kind of ['region','officer','cohort'])assert.equal(snapshot.rows.find(r=>r.kind===kind).files,1);
   await denied(registration(registrar,'approve',6,future(29)),['PT409']);
   const competing=await Promise.allSettled([registration(registrar,'approve',6,future(365)),registration(admin,'approve',6,future(365))]);
   assert.equal(competing.filter(x=>x.status==='fulfilled').length,1);
@@ -177,20 +200,23 @@ try{
   const plan=await rpc(officer,'review_planning',key);
   assert.deepEqual(plan.templates.map(t=>t.jurisdiction),[tag+' policy']);
   const write=(user,p_action,p_version,p_data)=>rpc(user,'review_write',{...key,p_key:id(),p_action,p_version,p_data});
-  const {focus,prompt,due}=requestDefaults((await framework(admin,'publish',3,policy))[0]);
-  await write(officer,'request',0,{focus,prompt,due});
+  const {focus,prompt}=requestDefaults((await framework(admin,'publish',3,policy))[0]);
+  await write(officer,'request',0,{focus,prompt,due:future(-1)});
   await framework(admin,'publish',4,{...policy,criteria:'New criteria'});
   const sent=(await rpc(guardian,'review_read',key)).events[0].data.prompt;
   assert.equal(sentGuidance(sent).criteria,policy.criteria);
   assert.ok(!sent.includes(policy.registration));
-  await checkMail('request',guardian.email);
+  await checkMail('request',guardian.email,[['escalation',officer.email],['overdue',guardian.email]]);
+  assert.equal((await figures()).late,1);
   const share={...key,p_version:1,p_key:id(),p_child:x.child,p_sources:[{id:'e'+x.entry,updatedAt:x.stamp.updated_at}],p_statement:tag+' response',
     p_samples:[{title:'Place value',body:tag+' sample',observed_on:x.stamp.observed_on}],p_files:[]};
   await denied(rpc(guardian,'review_share',{...share,p_child:y.child}),['PT409','42501']);
   assert.equal((await rpc(guardian,'review_share',share)).version,2);
   assert.equal((await rpc(guardian,'review_share',share)).version,2);
+  assert.equal((await figures()).ready,1);
   await checkMail('submit',officer.email);
   await write(officer,'question',2,{text:'What changed?'});
+  assert.equal((await figures()).late,0);
   await checkMail('question',guardian.email);
   await write(guardian,'reply',3,{text:'Independent grouping.'});
   const read=who=>rpc(who,'review_read',key);
@@ -254,6 +280,7 @@ try{
   await denied(rpc(user,'review_read',{p_enrolment_id:held.eid}));
   await denied(rpc(user,'review_files',{p_enrolment_id:held.eid,p_revision:2}));
  }
+ assert.equal((await rpc(held.registrar,'reporting',{p_authority_id:held.org})).rows.find(r=>r.kind==='all').files,0);
  await denied(rpc(held.registrar,'registration',{p_authority_id:held.org,p_id:held.eid,p_action:'read'}));
  assert.equal((await rpc(held.guardian,'registration',{p_authority_id:null})).items.length,0);
  await denied(rpc(held.registrar,'review_audit',{p_enrolment_id:held.eid}));
