@@ -1,5 +1,6 @@
 "use client";
-import { useEffect,useState } from "react";
+import type {Authority,ReviewAction} from "../workspace";
+import { useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import {Audit} from "./Audit";
 import {Registrar} from "./Pairing";
@@ -9,7 +10,7 @@ import s from "./review.module.css";
 type Template={id:string;focus:string;prompt:string;jurisdiction:string};
 type Plan={id:string;focus:string;prompt:string;opens:string;due:string;assigned:boolean};
 type Settings={templates:Template[];plans:Plan[];mail:{kind:string;revision:number;status:string}[]};
-export function Planning({id,apply}:{id:string;apply?:(template:Template)=>void}){
+export function Planning({id,apply,reviewAction}:{reviewAction:ReviewAction;id:string;apply?:(template:Template)=>void}){
  const [data,set]=useState<Settings|null>(null);
  const [busy,lock]=useState(false);
  const [note,say]=useState("");
@@ -18,9 +19,9 @@ export function Planning({id,apply}:{id:string;apply?:(template:Template)=>void}
  async function run(command="read",values:Record<string,unknown>={}){
    lock(true);say("");
    try{
-    const result=await supabase.rpc("authority_review_planning",{p_enrolment_id:id,p_command:command,p_data:values});
+    const result=await reviewAction("planning",{p_enrolment_id:id,p_command:command,p_data:values});
     if(result.error)throw Error();
-    set(result.data);
+    set(result.data as Settings);
     if(command!=="read")say(command==="cancel"?"Scheduled request cancelled.":"Future review dates saved.");
    }catch{set(null);say("Could not confirm this action. Check access and dates, then reload the plans.")}
    finally{lock(false)}
@@ -90,8 +91,8 @@ function Allocation({org}:{org:string}){
  {data.staff.filter(p=>p.id!==c.officer&&p.eligible).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
  <button className={s.secondary}>Reassign</button></form>)}</>
 }
-export function Management(){
- const [orgs,set]=useState<{id:string;name:string;is_registrar:boolean}[]>([]);
- useEffect(()=>{let current=true;void supabase.rpc("authority_my_workspaces").then(({data,error})=>{if(current&&!error)set(data?.authorities??[])});return()=>{current=false}},[]);
- return <>{orgs.filter(o=>o.is_registrar).map(o=><section key={o.id} className={s.card}><h2>{o.name} · Workloads</h2><Allocation org={o.id}/><Registrar org={o.id}/></section>)}</>
+export function Management({authority}:{authority:Authority}){
+ if(!authority.is_registrar)return null;
+ return <section key={authority.id} className={s.card}><h2>{authority.name} · Workloads</h2>
+   <Allocation org={authority.id}/><Registrar org={authority.id}/></section>
 }

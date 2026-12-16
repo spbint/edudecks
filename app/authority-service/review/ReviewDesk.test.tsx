@@ -12,22 +12,20 @@ afterEach(()=>{cleanup();rpc.mockReset()});
 it("keeps roles separate and refreshes filtered results on focus",async()=>{
   const other={...row,id:"second",role:"guardian",learner:"Private family"};
   rpc.mockResolvedValueOnce({data:[row,other]}).mockResolvedValue({data:[{...row,state:"ready"},other]});
-  render(<ReviewDesk userId="one" office/>);
+  render(<ReviewDesk reviewAction={(name,args)=>rpc("authority_review_"+name,args)} userId="one" office/>);
   expect(await screen.findByText("Test learner")).toBeTruthy();
   expect(screen.queryByText("Private family")).toBeNull();
   fireEvent.change(screen.getByRole("searchbox"),{target:{value:"North"}});
   fireEvent.focus(window);
   expect(await screen.findByText(/Review response/)).toBeTruthy();
   expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("North");
-  fireEvent.click(screen.getByText("View my family requests"));
-  expect(screen.getByText("Private family")).toBeTruthy();
-  expect(screen.queryByText("Test learner")).toBeNull();
+  expect(screen.queryByText("Private family")).toBeNull();
 });
 it("protects drafts and clears access on a permission failure",async()=>{
   rpc.mockResolvedValueOnce({data:[row]}).mockResolvedValueOnce({data:record})
     .mockResolvedValueOnce({data:{...record,version:1,state:"waiting"}})
     .mockResolvedValue({error:{code:"42501"}});
-  render(<ReviewDesk userId="one" office/>);
+  render(<ReviewDesk reviewAction={(name,args)=>rpc("authority_review_"+name,args)} userId="one" office/>);
   fireEvent.click(await screen.findByText("Test learner"));
   const field=await screen.findByLabelText<HTMLInputElement>("Review focus");
   fireEvent.change(field,{target:{value:"Draft"}});
@@ -55,7 +53,7 @@ it("opens the linked guardian question, previews a sample and reloads its receip
    return {data:submitted?{...asked,state:"ready",version:4,events:[...asked.events,{version:4,role:"guardian",at,action:"reply",data:{text:"Progress",samples:[]}}]}:asked};
  });
  try{
-   render(<ReviewDesk userId="guardian" office={false}/>);
+   render(<ReviewDesk reviewAction={(name,args)=>rpc("authority_review_"+name,args)} userId="guardian" office={false}/>);
    fireEvent.change(await screen.findByLabelText("Your reply"),{target:{value:"Progress"}});
    fireEvent.click(screen.getByLabelText(/Attach evidence to this reply/));
    fireEvent.change(screen.getByLabelText("Sample title"),{target:{value:"Maths"}});

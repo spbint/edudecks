@@ -1,3 +1,6 @@
+import {cookies} from "next/headers";
+import WorkspacePicker from "../WorkspacePicker";
+import {selectedAuthority,runScopedReview,type Authority} from "../workspace";
 import { notFound, redirect } from "next/navigation";
 import { authorityEnrolmentEnabled } from "@/lib/authority-enrolment/feature";
 import { getServerAuthClient } from "@/lib/auth/serverRouteAuth";
@@ -8,7 +11,7 @@ export const metadata = { title: "Evidence review | MyLearna Governance", robots
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
-export default async function Reviews() {
+export default async function Reviews({searchParams}:{searchParams:Promise<{authority?:string}>}) {
   if (!authorityEnrolmentEnabled() || !reviewBackend) notFound();
   const client = await getServerAuthClient();
   const {data:{user}} = await client.auth.getUser();
@@ -17,6 +20,41 @@ export default async function Reviews() {
   if (error || !data) return <main>Unable to check your review access. <a href="/authority-service/access">Return to sign-in</a></main>;
   if (data.staff_mfa_required) redirect("/authority-service/office");
   if (!data.authorities?.length && !data.guardian_enrolments?.length) notFound();
-  const offices=data.authorities?.length ? await client.rpc("authority_admin_offices") : null;
-  return <ReviewDesk offices={offices?.data??[]} registrar={data.authorities.some((o:{is_registrar:boolean})=>o.is_registrar)} key={user.id} userId={user.id} office={data.authorities.length > 0}/>;
+  const authorities:Authority[]=data.authorities;
+  const family=Boolean(data.guardian_enrolments?.length);
+  const requested=(await searchParams).authority;
+  const userId=user.id;
+  const saved=(await cookies()).get("governance-office-"+userId)?.value;
+  const personal=family && (requested==="family" || (!authorities.length && requested===undefined));
+  const active=personal?undefined:selectedAuthority(authorities,requested,saved);
+  if (!personal && !active) {
+    if (requested!==undefined) notFound();
+    return <main><h1>MyLearna Governance</h1>
+      <WorkspacePicker authorities={authorities} userId={userId} family={family}/>
+      <a href="/sign-out">Sign out</a></main>;
+  }
+  const authority=active?.id??null;
+  const offices=active ? await client.rpc("authority_admin_offices") : null;
+  const office=offices?.data?.find((o:{id:string})=>o.id===authority);
+  const registrar=active?.is_registrar===true;
+  const role=personal?"Guardian":office?.admin?"Administrator":registrar?"Registrar":office?"Supervisor":"Officer";
+
+  // Next encrypts the captured workspace and identity. Re-check both on every request.
+  async function reviewAction(op:string,args:Record<string,unknown>) {
+    "use server";
+    const denied={data:null,error:{code:"42501"}};
+    if (!authorityEnrolmentEnabled() || !reviewBackend) return denied;
+    const db=await getServerAuthClient();
+    const actor=await db.auth.getUser();
+    if (actor.error || actor.data.user?.id!==userId) return denied;
+    const membership=await db.rpc("authority_my_workspaces");
+    if (membership.error || !membership.data) return denied;
+    return runScopedReview(membership.data,authority,op,args,async(name,values)=>{
+      const result=await db.rpc(name,values);
+      return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
+    });
+  }
+  return <ReviewDesk key={userId+":"+authority} userId={userId} office={!!active}
+    authority={active} registrar={registrar} offices={office?[office]:[]} reviewAction={reviewAction}
+    picker={<WorkspacePicker authorities={authorities} selected={active?.id} userId={userId} family={family&&!!authorities.length} role={role}/>}/>;
 }
