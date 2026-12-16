@@ -37,6 +37,7 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
   const authority=active?.id??null;
   const offices=active ? await client.rpc("authority_admin_offices") : null;
   const office=offices?.data?.find((o:{id:string})=>o.id===authority);
+  const frameworks=authority?await client.rpc("authority_framework",{p_authority_id:authority}):null;
   const registrar=active?.is_registrar===true;
   const role=personal?"Guardian":office?.admin?"Administrator":registrar?"Registrar":office?"Supervisor":"Officer";
 
@@ -50,6 +51,13 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
     if (actor.error || actor.data.user?.id!==userId) return denied;
     const membership=await db.rpc("authority_my_workspaces");
     if (membership.error || !membership.data) return denied;
+    if(op==="publish"||op==="retire"){
+      if(!authority || membership.data.staff_mfa_required!==false ||
+        !membership.data.authorities?.some((o:Authority)=>o.id===authority))return denied;
+      const result=await db.rpc("authority_framework",{p_authority_id:authority,p_command:op,
+        p_expected:args.version,p_policy:args.policy});
+      return result.error?denied:{data:result.data,error:null};
+    }
     if(op==="overview"){
       if(!authority || membership.data.staff_mfa_required!==false ||
         !membership.data.authorities?.some((o:Authority)=>o.id===authority&&o.is_registrar===true))return denied;
@@ -63,6 +71,6 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
     });
   }
   return <ReviewDesk key={userId+":"+authority} userId={userId} office={!!active}
-    authority={active} registrar={registrar} offices={office?[office]:[]} reviewAction={reviewAction}
+    frameworks={Array.isArray(frameworks?.data)?frameworks.data:null} authority={active} registrar={registrar} offices={office?[office]:[]} reviewAction={reviewAction}
     picker={<WorkspacePicker authorities={authorities} selected={active?.id} userId={userId} family={family&&!!authorities.length} role={role}/>}/>;
 }

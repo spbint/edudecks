@@ -1,4 +1,5 @@
 "use client";
+import {requestDefaults,type Framework} from "../framework";
 import type {Authority,ReviewAction} from "../workspace";
 import { useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
@@ -7,10 +8,10 @@ import {Registrar} from "./Pairing";
 import { states,type State } from "./queue";
 import s from "./review.module.css";
 
-type Template={id:string;focus:string;prompt:string;jurisdiction:string};
+type Template={due?:string;id:string;focus:string;prompt:string;jurisdiction:string};
 type Plan={id:string;focus:string;prompt:string;opens:string;due:string;assigned:boolean};
 type Settings={templates:Template[];plans:Plan[];mail:{kind:string;revision:number;status:string}[]};
-export function Planning({id,apply,reviewAction}:{reviewAction:ReviewAction;id:string;apply?:(template:Template)=>void}){
+export function Planning({id,apply,reviewAction,framework}:{framework?:Framework;reviewAction:ReviewAction;id:string;apply?:(template:Template)=>void}){
  const [data,set]=useState<Settings|null>(null);
  const [busy,lock]=useState(false);
  const [note,say]=useState("");
@@ -26,21 +27,32 @@ export function Planning({id,apply,reviewAction}:{reviewAction:ReviewAction;id:s
    }catch{set(null);say("Could not confirm this action. Check access and dates, then reload the plans.")}
    finally{lock(false)}
  }
- if(!data)return <section className={s.card}><button disabled={busy} className={s.secondary} onClick={()=>void run()}>Review plans and email status</button><p role="status">{note}</p></section>;
- return <section className={s.card}><h2>Review plans</h2>
+ const settings=framework&&requestDefaults(framework);
+ const defaults=settings&&<article className={s.sample}>
+   <strong>{framework?.policy?.name} · v{framework?.revision}</strong>
+   <small>{settings.cycle==="year"?"Annual":"School terms"} · {settings.days} days to respond</small>
+   <details><summary>Review wording</summary><p>{settings.prompt}</p></details>
+   {apply&&<button type="button" className={s.link} onClick={()=>{
+     if(window.confirm("Replace the current request draft with the framework defaults?"))apply({...settings,id:"",jurisdiction:framework?.policy?.name??""})
+   }}>Apply to current request</button>}
+ </article>;
+ if(!data)return <section className={s.card}>{defaults}<button disabled={busy} className={s.secondary} onClick={()=>void run()}>Review plans and email status</button><p role="status">{note}</p></section>;
+ return <section className={s.card}><h2>Review plans</h2>{defaults}
  {data.plans.map(p=><article key={p.id} className={s.sample}><strong>{p.focus}</strong><p>{p.opens} → {p.due} UTC</p><p>{p.prompt}</p>
  {(!p.assigned||p.due<=new Date().toISOString().slice(0,10))&&<p>Needs rescheduling</p>}
  <button disabled={busy} className={s.link} onClick={()=>{if(window.confirm("Cancel this scheduled request?"))void run("cancel",{id:p.id})}}>Cancel scheduled request</button></article>)}
  <details><summary>Jurisdictions and future requests</summary>
  <p>Templates are shared within this authority. Use approved wording and omit personal details. The officer remains responsible for each decision.</p>
  <fieldset disabled={busy}>
- <label>Choose a template<select defaultValue="" onChange={e=>{const t=data.templates.find(t=>t.id===e.target.value);if(t){F(t.focus);P(t.prompt);R(t.jurisdiction)}else{R("");F("");P("")}}}>
- <option value="">Custom request</option>{data.templates.map(t=><option key={t.id} value={t.id}>{t.jurisdiction} · {t.focus}</option>)}</select></label>
+ <label>Choose a template<select defaultValue="" onChange={e=>{if(e.target.value==="framework"&&settings){
+   F(settings.focus);P(settings.prompt);R(framework?.policy?.name??"");M(settings.cycle);D(settings.days);return
+ }const t=data.templates.find(t=>t.id===e.target.value);if(t){F(t.focus);P(t.prompt);R(t.jurisdiction)}else{R("");F("");P("")}}}>
+ <option value="">Custom request</option>{settings&&<option value="framework">Active framework · {framework?.policy?.name}</option>}{data.templates.map(t=><option key={t.id} value={t.id}>{t.jurisdiction} · {t.focus}</option>)}</select></label>
  {region&&<small>Selected jurisdiction · {region}</small>}
  <label>Learning area<input maxLength={80} value={focus} onChange={e=>F(e.target.value)}/></label>
  <label>Evidence requirements<textarea rows={5} maxLength={800} value={prompt} onChange={e=>P(e.target.value)}/></label>
  <small>Authority administrators publish shared templates in Authority administration.</small>
- {apply&&<button className={s.link} onClick={()=>apply({id:"",focus,prompt,jurisdiction:region})}>Use in current request</button>}
+ {apply&&<button className={s.link} onClick={()=>apply({id:"",focus,prompt,jurisdiction:region,due:prompt===settings?.prompt?settings?.due:undefined})}>Use in current request</button>}
  <form onSubmit={e=>{
    e.preventDefault();
    const dates=mode==="term"?terms.trim().split(/[,\s]+/):Array.from({length:years},(_,i)=>String(Number(start.slice(0,4))+i)+start.slice(4));

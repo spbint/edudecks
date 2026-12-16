@@ -1,0 +1,5 @@
+.pair {display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.pair label {margin:0!important}
+.preview {white-space:pre-line;overflow-wrap:anywhere}
+.preview p {margin:10px 0 18px}
+@media(max-width:580px){.pair{grid-template-columns:1fr}}

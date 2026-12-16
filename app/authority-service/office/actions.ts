@@ -14,7 +14,7 @@ export type Invitation = {
 };
 type Result = { ok: true; invitation?: Invitation } | { ok: false; message: string };
 
-async function mutate(operation: string, args: Record<string, string>, emailInvite = false, authorityId?:string): Promise<Result> {
+async function mutate(operation: string, args: Record<string, string>, emailInvite = false, authorityId?:string, revision?:number): Promise<Result> {
   if (!authorityEnrolmentEnabled() || !hasSupabaseEnv) {
     return { ok: false, message: "The authority service is unavailable." };
   }
@@ -35,7 +35,10 @@ async function mutate(operation: string, args: Record<string, string>, emailInvi
       }
     }
     // The database validates the signed-in officer’s authority and the current enrolment state.
-    const { data, error } = await client.rpc(operation, args);
+    const { data, error } = revision!==undefined && operation==="authority_open_enrolment"
+      ? await client.rpc("authority_checked_enrolment",{...args,p_revision:revision})
+      : await client.rpc(operation,args);
+    if(error?.code==="PT409"&&operation==="authority_open_enrolment")return {ok:false,message:"Registration requirements changed. Reload and confirm the current framework."};
     if (error) {
       return { ok: false, message: "The change could not be confirmed. Refresh the register before trying again. If the enrolment exists, issue a replacement invitation." };
     }
@@ -60,13 +63,13 @@ async function mutate(operation: string, args: Record<string, string>, emailInvi
   }
 }
 
-export async function openEnrolment(authorityId: string, learner: string, guardianEmail: string, requestId: string, emailInvite = false) {
+export async function openEnrolment(authorityId: string, learner: string, guardianEmail: string, requestId: string, emailInvite = false, revision?:number) {
   return mutate("authority_open_enrolment", {
     p_authority_id: authorityId,
     p_learner_label: learner,
     p_guardian_email: guardianEmail,
     p_request_id: requestId,
-  }, emailInvite);
+  }, emailInvite,undefined,revision);
 }
 
 export async function reissueInvitation(enrolmentId: string, emailInvite = false, authorityId?:string) {
