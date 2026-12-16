@@ -250,7 +250,7 @@ export default function AuthorityAccess({ openOffice }: { openOffice: boolean })
   }, []);
 
   return <main className={styles.portal}>
-    <header className={styles.header}><MyLearnaIdentity /><h1>Authority reporting</h1></header>
+    <header className={styles.header}><MyLearnaIdentity descriptor={false} /><h1>Governance</h1></header>
     {invitation?.invalid && <p role="alert" className={styles.error}>This invitation link is incomplete. Ask your authority to resend it.</p>}
     {!hasSupabaseEnv ? <p role="status">Authority sign-in is currently unavailable.</p>
       : !invitation || user === undefined ? <p role="status">Opening secure sign-in…</p>

@@ -1,3 +1,4 @@
+import {summariseRoster} from "../overview";
 import {cookies} from "next/headers";
 import WorkspacePicker from "../WorkspacePicker";
 import {selectedAuthority,runScopedReview,type Authority} from "../workspace";
@@ -49,6 +50,13 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
     if (actor.error || actor.data.user?.id!==userId) return denied;
     const membership=await db.rpc("authority_my_workspaces");
     if (membership.error || !membership.data) return denied;
+    if(op==="overview"){
+      if(!authority || membership.data.staff_mfa_required!==false ||
+        !membership.data.authorities?.some((o:Authority)=>o.id===authority&&o.is_registrar===true))return denied;
+      const roster=await db.rpc("authority_review_roster",{p_authority_id:authority});
+      if(roster.error||!roster.data)return denied;
+      return {data:summariseRoster(roster.data),error:null};
+    }
     return runScopedReview(membership.data,authority,op,args,async(name,values)=>{
       const result=await db.rpc(name,values);
       return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};

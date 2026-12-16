@@ -54,7 +54,7 @@ export default async function AuthorityOffice({ searchParams }: { searchParams: 
       <main className={styles.main}>
         <h1>Enrolment register</h1>
         <p>Private trial · Use fictional learners and existing test accounts only.</p>
-          {workspaces && !workspaces.staff_mfa_required && authority && reviewBackend && <p><a href={"/authority-service/review?authority="+encodeURIComponent(authority.id)}>Open review dashboard</a></p>}
+          {workspaces && !workspaces.staff_mfa_required && authority && reviewBackend && <p><a href={"/authority-service/review?authority="+encodeURIComponent(authority.id)}>Open Governance dashboard</a></p>}
         {!workspaces ? (
           <p>The authority service could not load. Try again later or contact your authority administrator.</p>
         ) : workspaces.staff_mfa_required ? (

@@ -9,6 +9,8 @@ import {prepareFile, ReviewError, type EvidenceFile} from "./shareFiles";
 import Image from "next/image";
 import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
 import { supabase } from "@/lib/supabaseClient";
+import {Overview} from "./Overview";
+import a from "./overview.module.css";
 import {Administration,type Office} from "./Administration";
 import { Planning,Management } from "./Operations";
 import s from "./review.module.css";
@@ -324,6 +326,13 @@ function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boole
 
 export default function ReviewDesk({office,userId,registrar=false,offices=[],authority,picker,reviewAction}:{
   authority?:Authority;picker?:React.ReactNode;reviewAction:ReviewAction;offices?:Office[];registrar?:boolean;office:boolean;userId:string}){
+  const [view,setView]=useState(registrar?"overview":"queue");
+  const sections=[
+    ...(registrar?[["overview","Authority overview"]]:[]),
+    ["queue","My reviews"],
+    ...(registrar?[["assign","Assignments and connections"]]:[]),
+    ...(offices.length?[[ "staff",offices[0].admin?"Administration":"Team totals" ]]:[])
+  ];
   const [rows,setRows]=useState<Case[]|null>(null);
   const [detail,setDetail]=useState<Detail|null>(null);
   const [error,setError]=useState("");
@@ -346,6 +355,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
   },[reviewAction]);
   useEffect(()=>{
     const target=/^#case=([a-f0-9-]{36})$/i.exec(location.hash)?.[1];
+    if(target)setView("queue");
     void open(target);
     const {data}=supabase.auth.onAuthStateChange((type,session)=>{
       if(type==="SIGNED_OUT"||session?.user.id!==userId){epoch.current++;setDetail(null);setRows(null);location.replace("/authority-service/access")}
@@ -427,7 +437,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
     if(error)setError("Unable to sign out. Return to your account and try again.");else location.replace("/authority-service/access")};
   return <div className={s.wrap}>
     <aside className={s.rail}><div><MyLearnaIdentity descriptor={false}/><strong>Governance</strong></div>
-      <nav><button className={s.active} onClick={dashboard}>Review dashboard</button>
+      <nav><button className={s.active} onClick={()=>{setView(registrar?"overview":"queue");dashboard()}}>{registrar?"Authority dashboard":"Review dashboard"}</button>
         <a href={home}>{office?"Learner register":"My enrolments"}</a></nav>
       {!office&&<a href="/my-day">Back to My Day</a>}
       <small>Private pilot · Fictional records</small><button onClick={()=>void leave()}>Sign out</button></aside>
@@ -435,14 +445,18 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
       <button className={s.link} onClick={()=>void leave()}>Sign out</button></header>
       <main className={s.main}>{picker}{(detail||error)&&<button type="button" className={s.link} onClick={dashboard}>Back to dashboard</button>}
         {error&&<div className={s.alert} role="alert">{error} <button className={s.link} onClick={()=>void open(detail?.record.id)}>Refresh</button></div>}
-        {checked&&(detail||rows)&&<div className={s.updates}>
+        {checked&&(detail||rows&&view==="queue")&&<div className={s.updates}>
           <small role="status">{offline?"Updates paused. Retrying automatically.":notice||"Automatic updates on"}</small>
           <small>Last checked {checked.toLocaleTimeString("en-AU")}</small>
           {changed&&detail&&<button className={s.link} disabled={busy} onClick={()=>void open(detail.record.id)}>Load update</button>}
           {notice&&rows&&<button className={s.link} onClick={()=>setNotice("")}>Dismiss</button>}
         </div>}
-        {rows&&office&&offices.map(o=><Administration key={o.id} office={o} refresh={()=>void open()}/>)}
-        {rows&&registrar&&authority&&<Management authority={authority}/>}
-        {detail?<Current reviewAction={reviewAction} key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?<Dashboard home={home} rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
+        {rows&&office&&sections.length>1&&<nav aria-label="Workspace sections" className={a.tabs}>
+          {sections.map(([key,label])=><button key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}
+        </nav>}
+        {rows&&registrar&&view==="overview"&&<Overview reviewAction={reviewAction} register={home} manage={()=>setView("assign")}/>}
+        {rows&&office&&view==="staff"&&offices.map(o=><Administration key={o.id} office={o} refresh={()=>void open()}/>)}
+        {rows&&registrar&&authority&&view==="assign"&&<Management authority={authority}/>}
+        {detail?<Current reviewAction={reviewAction} key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?view==="queue"&&<Dashboard home={home} rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
       </main></div></div>;
 }

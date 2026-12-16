@@ -1,0 +1,18 @@
+.tabs {display:flex; flex-wrap:wrap;gap:5px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.tabs button {padding:10px 14px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent}
+.tabs button[aria-pressed=true] {border-color:var(--blue);color:var(--blue)}
+.tabs button:hover {background:var(--pale)}
+.metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:var(--gap)}
+.metrics div {background:white;border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.metrics dt {font-size:.95rem;font-weight:600}
+.metrics dd {font-size:2rem;font-weight:750;font-variant-numeric:tabular-nums}
+.metrics div:first-child {background:#172858;color:white}
+.metrics div:nth-child(3) {background:#e4f5ef;color:#085849}
+.stage {margin:18px 0}
+.stage div:first-child {display:flex;justify-content:space-between;gap:10px}
+.stage div:last-child {background:#edf1f8;height:8px;border-radius:12px;margin-top:6px;overflow:hidden}
+.stage i {background:#345ec9;height:100%;display:block;border-radius:12px}
+.table {border-collapse:collapse;table-layout:fixed;width:100%;margin:16px 0;font-variant-numeric:tabular-nums}
+.table :is(td,th) {text-align:right;padding:10px 2px;border-bottom:1px solid var(--line);font-size:.9rem}
+.table th:first-child {width:60%;text-align:left;overflow-wrap:anywhere}
+@media(max-width:800px){.metrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metrics div {padding:12px}.tabs button{padding:9px}}
