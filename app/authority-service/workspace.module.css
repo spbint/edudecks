@@ -1,0 +1,6 @@
+.picker {display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 18px;margin:0 0 20px;border:1px solid #d8e2f2;border-radius:16px;background:white;color:#162147;overflow-wrap:anywhere}
+.picker small {display:block;color:#506183;margin-top:4px}
+.links {display:flex;flex-wrap:wrap;gap:6px}
+.picker .links a {padding:10px 13px;border-radius:10px;background:#edf3ff;color:#204aad;text-decoration:none;font-size:14px;font-weight:600}
+.picker .links a[aria-current] {background:#234ebc;color:white}
+.picker .links a:hover {text-decoration:underline}

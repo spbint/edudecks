@@ -14,7 +14,7 @@ export type Invitation = {
 };
 type Result = { ok: true; invitation?: Invitation } | { ok: false; message: string };
 
-async function mutate(operation: string, args: Record<string, string>, emailInvite = false): Promise<Result> {
+async function mutate(operation: string, args: Record<string, string>, emailInvite = false, authorityId?:string): Promise<Result> {
   if (!authorityEnrolmentEnabled() || !hasSupabaseEnv) {
     return { ok: false, message: "The authority service is unavailable." };
   }
@@ -25,6 +25,14 @@ async function mutate(operation: string, args: Record<string, string>, emailInvi
     if (operation === "authority_open_enrolment" && actor.user.email &&
         actor.user.email.trim().toLowerCase() === args.p_guardian_email.trim().toLowerCase()) {
       return { ok: false, message: "Use a different email for the guardian. You are signed in as the officer." };
+    }
+    if (operation !== "authority_open_enrolment") {
+      const workspace=await client.rpc("authority_my_workspaces");
+      if (!authorityId || workspace.error || workspace.data?.staff_mfa_required!==false ||
+          !workspace.data.managed_enrolments?.some((e:{id:string;authority_id:string})=>
+            e.id===args.p_enrolment_id && e.authority_id===authorityId)) {
+        return {ok:false,message:"Return to the correct authority register and refresh."};
+      }
     }
     // The database validates the signed-in officer’s authority and the current enrolment state.
     const { data, error } = await client.rpc(operation, args);
@@ -61,10 +69,10 @@ export async function openEnrolment(authorityId: string, learner: string, guardi
   }, emailInvite);
 }
 
-export async function reissueInvitation(enrolmentId: string, emailInvite = false) {
-  return mutate("authority_reissue_invitation", { p_enrolment_id: enrolmentId }, emailInvite);
+export async function reissueInvitation(enrolmentId: string, emailInvite = false, authorityId?:string) {
+  return mutate("authority_reissue_invitation", { p_enrolment_id: enrolmentId }, emailInvite, authorityId);
 }
 
-export async function closeEnrolment(enrolmentId: string) {
-  return mutate("authority_close_enrolment", { p_enrolment_id: enrolmentId });
+export async function closeEnrolment(enrolmentId: string, authorityId?:string) {
+  return mutate("authority_close_enrolment", { p_enrolment_id: enrolmentId }, false, authorityId);
 }

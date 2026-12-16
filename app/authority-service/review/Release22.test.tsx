@@ -38,7 +38,7 @@ it("keeps closed and completed reviews out of open work",()=>{
 });
 it("puts the latest reply before the original without hiding earlier evidence",async()=>{
  rpc.mockResolvedValueOnce({data:[review]}).mockResolvedValueOnce({data:review}).mockResolvedValue({data:{files:[]}});
- render(<ReviewDesk userId="one" office/>);
+ render(<ReviewDesk reviewAction={(name,args)=>rpc("authority_review_"+name,args)} userId="one" office/>);
  fireEvent.click(await screen.findByText("Mia Carter"));
  const latest=await screen.findByText("Latest");
  expect(latest.compareDocumentPosition(screen.getByText("Original"))&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

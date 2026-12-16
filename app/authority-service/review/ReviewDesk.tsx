@@ -1,4 +1,5 @@
 "use client";
+import type {Authority,ReviewAction} from "../workspace";
 import {integrityError,sourceLabel,matchesSeal,type Integrity} from "./integrity";
 import {Connection} from "./Connection";
 import {Checklist,Reflections,makeRequest,withNotes} from "./Requirements";
@@ -37,8 +38,8 @@ const safeError = "This review is unavailable. Return to the dashboard to check 
 const stale = "This record changed. Refresh and check the latest version before sending.";
 const failure = "We could not confirm this step. Refresh the record before trying again.";
 
-async function rpc<T>(name:string, args:Params={}): Promise<T> {
-  const {data,error} = await supabase.rpc("authority_review_"+name,args);
+async function rpc<T>(name:string, args:Params={},action?:ReviewAction): Promise<T> {
+  const {data,error} = action?await action(name,args):await supabase.rpc("authority_review_"+name,args);
   if(error) throw new ReviewError(error.code==="PT422"?integrityError:error.code==="42501"?safeError:error.code==="PT409"||error.code==="23505"?stale:error.code==="22023"?"Check the required fields and photo size.":failure);
   return data as T;
 }
@@ -182,12 +183,12 @@ function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string}
 }
 
 export type Detail={record:Review;receipts:Record<number,Receipt>};
-async function readReview(id:string):Promise<Detail>{
+async function readReview(id:string,action:ReviewAction):Promise<Detail>{
   const args={p_enrolment_id:id};
-  const record=await rpc<Review>("read",args);
+  const record=await rpc<Review>("read",args,action);
   const receipts:Detail["receipts"]={};
   for(const ev of record.events.filter(e=>e.action==="submit"||(e.action==="reply"&&e.data.samples))){
-    const receipt=await rpc<Receipt|null>("files",{...args,p_revision:ev.version});
+    const receipt=await rpc<Receipt|null>("files",{...args,p_revision:ev.version},action);
     if(!matchesSeal(record.seals?.[ev.version],receipt?.integrity))throw new ReviewError(integrityError);
     if(!receipt)continue;
     for(const f of receipt.files){
@@ -199,7 +200,7 @@ async function readReview(id:string):Promise<Detail>{
   }
   return {record:{...record,id},receipts};
 }
-function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
+function Current({detail,send,busy,reviewAction}:{reviewAction:ReviewAction;detail:Detail;send:Send;busy:boolean}){
   const {record:r,receipts}=detail;
   const [template,setTemplate]=useState<{focus:string;prompt:string}>();
   const [pdfError,warn]=useState(false);
@@ -260,11 +261,11 @@ function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
       <section className={s.card}><h2>Review details</h2><p>{r.authority}</p><small>{officer?"Review officer":"Authorised guardian"} · Revision {r.version}</small></section>
       {r.events.some(e=>e.action==="record")&&<section className={s.card}><h2>Review record</h2>
       <button className={s.secondary} onClick={async()=>{try{
-        warn(false);const {saveRecord}=await import("./record");const fresh=await readReview(r.id);
+        warn(false);const {saveRecord}=await import("./record");const fresh=await readReview(r.id,reviewAction);
         if(fresh.record.version!==r.version||fresh.record.role!==r.role)throw Error();await saveRecord(fresh)
       }catch{warn(true)}}}>Download completed reviews (PDF)</button>
       {pdfError&&<p role="alert">Refresh the review before downloading.</p>}</section>}
-      {officer&&r.state!=="closed"&&<Planning id={r.id} apply={["done","new"].includes(r.state)?t=>{setTemplate(t);start(true)}:undefined}/>}
+      {officer&&r.state!=="closed"&&<Planning reviewAction={reviewAction} id={r.id} apply={["done","new"].includes(r.state)?t=>{setTemplate(t);start(true)}:undefined}/>}
       <p className={s.note}>Only submitted material is shared with the assigned officer. Private journal entries and reflections stay with the family.</p>
       <section className={s.card}><h2>File activity</h2>{history.map((x,i)=><div key={i} className={s.message}>
         <strong>{actions[x.action]}</strong><small>{x.role} · {activityTime(x.at)}</small></div>)}</section>
@@ -272,14 +273,14 @@ function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
   </>;
 }
 
-function Dashboard({rows,office,open}:{rows:Case[];office:boolean;open:(id:string)=>void}){
+function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boolean;open:(id:string)=>void}){
   const tab=typeof window==="undefined"?"":location.hash.slice(1);
   const familyTab=["requests","submitted","outcomes","deadlines"].includes(tab);
   const [filter,setFilter]=useState(familyTab&&tab!=="requests"?tab:"all");
   const [query,setQuery]=useState("");
   const [limit,setLimit]=useState(25);
-  const [scope,setScope]=useState<Case["role"]>(office&&!familyTab?"officer":"guardian");
-  const staff=scope==="officer";
+  const staff=office;
+  const scope=staff?"officer":"guardian";
   const now=new Date();
   const items=prepareQueue(rows.filter(x=>x.role===scope),now);
   const count=(key:string)=>items.filter(x=>x.filters.includes(key)).length;
@@ -294,10 +295,8 @@ function Dashboard({rows,office,open}:{rows:Case[];office:boolean;open:(id:strin
   return <>
     <div className={s.title}><div><h1>{staff?"Review dashboard":"Your evidence requests"}</h1>
       <p>{staff?"Your assigned reviews":"Select a learner to see their request and submitted copy."}</p></div>
-      {staff&&<a href="/authority-service/office" className={s.primary}>Register learner</a>}
+      {staff&&<a href={home} className={s.primary}>Register learner</a>}
     </div>
-    {office&&(rows.some(x=>x.role==="guardian")||!staff)&&<button className={s.link} onClick={()=>{reset();setScope(staff?"guardian":"officer")}}>
-      {staff?"View my family requests":"View officer assignments"}</button>}
     <div className={s.stats}>{stats.map(([key,label,icon])=>
       <button key={key} aria-pressed={key===filter} onClick={()=>select(key)}><span aria-hidden="true">{icon}</span><div><b>{count(key)}</b><small>{label}</small></div></button>)}</div>
     <div className={s.columns}><section className={s.card}>
@@ -323,7 +322,8 @@ function Dashboard({rows,office,open}:{rows:Case[];office:boolean;open:(id:strin
     </div></>;
 }
 
-export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{offices?:Office[];registrar?:boolean;office:boolean;userId:string}){
+export default function ReviewDesk({office,userId,registrar=false,offices=[],authority,picker,reviewAction}:{
+  authority?:Authority;picker?:React.ReactNode;reviewAction:ReviewAction;offices?:Office[];registrar?:boolean;office:boolean;userId:string}){
   const [rows,setRows]=useState<Case[]|null>(null);
   const [detail,setDetail]=useState<Detail|null>(null);
   const [error,setError]=useState("");
@@ -338,12 +338,12 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{o
     setNotice("");setChanged(false);setOffline(false);setChecked(null);
     const n=++epoch.current;setDetail(null);setRows(null);setError("");setBusy(false);pending.current=false;retry.current=null;
     try{
-      const loaded=id?await readReview(id):await rpc<Case[]>("queue");
+      const loaded=id?await readReview(id,reviewAction):await rpc<Case[]>("queue",{},reviewAction);
       if(n!==epoch.current)return;
       setChecked(new Date());
       if(Array.isArray(loaded))setRows(loaded);else setDetail(loaded);
     } catch(e){if(n===epoch.current)setError(errorMessage(e))}
-  },[]);
+  },[reviewAction]);
   useEffect(()=>{
     const target=/^#case=([a-f0-9-]{36})$/i.exec(location.hash)?.[1];
     void open(target);
@@ -367,7 +367,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{o
       try{
         if(detail){
           const previous=detail.record;
-          const next=await rpc<Review>("read",{p_enrolment_id:previous.id});
+          const next=await rpc<Review>("read",{p_enrolment_id:previous.id},reviewAction);
           if(!valid())return;
           if(!next || next.role!==previous.role || next.state==="closed"&&previous.state!=="closed"){
             void open();return;
@@ -383,7 +383,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{o
             }
           }
         }else{
-          const next=await rpc<Case[]>("queue");
+          const next=await rpc<Case[]>("queue",{},reviewAction);
           if(!valid())return;
           if(JSON.stringify(rows)!==JSON.stringify(next))setNotice("Your review queue has changed.");
           setRows(next);
@@ -401,7 +401,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{o
     document.addEventListener("visibilitychange",check);
     window.addEventListener("focus",check);
     return ()=>{stopped=true;window.clearInterval(timer);document.removeEventListener("visibilitychange",check);window.removeEventListener("focus",check)};
-  },[rows,detail,open]);
+  },[rows,detail,open,reviewAction]);
   const send:Send=async(kind,values)=>{
     if(!detail||pending.current)return;
     const n=epoch.current, r=detail.record, data=JSON.stringify([r.id,r.version,kind,values]);
@@ -410,7 +410,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{o
     try{
       const args={p_enrolment_id:r.id,p_version:r.version,p_key:retry.current.key};
       if(kind==="submit")await rpc("bundle",{...args,...values});
-      else await rpc("write",{...args,p_action:kind,p_data:values});
+      else await rpc("write",{...args,p_action:kind,p_data:values},reviewAction);
       if(liveBackend)void fetch("/api/authority-service/notifications",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:args.p_key}),keepalive:true}).catch(()=>{});
       if(n===epoch.current){
         await open(r.id);
@@ -420,8 +420,8 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{o
       if(n===epoch.current){const msg=errorMessage(e);setError(msg);if(msg===integrityError||msg===safeError||msg===stale){setDetail(null);retry.current=null}}
     }finally{if(n===epoch.current){pending.current=false;setBusy(false)}}
   };
-  const dashboard=()=>{history.replaceState(null,"",location.pathname);void open()};
-  const home=office?"/authority-service/office":"/authority-service/access";
+  const dashboard=()=>{history.replaceState(null,"",location.pathname+location.search);void open()};
+  const home=office?"/authority-service/office?authority="+encodeURIComponent(authority?.id??""):"/authority-service/access";
   const leave=async()=>{epoch.current++;setRows(null);setDetail(null);retry.current=null;
     const {error}=await supabase.auth.signOut({scope:"local"});
     if(error)setError("Unable to sign out. Return to your account and try again.");else location.replace("/authority-service/access")};
@@ -433,7 +433,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{o
       <small>Private pilot · Fictional records</small><button onClick={()=>void leave()}>Sign out</button></aside>
     <div className={s.workspace}><header className={s.bar}><strong>MyLearna Governance</strong><a href={home}>{office?"Register":"Account"}</a>
       <button className={s.link} onClick={()=>void leave()}>Sign out</button></header>
-      <main className={s.main}>{(detail||error)&&<button type="button" className={s.link} onClick={dashboard}>Back to dashboard</button>}
+      <main className={s.main}>{picker}{(detail||error)&&<button type="button" className={s.link} onClick={dashboard}>Back to dashboard</button>}
         {error&&<div className={s.alert} role="alert">{error} <button className={s.link} onClick={()=>void open(detail?.record.id)}>Refresh</button></div>}
         {checked&&(detail||rows)&&<div className={s.updates}>
           <small role="status">{offline?"Updates paused. Retrying automatically.":notice||"Automatic updates on"}</small>
@@ -442,7 +442,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{o
           {notice&&rows&&<button className={s.link} onClick={()=>setNotice("")}>Dismiss</button>}
         </div>}
         {rows&&office&&offices.map(o=><Administration key={o.id} office={o} refresh={()=>void open()}/>)}
-        {rows&&registrar&&<Management/>}
-        {detail?<Current key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?<Dashboard rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
+        {rows&&registrar&&authority&&<Management authority={authority}/>}
+        {detail?<Current reviewAction={reviewAction} key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?<Dashboard home={home} rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
       </main></div></div>;
 }

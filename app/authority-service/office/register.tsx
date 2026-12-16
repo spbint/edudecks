@@ -112,7 +112,7 @@ export default function OfficeRegister({ officerUserId, authority, enrolments }:
   async function confirmAction() {
     if (!confirmation) return;
     const { row, operation } = confirmation;
-    await perform(() => operation === "close" ? closeEnrolment(row.id) : reissueInvitation(row.id, resend.current?.checked === true),
+    await perform(() => operation === "close" ? closeEnrolment(row.id,authority.id) : reissueInvitation(row.id, resend.current?.checked === true,authority.id),
       row.learner_label, row.guardian_email, () => {
         if (operation === "close") setDismissedIds((ids) => new Set(ids).add(row.id));
         setConfirmation(null);
