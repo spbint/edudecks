@@ -13,7 +13,7 @@ export type Source = {
 };
 export type Choice = {
   id: string; date: string; title: string; body: string; area: string; parent: string;
-  student: string; path?: string | null; kind: string;
+  student: string; updatedAt?:string|null; path?: string | null; kind: string;
 };
 export function choices(source:Source, learner:string):Choice[] {
   if (!learner || (source.learner && source.learner !== learner)) return [];
@@ -27,13 +27,13 @@ export function choices(source:Source, learner:string):Choice[] {
     const curriculum=parseCurriculumContextFromNodeIds(e.curriculumNodeIds??[]);
     const area=[...new Set([e.learningArea,curriculum?.learningAreaLabel,
       curriculum?.curriculumElementLabel,curriculum?.authorityEvidenceAreaLabel].filter(Boolean))].join(" · ");
-    out.push({id:"e"+e.id,date:e.observedOn,title:clean(e.title||"")||"Learning moment",
+    out.push({id:"e"+e.id,updatedAt:e.updatedAt,date:e.observedOn,title:clean(e.title||"")||"Learning moment",
       body:clean(e.whatHappened),area:clean(area),parent:clean(r.parentNote),
       student:clean(r.learnerReflection),kind:"Portfolio",path});
   }
   for(const c of source.calendar ?? []) {
     if(c.familyId!==source.family || c.learnerId!==learner) continue;
-    out.push({id:"c"+c.id,date:c.plannedDate,title:clean(c.title)||"Calendar activity",
+    out.push({id:"c"+c.id,updatedAt:c.updatedAt,date:c.plannedDate,title:clean(c.title)||"Calendar activity",
       body:clean(c.description||""),area:clean(c.learningArea||""),parent:"",student:"",
       kind:c.completedAt?"Calendar · marked complete":"Calendar · planned only"});
   }

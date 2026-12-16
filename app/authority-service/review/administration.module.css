@@ -1,0 +1,9 @@
+.panel > details { border-top:1px solid var(--line);padding:16px 0 }
+.panel summary { font-weight:700;color:var(--blue);padding:5px 0 }
+.panel details[open] summary,.panel form,.panel article { margin-block:12px }
+.grid,.totals { display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)) }
+.totals { margin:16px 0;grid-template-columns:repeat(auto-fit,minmax(min(148px,100%),1fr)) }
+.totals p { background:var(--pale);padding:16px;border-radius:14px;margin:0!important }
+.totals strong { display:block;font-size:1.5rem;color:var(--ink) }
+.panel select { width:100% }
+

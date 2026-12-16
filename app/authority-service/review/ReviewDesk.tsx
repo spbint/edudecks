@@ -1,4 +1,5 @@
 "use client";
+import {integrityError,sourceLabel,matchesSeal,type Integrity} from "./integrity";
 import {Connection} from "./Connection";
 import {Checklist,Reflections,makeRequest,withNotes} from "./Requirements";
 import { liveBackend } from "@/lib/authority-enrolment/review-backend";
@@ -7,6 +8,7 @@ import {prepareFile, ReviewError, type EvidenceFile} from "./shareFiles";
 import Image from "next/image";
 import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
 import { supabase } from "@/lib/supabaseClient";
+import {Administration,type Office} from "./Administration";
 import { Planning,Management } from "./Operations";
 import s from "./review.module.css";
 
@@ -15,11 +17,11 @@ type Params = Record<string, unknown>;
 type Sample = { title:string; body:string; observed_on:string };
 type Item = Sample & { id:string; updated_at:string };
 type Activity = { action:string; role:string; at:string };
-export type Review = Case & {version:number; enrolment_events:Activity[]; events:(Activity & {version:number;data:{
+export type Review = Case & {seals?:Record<number,string>;version:number; enrolment_events:Activity[]; events:(Activity & {version:number;data:{
   focus:string; prompt:string; due:string; samples:Sample[]; statement:string; text:string; reason:string; finding:string;
 }})[]};
 export type { EvidenceFile } from "./shareFiles";
-type Receipt = {source:"direct"|"portfolio"; files:EvidenceFile[]};
+type Receipt = {integrity?:Integrity;source:"direct"|"portfolio"; files:EvidenceFile[]};
 function Attachments({files}:{files:EvidenceFile[]}){
  return <>{files.map((f,i)=>f.kind==="png"?<Image key={i} className={s.photo} src={"data:image/png;base64,"+f.content} width={640} height={480} unoptimized alt={"Learning sample "+(i+1)}/>:
  <button type="button" className={s.secondary} key={i} onClick={()=>{
@@ -37,7 +39,7 @@ const failure = "We could not confirm this step. Refresh the record before tryin
 
 async function rpc<T>(name:string, args:Params={}): Promise<T> {
   const {data,error} = await supabase.rpc("authority_review_"+name,args);
-  if(error) throw new ReviewError(error.code==="42501"?safeError:error.code==="PT409"||error.code==="23505"?stale:error.code==="22023"?"Check the required fields and photo size.":failure);
+  if(error) throw new ReviewError(error.code==="PT422"?integrityError:error.code==="42501"?safeError:error.code==="PT409"||error.code==="23505"?stale:error.code==="22023"?"Check the required fields and photo size.":failure);
   return data as T;
 }
 const errorMessage=(e:unknown)=>e instanceof ReviewError?e.message:failure;
@@ -116,10 +118,10 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
         <button type="button" className={journal?s.secondary:s.primary} aria-pressed={!journal} onClick={()=>void choose(false)}>New example</button>
         <button type="button" className={journal?s.primary:s.secondary} aria-pressed={journal} onClick={()=>void choose(true)}>My portfolio</button>
       </div>
-      {journal?<><p>Confirm the matching learner to link the portfolio on submission. Only the selected text and date will be copied. Journal photos and reflections stay private.</p>
+      {journal?<><p>Only the connected learner’s portfolio is available. Only the selected text and date will be copied. Journal photos and reflections stay private.</p>
         <label>Homeschool learner<select name="learner" required value={learner} onChange={e=>void choose(true,e.target.value)}>
           <option value="">Choose learner</option>{people.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}</select></label>
-        {waiting?<p role="status">Checking your portfolio…</p>:!people.length?<p>No unique first name and surname match. Check the family profile or add a new example.</p>:learner&&
+        {waiting?<p role="status">Checking your portfolio…</p>:!people.length?<p>No verified connection. Use New example or check your connection above.</p>:learner&&
           <label>Work sample<select required name="sample" key={learner} defaultValue=""><option value="">Choose a sample</option>
           {entries.map(x=><option key={x.id} value={x.id}>{x.title} · {date(x.observed_on)}</option>)}</select>
           <small>{entries.length?"Up to 40 recent individual entries.":"No suitable individual entries. Try New example."}</small></label>}
@@ -186,11 +188,12 @@ async function readReview(id:string):Promise<Detail>{
   const receipts:Detail["receipts"]={};
   for(const ev of record.events.filter(e=>e.action==="submit"||(e.action==="reply"&&e.data.samples))){
     const receipt=await rpc<Receipt|null>("files",{...args,p_revision:ev.version});
+    if(!matchesSeal(record.seals?.[ev.version],receipt?.integrity))throw new ReviewError(integrityError);
     if(!receipt)continue;
     for(const f of receipt.files){
       const bytes=Uint8Array.from(atob(f.content),c=>c.charCodeAt(0));
       const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),v=>v.toString(16).padStart(2,"0")).join("");
-      if(hash!==f.digest)throw new ReviewError("Could not verify the submitted attachment. Refresh this review.");
+      if(hash!==f.digest)throw new ReviewError(integrityError);
     }
     receipts[ev.version]=receipt;
   }
@@ -216,18 +219,23 @@ function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
     return [n+" learning example"+(n===1?"":"s"),planned?planned+" planned":null,reports?reports+" report":null,
       ev.action==="reply"?"1 guardian reply":"1 guardian statement",attachments+" attachment"+(attachments===1?"":"s")].filter(Boolean).join(" · ");
   };
+  const integrity=(version:number)=>r.seals?.[version]?<details>
+    <summary>Stored revision verified · {version}</summary>
+    <p>MyLearna checked the stored content and attachments against the original revision fingerprint. This does not verify authorship.</p>
+    <small>SHA-256 · {r.seals[version]}</small>
+  </details>:<small>Earlier revision · no integrity fingerprint</small>;
   const history=[...r.enrolment_events,...r.events].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
   return <>
     <div className={s.title}><div><h1>{r.learner}</h1><p>{r.authority} · {officer?"Assigned to you":"Family response"}</p></div><Tag state={r.state}/></div>
     <div className={s.columns}><div className={s.stack}>
       {r.state==="new"&&!officer&&<section className={s.card}><h2>Waiting for the first request</h2><p>Your enrolment is linked. Nothing in your personal portfolio has been shared.</p></section>}
-      {!officer&&r.state!=="closed"&&<Connection id={r.id} name={r.learner}/>}
+      {!officer&&r.state!=="closed"&&<Connection key={r.id} id={r.id} name={r.learner}/>}
       {officer&&latest&&<div className={s.actions}><button type="button" className={s.link} onClick={()=>document.getElementById("latest-response")?.focus()}>Latest response</button><button type="button" className={s.link} onClick={()=>document.getElementById("original-request")?.focus()}>Original request</button>
        {replies.length>1&&<button type="button" className={s.link} onClick={()=>document.getElementById("previous-response")?.focus()}>Earlier evidence</button>}
        {r.state==="ready"&&<button type="button" className={s.link} onClick={()=>document.getElementById("decision")?.focus()}>Review decision</button>}</div>}
       {lastRequest>1&&<details className={s.card}><summary>Previous reviews</summary>
         {r.events.filter(e=>e.version<lastRequest).map(e=><article key={e.version} className={s.sample}>
-        <strong>{actions[e.action]} · {activityTime(e.at)}</strong>
+        <strong>{actions[e.action]} · {activityTime(e.at)}</strong>{integrity(e.version)}{e.data.samples&&<small>{sourceLabel(receipts[e.version]?.integrity)}</small>}
         <p>{e.data.focus} {e.data.prompt}{e.data.statement}{e.data.text}{e.data.finding} {e.data.reason}</p>
         {e.data.samples?.map((x,i)=><Work key={i} sample={x}/>)}<Attachments files={receipts[e.version]?.files??[]}/></article>)}</details>}
       {!officer&&r.state==="asked"&&<button className={s.primary} onClick={()=>document.getElementById("reply-options")?.scrollIntoView()} type="button">Go to question and reply ↓</button>}
@@ -235,12 +243,13 @@ function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
         {officer&&version===latest?.version&&<strong className={s.next}>Latest response · Revision {version}</strong>}
         {action==="request"?<><h2>{data.focus} review</h2><p>{data.prompt}</p><small>Due {date(data.due)}</small><Checklist review={r}/></>:
         action==="submit"||(action==="reply"&&data.samples)?<><h2>{action==="reply"?"Guardian reply with evidence":""}{action==="submit"&&(officer?"Submitted evidence":"Your submitted copy")}</h2>
-          <small>{receipts[version]?.source==="portfolio"?"Selected portfolio entry":"Guardian example"} · {activityTime(at)}</small>
+          <small>{sourceLabel(receipts[version]?.integrity)} · {activityTime(at)}</small>
           <h3>{action==="reply"?"Reply":"Guardian statement"}</h3><p>{data.statement||data.text}</p>{data.samples.map((x,i)=><Work key={i} sample={x}/>)}
           <Attachments files={receipts[version]?.files??[]}/></>:
         action==="record"?<><h2>{data.finding==="sufficient"?"Evidence sufficient":"Discuss at next visit"}</h2><p>{data.reason}</p>
           <small>Recorded {activityTime(at)} · This finding does not decide registration.</small></>:
          <div className={s.message} data-role={role}><strong>{role==="officer"?"Question from the officer":"Guardian reply"}</strong><p>{data.text}</p><small>{activityTime(at)}</small></div>}
+        {integrity(version)}
       </section>)}
       {(r.state==="waiting"||r.state==="asked")&&!officer?<Respond review={r} busy={busy} send={send}/>:officer&&r.state==="done"&&!another?<button className={s.secondary} onClick={()=>start(true)}>Start another review</button>:<div id="decision" tabIndex={-1}><Decision key={JSON.stringify(template)} template={template} r={r} busy={busy} send={send}/></div>}
     </div><aside className={s.stack}>
@@ -314,7 +323,7 @@ function Dashboard({rows,office,open}:{rows:Case[];office:boolean;open:(id:strin
     </div></>;
 }
 
-export default function ReviewDesk({office,userId,registrar=false}:{registrar?:boolean;office:boolean;userId:string}){
+export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{offices?:Office[];registrar?:boolean;office:boolean;userId:string}){
   const [rows,setRows]=useState<Case[]|null>(null);
   const [detail,setDetail]=useState<Detail|null>(null);
   const [error,setError]=useState("");
@@ -383,8 +392,8 @@ export default function ReviewDesk({office,userId,registrar=false}:{registrar?:b
         setChecked(new Date());
       }catch(e){
         if(!valid())return;
-        if(errorMessage(e)===safeError){
-          ++epoch.current;setDetail(null);setRows(null);setError(safeError);
+        if([safeError,integrityError].includes(errorMessage(e))){
+          ++epoch.current;setDetail(null);setRows(null);setError(errorMessage(e));
         }else setOffline(true);
       }finally{checking=false}
     }
@@ -408,7 +417,7 @@ export default function ReviewDesk({office,userId,registrar=false}:{registrar?:b
         if(n+1===epoch.current&&r.role==="guardian")setNotice("Response received. See Submission receipts for the date and revision.");
       }
     }catch(e){
-      if(n===epoch.current){const msg=errorMessage(e);setError(msg);if(msg===safeError||msg===stale){setDetail(null);retry.current=null}}
+      if(n===epoch.current){const msg=errorMessage(e);setError(msg);if(msg===integrityError||msg===safeError||msg===stale){setDetail(null);retry.current=null}}
     }finally{if(n===epoch.current){pending.current=false;setBusy(false)}}
   };
   const dashboard=()=>{history.replaceState(null,"",location.pathname);void open()};
@@ -432,6 +441,7 @@ export default function ReviewDesk({office,userId,registrar=false}:{registrar?:b
           {changed&&detail&&<button className={s.link} disabled={busy} onClick={()=>void open(detail.record.id)}>Load update</button>}
           {notice&&rows&&<button className={s.link} onClick={()=>setNotice("")}>Dismiss</button>}
         </div>}
+        {rows&&office&&offices.map(o=><Administration key={o.id} office={o} refresh={()=>void open()}/>)}
         {rows&&registrar&&<Management/>}
         {detail?<Current key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?<Dashboard rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
       </main></div></div>;

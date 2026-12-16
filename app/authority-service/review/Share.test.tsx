@@ -8,9 +8,9 @@ const rpc=vi.hoisted(()=>vi.fn());
 vi.mock("@/lib/supabaseClient",()=>({supabase:{rpc}}));
 vi.mock("@/lib/authority-enrolment/review-backend",()=>({reviewBackend:true,liveBackend:false}));
 const row={id:"request",role:"guardian",state:"waiting",authority:"Test office",learner:"Sky"};
-const entry={familyId:"home",learnerId:"sky",includeInPortfolio:true,title:"Fractions",whatHappened:"Cut a pie",observedOn:"2026-12-01",reflection:"Parent note: PRIVATE\nLearner reflection: I made quarters\nSource: Learning Moment"};
+const entry={id:"item",updatedAt:"2026-12-01T12:00Z",familyId:"home",learnerId:"sky",includeInPortfolio:true,title:"Fractions",whatHappened:"Cut a pie",observedOn:"2026-12-01",reflection:"Parent note: PRIVATE\nLearner reflection: I made quarters\nSource: Learning Moment"};
 const source={family:"home",learner:"sky",entries:[{evidence:entry}],
-  calendar:[{familyId:"home",learnerId:"sky",title:"Cooking",plannedDate:"2026-12-02"}]} as unknown as Source;
+  calendar:[{id:"plan",updatedAt:"2026-12-02T12:00Z",familyId:"home",learnerId:"sky",title:"Cooking",plannedDate:"2026-12-02"}]} as unknown as Source;
 beforeEach(()=>{
   HTMLDialogElement.prototype.showModal=function(){this.open=true};
   HTMLDialogElement.prototype.close=function(){this.open=false};
@@ -49,7 +49,7 @@ it("sends only previewed material after confirmation, distinguishes plans and om
   expect(input.p_samples[1].body).toContain("I made quarters");
   expect(JSON.stringify(input)).not.toContain("PRIVATE");
   expect(input.p_child).toBe("sky");
-  expect(input.p_sources).toHaveLength(2);
+  expect(input.p_sources).toEqual([{id:"cplan",updatedAt:"2026-12-02T12:00Z"},{id:"eitem",updatedAt:"2026-12-01T12:00Z"}]);
   expect(input.p_version).toBe(2);
 });
 it("stops if the learner is no longer available",async()=>{

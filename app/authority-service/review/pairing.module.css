@@ -1,0 +1,10 @@
+.panel { color:#17254c; background:#f5f8ff; border:1px solid #dce6fa; padding:16px; border-radius:16px; margin:12px 0; overflow-wrap:anywhere; font:inherit; min-width:0; }
+.panel article { border-top:1px solid #ccd9ef; padding:16px 0; }
+.panel summary { cursor:pointer; font-weight:700; color:#224fae; padding:10px 0; }
+.panel p,.panel label { display:block; line-height:1.5; margin:10px 0; }
+.panel button { font:inherit; font-weight:700; background:#204ec2; color:white; border-radius:12px; min-height:44px; padding:10px 16px; margin:8px 0; border:0; cursor:pointer; }
+.panel button:disabled { opacity:.65; cursor:wait; }
+.panel select,.panel input:not([type=checkbox]) { display:block; width:100%; max-width:100%; box-sizing:border-box; background:white; color:#17254c; border:1px solid #8194bc; border-radius:10px; padding:10px; margin-top:6px; font:inherit; min-height:44px; }
+.panel input[type=checkbox] { width:18px; height:18px; vertical-align:middle; }
+.panel a { color:#204caf; text-decoration:underline; }
+.panel :focus-visible { outline:3px solid #2857db; outline-offset:3px; }

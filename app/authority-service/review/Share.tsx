@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {Propose} from "./Pairing";
 import {createPortal} from "react-dom";
 import Image from "next/image";
 import {supabase} from "@/lib/supabaseClient";
@@ -12,7 +13,7 @@ import type {Case} from "./queue";
 import s from "./share.module.css";
 
 type Person={id:string;label:string};
-type Proof={sources:string[];key:string;statement:string;samples:ReturnType<typeof sample>[];files:EvidenceFile[]};
+type Proof={sources:{id:string;updatedAt?:string|null}[];key:string;statement:string;samples:ReturnType<typeof sample>[];files:EvidenceFile[]};
 const changed="This request or your access has changed. Close and reopen to check the latest details.";
 async function read<T>(name:string,id?:string):Promise<T>{
   const {data,error}=await supabase.rpc("authority_review_"+name,id?{p_enrolment_id:id}:{});
@@ -30,7 +31,7 @@ export default function Share(source:Source){
     function refresh(){
       const token=++seq;
       void read<Case[]>("queue").then(list=>{
-        if(current&&token===seq)setRows(list.filter(eligible));
+        if(current&&token===seq)setRows(list.filter(r=>r.role==="guardian"&&r.state!=="closed"&&r.state!=="invite"));
       }).catch(()=>{if(current&&token===seq)setRows([])});
     }
     refresh();
@@ -44,10 +45,13 @@ export default function Share(source:Source){
     window.addEventListener("focus",refresh);
     return ()=>{current=false;sub?.data.subscription.unsubscribe();window.removeEventListener("focus",refresh)};
   },[]);
-  if(!rows.length&&!open)return null;
+  const requests=rows.filter(eligible);
+  const portfolio=source.entries&&!source.report;
+  if(!(portfolio?rows:requests).length&&!open)return null;
   return <>
-    <button type="button" className={s.launch} onClick={()=>setOpen(true)}>Submit to Authority</button>
-    {open&&createPortal(<Dialog source={source} rows={rows} close={id=>{
+    {portfolio&&rows.length>0&&<Propose key={source.family+"-"+source.learner} family={source.family} learner={source.learner} rows={rows}/>}
+    {requests.length>0&&<button type="button" className={s.launch} onClick={()=>setOpen(true)}>Submit to Authority</button>}
+    {open&&createPortal(<Dialog source={source} rows={requests} close={id=>{
       setOpen(false);if(id)setRows(prev=>prev.filter(x=>x.id!==id));
     }}/>,document.body)}
   </>;
@@ -131,7 +135,8 @@ function Compose({id,source,busy,lock,finish}:{id:string;source:Source;busy:bool
         samples.push(work);
       }
       if(JSON.stringify(files).length>2950000)throw new ReviewError("Choose fewer photos to fit the combined attachment limit.");
-      setProof({sources:selected.map(x=>x.id),key:crypto.randomUUID(),statement,samples,files});
+      if(selected.some(x=>x.id!=="report"&&!x.updatedAt))throw new ReviewError("A source has no saved version. Refresh My Portfolio before sharing.");
+      setProof({sources:selected.map(x=>({id:x.id,updatedAt:x.updatedAt})),key:crypto.randomUUID(),statement,samples,files});
     }catch(e){setError(e instanceof ReviewError?e.message:"Unable to prepare this copy. Check the attachments.")}
     finally{pending.current=false;lock(false)}
   }
@@ -161,7 +166,7 @@ function Compose({id,source,busy,lock,finish}:{id:string;source:Source;busy:bool
         <label>Matching Homeschool learner<select required value={learner} onChange={e=>{setLearner(e.target.value);setChecked([])}}>
           <option value="">Choose the same child</option>{people.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}
         </select></label>
-        {!people.length&&<p>No unique full-name match in this family or selection. Check the learner’s first name and surname. You can also <a href={"/authority-service/review#case="+id}>respond directly in Governance</a>.</p>}
+        {!people.length&&<p>This selection has no verified connection to the request. You can also <a href={"/authority-service/review#case="+id}>respond directly in Governance</a>.</p>}
         {learner&&<div key={learner}>
           {source.report?<p>The entire PDF, including any reflections and images in it, will be shared. Maximum 1 MB. For larger reports, use fewer photos or select individual entries in My Portfolio.</p>:<>
             <p>Choose up to four individual examples from the loaded portfolio and calendar. Shared activities with other learners are excluded. Changing dates clears selections.</p>
@@ -190,7 +195,7 @@ function Compose({id,source,busy,lock,finish}:{id:string;source:Source;busy:bool
       <Checklist review={review} draft={proof}/><p>{proof.statement}</p>
       {proof.samples.map((x,i)=><article key={i}><strong>{x.title} · {x.observed_on}</strong><p>{x.body}</p></article>)}
       {proof.files.map((f,i)=>f.kind==="png"?<Image key={i} unoptimized src={"data:image/png;base64,"+f.content} width={480} height={360} alt={"Attached photo "+(i+1)}/>:<a key={i} target="_blank" rel="noopener noreferrer" href={source.report?.url}>Open the entire PDF to check every page</a>)}
-      <label><input type="checkbox" required/>I confirm {label} is {review.learner} and I want to link this learner and send this copy to {review.authority}. Later edits will not update it.</label>
+      <label><input type="checkbox" required/>I confirm {label} is {review.learner} and I want to send this copy to {review.authority}. Later edits will not update it.</label>
       <button type="button" disabled={busy} onClick={()=>{setProof(undefined);setError("")}}>Edit selection</button>
       <button type="submit" disabled={busy}>Send to authority</button>
     </form>}

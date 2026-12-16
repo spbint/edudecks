@@ -1,0 +1,206 @@
+import {nativeDatabase} from './pg.mjs';
+import {startAuth} from './auth.mjs';
+import {startRest} from './rest.mjs';
+import {postgres} from '@embedded-postgres/linux-x64';
+import {dirname} from 'node:path';
+import {readFileSync} from 'node:fs';
+import {randomUUID as uuid,randomBytes} from 'node:crypto';
+import assert from 'node:assert/strict';
+
+const sql=file=>readFileSync(new URL(file,import.meta.url),'utf8');
+const migrations=[
+'20261205200000_authority_managed_enrolment',
+'20261213094438_authority_governance_reviews',
+'20261214115827_governance_cycles',
+'20261215093147_connected_family_reviews',
+'20261215093347_authority_notification_worker',
+'20261215100509_guardian_connection',
+'20261215101358_guardian_connection_family_profiles',
+'20261215143000_family_learner_isolation',
+'20261215160000_evidence_integrity',
+'20261215173000_authority_administration'];
+let db,auth,rest;
+const pass=label=>console.log("PASS",label);
+const id=()=>uuid();
+const rpc=async(user,name,args={})=>{
+ const r=await fetch(rest.url+'/rpc/authority_'+name,{method:'POST',headers:{'Content-Type':'application/json',...(user?{Authorization:'Bearer '+user.access_token}:{})},body:JSON.stringify(args),signal:AbortSignal.timeout(10000)});
+ const raw=await r.text(),body=raw?JSON.parse(raw):null;
+ if(!r.ok)throw Object.assign(Error(name+' '+r.status+' '+body?.code),{code:body?.code,status:r.status});
+ return body;
+};
+const denied=(p,codes=['42501'])=>assert.rejects(p,e=>codes.includes(e.code));
+try{
+ db=await nativeDatabase(dirname(postgres));
+ auth=await startAuth(db.url);
+ const password=randomBytes(30).toString('hex');
+ await db.exec(`create role anon nologin;create role authenticated nologin;create role service_role nologin;
+ create role authenticator login noinherit nosuperuser nobypassrls password '${password}';
+ grant anon,authenticated to authenticator;
+ grant usage on schema auth to authenticated;
+ create or replace function auth.uid() returns uuid language sql stable as $$select (current_setting('request.jwt.claims',true)::jsonb->>'sub')::uuid$$;
+ create or replace function auth.jwt() returns jsonb language sql stable as $$select current_setting('request.jwt.claims',true)::jsonb$$;`);
+ await db.exec(sql('portfolio-fixture.sql'));
+ await db.exec(`create table public.family_profiles(id uuid primary key,display_name text);
+ alter table public.family_members add foreign key(family_id) references public.family_profiles;
+ alter table public.learners add column created_by_user_id uuid,alter column id set default gen_random_uuid(),add foreign key(family_id) references public.family_profiles;
+ create table public.calendar_items(id uuid primary key,family_id uuid,learner_id uuid,updated_at timestamptz,planned_date date);`);
+ for(const n of migrations){
+  const src=sql('../../../supabase/migrations/'+n+'.sql');
+  await db.exec(/^begin;/im.test(src)?src:'begin;\n'+src+'\ncommit;');
+ }
+ pass('Ten Governance migrations applied to disposable PostgreSQL');
+ const uri=new URL(db.url);uri.username='authenticator';uri.password=password;
+ rest=await startRest(uri.href,auth.jwtSecret);
+ async function identity(tag,staff=true){
+  const email=tag+'@example.test';
+  const uid=await auth.register(email);
+  const session=await auth.login(email,{mfa:staff});
+  assert.equal(session.user.id,uid);
+  return {...session,email,uid};
+ }
+ async function createOffice(tag){
+  const org=id(),fam=id(),child=id(),entry=id();
+  const users={};
+  for(const role of ['admin','registrar','supervisor','officer','successor','guardian'])users[role]=await identity(tag+role,role!=='guardian');
+  const {admin,registrar,guardian}=users;
+  await db.query("insert into authority_enrolment_private.organisations(id,name,verified_at) values ($1,$2,now())",[org,tag]);
+  await db.query("insert into authority_enrolment_private.staff(authority_id,user_id,is_registrar,manages_staff) values($1,$2,true,true),($1,$3,true,false)",[org,admin.uid,registrar.uid]);
+  await db.query("insert into family_profiles values($1,'Example household')",[fam]);
+  await db.query("insert into family_members values($1,$2,'owner')",[fam,guardian.uid]);
+  await db.query("insert into learners(id,family_id,first_name,surname) values($1,$2,'Robin','Example')",[child,fam]);
+  const stamp=(await db.query("insert into evidence_entries(id,family_id,learner_id,title,what_happened,reflection) values($1,$2,$3,'Place value',$4,'PRIVATE JOURNAL') returning updated_at::text,observed_on::text",[entry,fam,child,tag+' sample'])).rows[0];
+  const manage=(p_command='read',p_data={},who=admin)=>rpc(who,'administration',{p_authority_id:org,p_command,p_data});
+  await denied(manage('read',{},admin.beforeMfa));
+  await denied(manage('read',{},registrar));
+  let roster=await manage();
+  roster=await manage('team',{version:roster.version,region:tag,department:'Review'});
+  for(const role of ['officer','supervisor','successor']){
+   const user=users[role].uid;
+   await db.query("insert into authority_enrolment_private.staff_clearances values($1,$2,$3,now()+interval '1 hour')",[org,user,registrar.uid]);
+   roster=await manage('activate',{version:roster.version,user,role:role==='supervisor'?role:'officer',team:roster.teams[0].id});
+  }
+  roster=await manage('publish',{version:roster.version,jurisdiction:tag+' policy',focus:'Mathematics',prompt:tag+' example please'});
+  pass(tag+' staff clearance, MFA, assignment and policy');
+  return {tag,org,child,fam,entry,stamp,manage,...users};
+ }
+ const offices=[await createOffice('north'),await createOffice('south')];
+
+ const workerKey=randomBytes(32).toString('hex');
+ await db.query("insert into authority_enrolment_private.notification_worker(verifier) values(sha256(convert_to($1,'UTF8')))",[workerKey]);
+ const job=(p_operation,p_id=null)=>rpc(null,'review_mail_job',{p_secret:workerKey,p_operation,p_id});
+ async function checkMail(kind,email){
+  const items=await job('dispatch');
+  assert.deepEqual(items.map(row=>[row.kind,row.email]),[[kind,email]]);
+  assert.equal(await job('ack',items[0].id),true);
+  assert.deepEqual(await job('dispatch'),[]);
+ }
+ for(const x of offices){
+  const y=offices.find(t=>t!==x);
+  const {org,officer,registrar,guardian,admin,supervisor,successor,tag}=x;
+  const params={p_authority_id:org,p_guardian_email:guardian.email,p_learner_label:'Robin Example',p_request_id:id()};
+  await denied(rpc(y.officer,'open_enrolment',params));
+  const invite=await rpc(officer,'open_enrolment',params);
+  const claim={p_token:invite.invitation_token};
+  const eid=x.eid=invite.enrolment_id;
+  await denied(rpc(y.guardian,'claim_invitation',claim));
+  assert.equal(await rpc(guardian,'claim_invitation',claim),eid);
+  await denied(rpc(guardian,'claim_invitation',claim));
+  const proposal=await rpc(guardian,'propose_pairing',{p_enrolment:eid,p_family:x.fam,p_child:x.child});
+  const verify={p_enrolment:eid,p_proposal:proposal,p_reference:tag+' register'};
+  await denied(rpc(y.registrar,'verify_pairing',verify));
+  await rpc(registrar,'verify_pairing',verify);
+  const key={p_enrolment_id:eid};
+  assert.equal((await rpc(guardian,'review_connection',{...key,p_mode:'connect',p_child:x.child,p_family:x.fam,p_proposal:proposal})).linked,true);
+  const plan=await rpc(officer,'review_planning',key);
+  assert.deepEqual(plan.templates.map(t=>t.jurisdiction),[tag+' policy']);
+  const write=(user,p_action,p_version,p_data)=>rpc(user,'review_write',{...key,p_key:id(),p_action,p_version,p_data});
+  const {focus,prompt}=plan.templates[0];
+  await write(officer,'request',0,{focus,prompt,due:new Date(Date.now()+864000000).toISOString().slice(0,10)});
+  await checkMail('request',guardian.email);
+  const share={...key,p_version:1,p_key:id(),p_child:x.child,p_sources:[{id:'e'+x.entry,updatedAt:x.stamp.updated_at}],p_statement:tag+' response',
+    p_samples:[{title:'Place value',body:tag+' sample',observed_on:x.stamp.observed_on}],p_files:[]};
+  await denied(rpc(guardian,'review_share',{...share,p_child:y.child}),['PT409','42501']);
+  assert.equal((await rpc(guardian,'review_share',share)).version,2);
+  assert.equal((await rpc(guardian,'review_share',share)).version,2);
+  await checkMail('submit',officer.email);
+  await write(officer,'question',2,{text:'What changed?'});
+  await checkMail('question',guardian.email);
+  await write(guardian,'reply',3,{text:'Independent grouping.'});
+  const read=who=>rpc(who,'review_read',key);
+  const before=await read(officer);
+  assert.equal(before.version,4);
+  assert.equal((await x.manage('read',{},supervisor)).open,1);
+  for(const user of [y.officer,y.guardian,y.registrar,y.admin,admin,registrar,supervisor,successor,officer.beforeMfa]){
+   await denied(read(user));
+   await denied(rpc(user,'review_files',{...key,p_revision:2}));
+  }
+  pass(tag+' claim, pairing, review, duplicate handling and access boundaries');
+  const roster=await x.manage();
+  const from=roster.staff.find(s=>s.id===officer.uid);
+  const move=await x.manage('handover',{version:roster.version,user:officer.uid,to:successor.uid,count:1,batch:from.batch});
+  assert.equal(move.moved,1);
+  await denied(read(officer));
+  await checkMail('reply',successor.email);
+  const outcome={finding:tag==='north'?'sufficient':'visit',reason:tag+' review finding'};
+  await denied(write(officer,'record',4,outcome));
+  await write(successor,'record',4,outcome);
+  await checkMail('record',guardian.email);
+  pass(tag+' notification routing and acknowledgement before and after transfer');
+  const record=await read(successor);
+  assert.equal(record.version,5);
+  assert.equal(record.state,'done');
+  assert.equal(record.events[4].data.reason,outcome.reason);
+  assert.equal(record.seals[2],before.seals[2]);
+  assert.deepEqual((await read(guardian)).seals,record.seals);
+  const receipt=await rpc(successor,'review_files',{...key,p_revision:2});
+  assert.equal(receipt.integrity.digest,record.seals[2]);
+  assert.equal(receipt.integrity.method,'selected');
+  x.detail={record:{...record,id:eid},receipts:{2:receipt}};
+  for(const marker of ['PRIVATE JOURNAL',y.tag,x.entry,x.fam,x.child])assert.equal(JSON.stringify(x.detail).includes(marker),false);
+  for(const user of [y.registrar,guardian,supervisor,officer])await denied(rpc(user,'review_audit',key));
+  const audit=await rpc(registrar,'review_audit',key);
+  for(const action of ['request','submit','question','reply','record','access_files','access_read'])assert.ok(audit.some(a=>a.activity===action),action);
+  assert.equal(audit.filter(a=>a.activity==='submit').length,1);
+  assert.ok(record.enrolment_events.some(a=>a.action==='reassigned'));
+  pass(tag+' handover, old-session denial, outcome, fingerprints and registrar audit');
+ }
+ for(const x of offices){
+  for(const who of [x.successor,x.guardian])assert.deepEqual((await rpc(who,'review_queue')).map(c=>c.id),[x.eid]);
+  assert.deepEqual(await rpc(x.officer,'review_queue'),[]);
+ }
+ pass('Separate queues for identically named learners');
+
+ if(process.argv.includes('--browser'))await (await import('./browser.mjs')).browserCheck(offices,rpc);
+ const [held,other]=offices;
+ await db.query("insert into authority_enrolment_private.review_holds(enrolment_id,reason) values($1,'validation')",[held.eid]);
+ for(const user of [held.guardian,held.successor]){
+  assert.deepEqual(await rpc(user,'review_queue'),[]);
+  await denied(rpc(user,'review_read',{p_enrolment_id:held.eid}));
+  await denied(rpc(user,'review_files',{p_enrolment_id:held.eid,p_revision:2}));
+ }
+ await denied(rpc(held.registrar,'review_audit',{p_enrolment_id:held.eid}));
+ const current=await rpc(other.successor,'review_read',{p_enrolment_id:other.eid});
+ assert.equal(current.version,process.argv.includes('--browser')?8:5);
+ assert.equal(current.seals[2],other.detail.record.seals[2]);
+ pass('Held case inaccessible, independent authority still operational');
+
+ // Preserve the original cluster. Restart only the restored copy.
+ const manifest=async()=> (await db.query(`select e.id,e.assignment_revision,e.assigned_officer_id,
+   (select count(*) from authority_enrolment_private.review_holds where enrolment_id=e.id) holds,
+   (select count(*) from authority_enrolment_private.review_audit where enrolment_id=e.id) audit_rows,
+   (select jsonb_agg(encode(digest,'hex') order by revision) from authority_enrolment_private.revision_seals where enrolment_id=e.id) seals
+   from authority_enrolment_private.enrolments e order by e.id`)).rows;
+ const original=await manifest();
+ assert.equal(original.length,2);
+ await rest.close();rest=null;
+ await db.restoreCopy();
+ assert.deepEqual(await manifest(),original);
+ rest=await startRest(uri.href,auth.jwtSecret);
+ const recovered=await rpc(other.guardian,'review_read',{p_enrolment_id:other.eid});
+ assert.deepEqual(recovered.seals,current.seals);
+ assert.deepEqual(recovered.events,current.events);
+ await denied(rpc(other.officer,'review_read',{p_enrolment_id:other.eid}));
+ await denied(rpc(held.guardian,'review_read',{p_enrolment_id:held.eid}));
+ await denied(rpc(held.successor,'review_read',{p_enrolment_id:other.eid}));
+ pass('Cold backup restored to separate local directory, assignments, audit counts, seals, history and denials verified');
+}finally{await rest?.close();await auth?.close();await db?.close()}

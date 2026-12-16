@@ -1,6 +1,8 @@
 "use client";
 import { useEffect,useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import {Audit} from "./Audit";
+import {Registrar} from "./Pairing";
 import { states,type State } from "./queue";
 import s from "./review.module.css";
 
@@ -19,7 +21,7 @@ export function Planning({id,apply}:{id:string;apply?:(template:Template)=>void}
     const result=await supabase.rpc("authority_review_planning",{p_enrolment_id:id,p_command:command,p_data:values});
     if(result.error)throw Error();
     set(result.data);
-    if(command!=="read")say(command==="cancel"?"Scheduled request cancelled.":command==="template"?"Template saved for your authority.":"Future review dates saved.");
+    if(command!=="read")say(command==="cancel"?"Scheduled request cancelled.":"Future review dates saved.");
    }catch{set(null);say("Could not confirm this action. Check access and dates, then reload the plans.")}
    finally{lock(false)}
  }
@@ -31,12 +33,12 @@ export function Planning({id,apply}:{id:string;apply?:(template:Template)=>void}
  <details><summary>Jurisdictions and future requests</summary>
  <p>Templates are shared within this authority. Use approved wording and omit personal details. The officer remains responsible for each decision.</p>
  <fieldset disabled={busy}>
- <label>Choose a template<select defaultValue="" onChange={e=>{const t=data.templates.find(t=>t.id===e.target.value);if(t){F(t.focus);P(t.prompt);R(t.jurisdiction)}}}>
+ <label>Choose a template<select defaultValue="" onChange={e=>{const t=data.templates.find(t=>t.id===e.target.value);if(t){F(t.focus);P(t.prompt);R(t.jurisdiction)}else{R("");F("");P("")}}}>
  <option value="">Custom request</option>{data.templates.map(t=><option key={t.id} value={t.id}>{t.jurisdiction} · {t.focus}</option>)}</select></label>
- <label>Jurisdiction or policy version<input maxLength={100} value={region} onChange={e=>R(e.target.value)}/></label>
+ {region&&<small>Selected jurisdiction · {region}</small>}
  <label>Learning area<input maxLength={80} value={focus} onChange={e=>F(e.target.value)}/></label>
  <label>Evidence requirements<textarea rows={5} maxLength={800} value={prompt} onChange={e=>P(e.target.value)}/></label>
- <button className={s.secondary} disabled={!region.trim()||!focus.trim()||!prompt.trim()} onClick={()=>void run("template",{jurisdiction:region,focus,prompt})}>Save shared template</button>
+ <small>Authority administrators publish shared templates in Authority administration.</small>
  {apply&&<button className={s.link} onClick={()=>apply({id:"",focus,prompt,jurisdiction:region})}>Use in current request</button>}
  <form onSubmit={e=>{
    e.preventDefault();
@@ -83,6 +85,7 @@ function Allocation({org}:{org:string}){
    say(result.error?"Assignment unavailable. Check eligibility and refresh.":"Assignment saved.");await load()
  }}>
  <strong>{c.name} · {states[c.state]}</strong><p>{data.staff.find(p=>p.id===c.officer)?.name??"Inactive officer"}</p>
+ <Audit id={c.id} name={c.name}/>
  <label>New officer<select name="next" required defaultValue=""><option value="">Choose an eligible officer</option>
  {data.staff.filter(p=>p.id!==c.officer&&p.eligible).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
  <button className={s.secondary}>Reassign</button></form>)}</>
@@ -90,5 +93,5 @@ function Allocation({org}:{org:string}){
 export function Management(){
  const [orgs,set]=useState<{id:string;name:string;is_registrar:boolean}[]>([]);
  useEffect(()=>{let current=true;void supabase.rpc("authority_my_workspaces").then(({data,error})=>{if(current&&!error)set(data?.authorities??[])});return()=>{current=false}},[]);
- return <>{orgs.filter(o=>o.is_registrar).map(o=><section key={o.id} className={s.card}><h2>{o.name} · Workloads</h2><Allocation org={o.id}/></section>)}</>
+ return <>{orgs.filter(o=>o.is_registrar).map(o=><section key={o.id} className={s.card}><h2>{o.name} · Workloads</h2><Allocation org={o.id}/><Registrar org={o.id}/></section>)}</>
 }
