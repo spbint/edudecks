@@ -21,7 +21,8 @@ const migrations=[
 '20261215143000_family_learner_isolation',
 '20261215160000_evidence_integrity',
 '20261215173000_authority_administration',
-'20261216210000_governance_frameworks'];
+'20261216210000_governance_frameworks',
+'20261216220000_governance_registration'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -51,7 +52,7 @@ try{
   const src=sql('../../../supabase/migrations/'+n+'.sql');
   await db.exec(/^begin;/im.test(src)?src:'begin;\n'+src+'\ncommit;');
  }
- pass('Eleven Governance migrations applied to disposable PostgreSQL');
+ pass('Twelve Governance migrations applied to disposable PostgreSQL');
  const uri=new URL(db.url);uri.username='authenticator';uri.password=password;
  rest=await startRest(uri.href,auth.jwtSecret);
  async function identity(tag,staff=true){
@@ -128,9 +129,45 @@ try{
   assert.equal((await report()).counts.invite,1);
   const claim={p_token:invite.invitation_token};
   const eid=x.eid=invite.enrolment_id;
+  const registration=(who,p_action='read',p_expected=null,p_date=null,p_conditions=null)=>
+   rpc(who,'registration',{p_authority_id:who===guardian?null:org,p_id:eid,p_action,p_expected,
+      p_message:tag+' fictional statement',p_date,p_conditions});
+  const list=who=>rpc(who,'registration',{p_authority_id:who===guardian?null:org});
+  assert.equal((await list(registrar)).items[0].invited,true);
+  await denied(registration(registrar));
   await denied(rpc(y.guardian,'claim_invitation',claim));
   assert.equal(await rpc(guardian,'claim_invitation',claim),eid);
   await denied(rpc(guardian,'claim_invitation',claim));
+  const future=n=>new Date(Date.now()+86400000*n).toISOString().slice(0,10);
+  await denied(registration(y.registrar));
+  await denied(registration(officer.beforeMfa));
+  await denied(registration(officer,'apply',0));
+  await denied(registration(guardian,'renew',0),['PT409']);
+  await denied(registration(registrar,'approve',0,future(30)),['PT409']);
+  assert.equal((await registration(guardian,'apply',0)).history[0].framework,1);
+  await denied(registration(guardian,'approve',1,future(30)));
+  await denied(registration(officer,'approve',1,future(30)));
+  await denied(registration(registrar,'conditional',1,future(30)),['22023']);
+  await denied(registration(registrar,'approve',1,future(-1)),['22023']);
+  await registration(officer,'intervene',1,future(7));
+  await denied(registration(registrar,'approve',2,future(30)),['PT409']);
+  await registration(guardian,'respond',2);
+  await denied(registration(guardian,'respond',3),['PT409']);
+  await registration(officer,'resolve',3);
+  await registration(registrar,'conditional',4,future(30),'Provide a term update');
+  const renewed=await registration(guardian,'renew',5);
+  assert.ok(renewed.history.every(h=>!('actor' in h)));
+  const pending=(await list(guardian)).items[0];
+  assert.equal(pending.pending,'renew');assert.equal(pending.outcome,'conditional');
+  assert.equal(pending.expiry,future(30));
+  await denied(registration(registrar,'approve',6,future(29)),['PT409']);
+  const competing=await Promise.allSettled([registration(registrar,'approve',6,future(365)),registration(admin,'approve',6,future(365))]);
+  assert.equal(competing.filter(x=>x.status==='fulfilled').length,1);
+  const events=(await registration(registrar)).history;
+  assert.equal(events.length,7);assert.ok([admin.uid,registrar.uid].includes(events[0].actor));
+  assert.equal(events[1].action,'renew');assert.equal(events[2].conditions,'Provide a term update');
+  assert.equal((await list(officer)).items[0].outcome,'approve');
+  pass(tag+' registration, interventions, conditional decision, renewal and concurrent approval');
   const proposal=await rpc(guardian,'propose_pairing',{p_enrolment:eid,p_family:x.fam,p_child:x.child});
   const verify={p_enrolment:eid,p_proposal:proposal,p_reference:tag+' register'};
   await denied(rpc(y.registrar,'verify_pairing',verify));
@@ -170,6 +207,8 @@ try{
   const move=await x.manage('handover',{version:roster.version,user:officer.uid,to:successor.uid,count:1,batch:from.batch});
   assert.equal(move.moved,1);
   await denied(read(officer));
+  await denied(registration(officer));
+  assert.equal((await registration(successor)).history.length,7);
   await checkMail('reply',successor.email);
   const finding=tag==='north'?'sufficient':'visit';
   const outcome={finding,reason:sentGuidance(sent)[finding]+' · '+tag+' review finding'};
@@ -215,6 +254,8 @@ try{
   await denied(rpc(user,'review_read',{p_enrolment_id:held.eid}));
   await denied(rpc(user,'review_files',{p_enrolment_id:held.eid,p_revision:2}));
  }
+ await denied(rpc(held.registrar,'registration',{p_authority_id:held.org,p_id:held.eid,p_action:'read'}));
+ assert.equal((await rpc(held.guardian,'registration',{p_authority_id:null})).items.length,0);
  await denied(rpc(held.registrar,'review_audit',{p_enrolment_id:held.eid}));
  const current=await rpc(other.successor,'review_read',{p_enrolment_id:other.eid});
  assert.equal(current.version,process.argv.includes('--browser')?8:5);
@@ -223,6 +264,7 @@ try{
 
  // Preserve the original cluster. Restart only the restored copy.
  const manifest=async()=> (await db.query(`select e.id,e.assignment_revision,e.assigned_officer_id,
+   (select jsonb_agg(to_jsonb(r) order by seq) from authority_enrolment_private.registration_events r where r.enrolment_id=e.id) registration,
    (select count(*) from authority_enrolment_private.review_holds where enrolment_id=e.id) holds,
    (select count(*) from authority_enrolment_private.review_audit where enrolment_id=e.id) audit_rows,
    (select jsonb_agg(encode(digest,'hex') order by revision) from authority_enrolment_private.revision_seals where enrolment_id=e.id) seals
