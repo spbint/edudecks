@@ -9,6 +9,8 @@ import {prepareFile, ReviewError, type EvidenceFile} from "./shareFiles";
 import Image from "next/image";
 import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
 import { supabase } from "@/lib/supabaseClient";
+import {FrameworkPanel} from "./FrameworkPanel";
+import {sentGuidance,type Framework} from "../framework";
 import {Overview} from "./Overview";
 import a from "./overview.module.css";
 import {Administration,type Office} from "./Administration";
@@ -151,10 +153,11 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
   </section>
 }
 
-function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string};r:Review;busy:boolean;send:Send}){
+function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string;due?:string};r:Review;busy:boolean;send:Send}){
   const [number,setNumber]=useState("");
   const [problem,setProblem]=useState("");
   const [mode,setMode]=useState<"question"|"record"|null>(null);
+  const guidance=sentGuidance(r.events.filter(e=>e.action==="request").at(-1)?.data.prompt??"");
   const officer=r.role==="officer", action=(r.state==="new"||r.state==="done")&&officer?"request":r.state==="ready"&&officer?mode:null;
   if(!action)return officer&&r.state==="ready"?<div className={s.actions}><button className={s.secondary} onClick={()=>setMode("question")}>Ask a question</button>
     <button className={s.primary} onClick={()=>setMode("record")}>Record outcome</button></div>:null;
@@ -163,10 +166,13 @@ function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string}
     let prompt="";
     try{if(action==="request")prompt=makeRequest(f)}catch(e){setProblem((e as Error).message);return}
     setProblem("");
-    void send(action,action==="request"?{focus:t("focus"),due:t("due"),prompt}:action==="record"?{finding:t("finding"),reason:t("reason")}:{text:t("text")});
+    const label=t("finding")==="sufficient"?guidance?.sufficient:guidance?.visit;
+    const reason=(label?label+" · ":"")+t("reason");
+    if(action==="record"&&(!t("reason")||reason.length>1500)){setProblem("Enter a reason and keep the complete finding within 1,500 characters.");return}
+    void send(action,action==="request"?{focus:t("focus"),due:t("due"),prompt}:action==="record"?{finding:t("finding"),reason}:{text:t("text")});
   }}>
     {action==="request"?<><h2>Request evidence</h2><label>Review focus<input name="focus" required maxLength={80} defaultValue={template?.focus??"Numeracy"}/></label>
-      <label>Due date<input required name="due" type="date"/></label><label>What should the family show?<textarea name="prompt" defaultValue={template?.prompt} required maxLength={800} rows={3}/></label>
+      <label>Due date<input required name="due" type="date" defaultValue={template?.due}/></label><label>What should the family show?<textarea name="prompt" defaultValue={template?.prompt} required maxLength={800} rows={3}/></label>
       <label>Evidence checklist<select name="number" value={number} onChange={e=>setNumber(e.target.value)}>
         <option value="">Written request only</option>{[1,2,3,4].map(n=><option key={n} value={n}>{n} learning example{n>1?"s":""}</option>)}
       </select></label>
@@ -176,7 +182,9 @@ function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string}
         <label>Reporting period end (optional)<input type="date" name="end"/></label></>}
       {problem&&<p role="alert">{problem}</p>}</>:
      action==="record"?<><h2>Record review outcome</h2><p>This finding applies to this evidence request. Registration is separate.</p>
-     <label>Finding<select name="finding" required defaultValue=""><option value="">Choose a finding</option><option value="sufficient">Evidence sufficient</option><option value="visit">Discuss at next visit</option></select></label>
+     {guidance&&<p className={s.note}>Criteria from the request · {guidance.criteria}</p>}
+     {problem&&<p role="alert">{problem}</p>}
+     <label>Finding<select name="finding" required defaultValue=""><option value="">Choose a finding</option><option value="sufficient">Evidence sufficient{guidance?" · "+guidance.sufficient:""}</option><option value="visit">Discuss at next visit{guidance?" · "+guidance.visit:""}</option></select></label>
      <label>Reason and next step<textarea name="reason" required rows={3} maxLength={1500}/></label><label className={s.check}><input name="confirm" type="checkbox" required/>I have reviewed the evidence and replies.</label></>:
      <label>Your question<textarea name="text" required rows={3} maxLength={1200}/></label>}
     <div className={s.actions}>{mode&&<button type="button" className={s.secondary} disabled={busy} onClick={()=>setMode(null)}>Cancel</button>}
@@ -202,9 +210,9 @@ async function readReview(id:string,action:ReviewAction):Promise<Detail>{
   }
   return {record:{...record,id},receipts};
 }
-function Current({detail,send,busy,reviewAction}:{reviewAction:ReviewAction;detail:Detail;send:Send;busy:boolean}){
+function Current({detail,send,busy,reviewAction,framework}:{framework?:Framework;reviewAction:ReviewAction;detail:Detail;send:Send;busy:boolean}){
   const {record:r,receipts}=detail;
-  const [template,setTemplate]=useState<{focus:string;prompt:string}>();
+  const [template,setTemplate]=useState<{focus:string;prompt:string;due?:string}>();
   const [pdfError,warn]=useState(false);
   const [another,start]=useState(false);
   const lastRequest=Math.max(0,...r.events.filter(e=>e.action==="request").map(e=>e.version));
@@ -244,7 +252,7 @@ function Current({detail,send,busy,reviewAction}:{reviewAction:ReviewAction;deta
       {!officer&&r.state==="asked"&&<button className={s.primary} onClick={()=>document.getElementById("reply-options")?.scrollIntoView()} type="button">Go to question and reply ↓</button>}
       {display.map(({action,role,at,version,data})=><section tabIndex={-1} className={s.card} id={officer&&version===latest?.version?"latest-response":action==="request"?"original-request":officer&&version===replies[0]?.version?"previous-response":action==="question"&&version===r.version?"reply-options":undefined} key={version}>
         {officer&&version===latest?.version&&<strong className={s.next}>Latest response · Revision {version}</strong>}
-        {action==="request"?<><h2>{data.focus} review</h2><p>{data.prompt}</p><small>Due {date(data.due)}</small><Checklist review={r}/></>:
+        {action==="request"?<><h2>{data.focus} review</h2><p style={{whiteSpace:"pre-line"}}>{data.prompt}</p><small>Due {date(data.due)}</small><Checklist review={r}/></>:
         action==="submit"||(action==="reply"&&data.samples)?<><h2>{action==="reply"?"Guardian reply with evidence":""}{action==="submit"&&(officer?"Submitted evidence":"Your submitted copy")}</h2>
           <small>{sourceLabel(receipts[version]?.integrity)} · {activityTime(at)}</small>
           <h3>{action==="reply"?"Reply":"Guardian statement"}</h3><p>{data.statement||data.text}</p>{data.samples.map((x,i)=><Work key={i} sample={x}/>)}
@@ -267,7 +275,7 @@ function Current({detail,send,busy,reviewAction}:{reviewAction:ReviewAction;deta
         if(fresh.record.version!==r.version||fresh.record.role!==r.role)throw Error();await saveRecord(fresh)
       }catch{warn(true)}}}>Download completed reviews (PDF)</button>
       {pdfError&&<p role="alert">Refresh the review before downloading.</p>}</section>}
-      {officer&&r.state!=="closed"&&<Planning reviewAction={reviewAction} id={r.id} apply={["done","new"].includes(r.state)?t=>{setTemplate(t);start(true)}:undefined}/>}
+      {officer&&r.state!=="closed"&&<Planning framework={framework} reviewAction={reviewAction} id={r.id} apply={["done","new"].includes(r.state)?t=>{setTemplate(t);start(true)}:undefined}/>}
       <p className={s.note}>Only submitted material is shared with the assigned officer. Private journal entries and reflections stay with the family.</p>
       <section className={s.card}><h2>File activity</h2>{history.map((x,i)=><div key={i} className={s.message}>
         <strong>{actions[x.action]}</strong><small>{x.role} · {activityTime(x.at)}</small></div>)}</section>
@@ -324,13 +332,15 @@ function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boole
     </div></>;
 }
 
-export default function ReviewDesk({office,userId,registrar=false,offices=[],authority,picker,reviewAction}:{
+export default function ReviewDesk({office,userId,registrar=false,offices=[],authority,picker,reviewAction,frameworks}:{frameworks?:Framework[]|null;
   authority?:Authority;picker?:React.ReactNode;reviewAction:ReviewAction;offices?:Office[];registrar?:boolean;office:boolean;userId:string}){
+  const [versions,saveVersions]=useState(frameworks);
   const [view,setView]=useState(registrar?"overview":"queue");
   const sections=[
     ...(registrar?[["overview","Authority overview"]]:[]),
     ["queue","My reviews"],
     ...(registrar?[["assign","Assignments and connections"]]:[]),
+    ...(offices[0]?.admin?[["framework","Framework"]]:[]),
     ...(offices.length?[[ "staff",offices[0].admin?"Administration":"Team totals" ]]:[])
   ];
   const [rows,setRows]=useState<Case[]|null>(null);
@@ -455,8 +465,11 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
           {sections.map(([key,label])=><button key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}
         </nav>}
         {rows&&registrar&&view==="overview"&&<Overview reviewAction={reviewAction} register={home} manage={()=>setView("assign")}/>}
+        {rows&&authority&&offices[0]?.admin&&view==="framework"&&(versions?
+          <FrameworkPanel name={authority.name} versions={versions} save={saveVersions} action={reviewAction}/>:
+          <p role="alert">Frameworks unavailable. Reload the page to check access.</p>)}
         {rows&&office&&view==="staff"&&offices.map(o=><Administration key={o.id} office={o} refresh={()=>void open()}/>)}
         {rows&&registrar&&authority&&view==="assign"&&<Management authority={authority}/>}
-        {detail?<Current reviewAction={reviewAction} key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?view==="queue"&&<Dashboard home={home} rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
+        {detail?<Current framework={versions?.[0]} reviewAction={reviewAction} key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?view==="queue"&&<Dashboard home={home} rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
       </main></div></div>;
 }

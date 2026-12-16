@@ -1,5 +1,6 @@
 "use client";
 
+import type {Framework} from "../framework";
 import React, { type FormEvent, useEffect, useRef, useState } from "react";
 import { useAuthorityFormReady } from "@/lib/authority-enrolment/form-ready";
 import { useRouter } from "next/navigation";
@@ -23,7 +24,8 @@ const statusNames = { invited: "Invited", active: "Active", closed: "Closed" };
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 function date(value: string) { return dateFormat.format(new Date(value)) + " UTC"; }
 
-export default function OfficeRegister({ officerUserId, authority, enrolments }: {
+export default function OfficeRegister({ officerUserId, authority, enrolments,framework,unavailable }: {
+  framework?:Framework;unavailable?:boolean;
   officerUserId: string; authority: { id: string; name: string }; enrolments: Enrolment[];
 }) {
   const router = useRouter();
@@ -96,14 +98,15 @@ export default function OfficeRegister({ officerUserId, authority, enrolments }:
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    if (!ready) return;
+    if (!ready||unavailable) return;
+    if(framework?.policy&&!new FormData(form).has("checked"))return;
     const learner = learnerInput.current?.value.trim();
     const email = emailInput.current?.value.trim().toLowerCase();
     if (!learner || !email) return;
     const identity = JSON.stringify([authority.id, learner, email]);
     if (createKey.current?.identity !== identity) createKey.current = { identity, id: crypto.randomUUID() };
     const requestId = createKey.current.id;
-    await perform(() => openEnrolment(authority.id, learner, email, requestId, emailDelivery.current?.checked === true), learner, email, () => {
+    await perform(() => openEnrolment(authority.id, learner, email, requestId, emailDelivery.current?.checked === true,framework?.policy?framework.revision:undefined), learner, email, () => {
       createKey.current = null;
       form.reset();
     });
@@ -137,10 +140,16 @@ export default function OfficeRegister({ officerUserId, authority, enrolments }:
         <h2 id="new-heading">Open an enrolment</h2>
         <p>Use the guardian email your authority has verified for this learner.</p>
         <form method="post" action="/authority-service/office" onSubmit={create} className={styles.form}>
+          {unavailable&&<p role="alert">Registration settings unavailable. Reload before creating an enrolment.</p>}
+          {framework?.policy&&<div className={styles.notice}>
+            <strong>{framework.policy.name} · v{framework.revision}</strong>
+            <p>{framework.policy.registration}</p>
+            <label><input name="checked" type="checkbox" required/> I have checked these requirements for this learner.</label>
+          </div>}
           <label>Learner name or reference<input ref={learnerInput} id="officer-learner" required maxLength={120} type="text" autoComplete="off" disabled={busy || !ready} /></label>
           <label>Guardian email<input ref={emailInput} id="officer-guardian-email" required maxLength={254} type="email" autoComplete="off" disabled={busy || !ready} /></label>
           <label style={{display:"flex",alignItems:"center"}}><input type="checkbox" ref={emailDelivery} disabled={busy || !ready}/>Email the activation link to this guardian</label>
-          <button type="submit" disabled={busy || !ready}>Create enrolment</button>
+          <button type="submit" disabled={busy || !ready || unavailable}>Create enrolment</button>
         </form>
         <noscript><p>Enable JavaScript to create an enrolment in this register.</p></noscript>
       </section>

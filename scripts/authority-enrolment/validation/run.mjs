@@ -1,3 +1,4 @@
+import {requestDefaults,sentGuidance} from "../../../app/authority-service/framework.ts";
 import {summariseRoster} from "../../../app/authority-service/overview.ts";
 import {nativeDatabase} from './pg.mjs';
 import {startAuth} from './auth.mjs';
@@ -19,7 +20,8 @@ const migrations=[
 '20261215101358_guardian_connection_family_profiles',
 '20261215143000_family_learner_isolation',
 '20261215160000_evidence_integrity',
-'20261215173000_authority_administration'];
+'20261215173000_authority_administration',
+'20261216210000_governance_frameworks'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -49,7 +51,7 @@ try{
   const src=sql('../../../supabase/migrations/'+n+'.sql');
   await db.exec(/^begin;/im.test(src)?src:'begin;\n'+src+'\ncommit;');
  }
- pass('Ten Governance migrations applied to disposable PostgreSQL');
+ pass('Eleven Governance migrations applied to disposable PostgreSQL');
  const uri=new URL(db.url);uri.username='authenticator';uri.password=password;
  rest=await startRest(uri.href,auth.jwtSecret);
  async function identity(tag,staff=true){
@@ -100,7 +102,26 @@ try{
   const {org,officer,registrar,guardian,admin,supervisor,successor,tag}=x;
   const params={p_authority_id:org,p_guardian_email:guardian.email,p_learner_label:'Robin Example',p_request_id:id()};
   await denied(rpc(y.officer,'open_enrolment',params));
-  const invite=await rpc(officer,'open_enrolment',params);
+  const framework=(who,p_command='read',p_expected=0,p_policy=null)=>rpc(who,'framework',{p_authority_id:org,p_command,p_expected,p_policy});
+  const policy={name:tag,registration:'Check identity',cycle:'term',days:14,focus:'Literacy',evidence:'Two samples',criteria:'Independent writing',sufficient:'Demonstrated',visit:'Discuss'};
+  assert.deepEqual(await framework(officer),[]);
+  await denied(framework(guardian));
+  await denied(framework(y.admin));
+  await denied(framework(admin.beforeMfa));
+  for(const person of [registrar,officer,supervisor])await denied(framework(person,'publish',0,policy));
+  await denied(framework(admin,'publish',0,{...policy,days:366}),['22023']);
+  await denied(framework(admin,'publish',0,{...policy,criteria:''}),['22023']);
+  assert.equal((await framework(admin,'publish',0,policy))[0].revision,1);
+  assert.deepEqual((await framework(officer))[0].policy,policy);
+  await denied(framework(admin,'publish',0,policy),['PT409']);
+  await denied(rpc(officer,'open_enrolment',params),['PT409']);
+  await denied(rpc(officer,'checked_enrolment',{...params,p_revision:2}),['PT409']);
+  const invite=await rpc(officer,'checked_enrolment',{...params,p_revision:1});
+  assert.equal((await db.query('select revision from authority_enrolment_private.registration_checks where enrolment_id=$1',[invite.enrolment_id])).rows[0].revision,1);
+  assert.equal((await framework(admin,'publish',1,{...policy,days:28}))[1].policy.days,14);
+  assert.equal((await framework(admin,'retire',2))[0].policy,null);
+  await denied(rpc(officer,'checked_enrolment',{...params,p_revision:2}),['PT409']);
+  pass(tag+' framework permissions, versioning, acknowledgement and retirement');
   const report=async()=>summariseRoster(await rpc(registrar,'review_roster',{p_authority_id:org}));
   await denied(rpc(y.registrar,'review_roster',{p_authority_id:org}));
   await denied(rpc(officer,'review_roster',{p_authority_id:org}));
@@ -119,8 +140,12 @@ try{
   const plan=await rpc(officer,'review_planning',key);
   assert.deepEqual(plan.templates.map(t=>t.jurisdiction),[tag+' policy']);
   const write=(user,p_action,p_version,p_data)=>rpc(user,'review_write',{...key,p_key:id(),p_action,p_version,p_data});
-  const {focus,prompt}=plan.templates[0];
-  await write(officer,'request',0,{focus,prompt,due:new Date(Date.now()+864000000).toISOString().slice(0,10)});
+  const {focus,prompt,due}=requestDefaults((await framework(admin,'publish',3,policy))[0]);
+  await write(officer,'request',0,{focus,prompt,due});
+  await framework(admin,'publish',4,{...policy,criteria:'New criteria'});
+  const sent=(await rpc(guardian,'review_read',key)).events[0].data.prompt;
+  assert.equal(sentGuidance(sent).criteria,policy.criteria);
+  assert.ok(!sent.includes(policy.registration));
   await checkMail('request',guardian.email);
   const share={...key,p_version:1,p_key:id(),p_child:x.child,p_sources:[{id:'e'+x.entry,updatedAt:x.stamp.updated_at}],p_statement:tag+' response',
     p_samples:[{title:'Place value',body:tag+' sample',observed_on:x.stamp.observed_on}],p_files:[]};
@@ -146,7 +171,8 @@ try{
   assert.equal(move.moved,1);
   await denied(read(officer));
   await checkMail('reply',successor.email);
-  const outcome={finding:tag==='north'?'sufficient':'visit',reason:tag+' review finding'};
+  const finding=tag==='north'?'sufficient':'visit';
+  const outcome={finding,reason:sentGuidance(sent)[finding]+' · '+tag+' review finding'};
   await denied(write(officer,'record',4,outcome));
   await write(successor,'record',4,outcome);
   await checkMail('record',guardian.email);
