@@ -24,7 +24,8 @@ const migrations=[
 '20261216210000_governance_frameworks',
 '20261216220000_governance_registration',
 '20261216230000_governance_reporting',
-'20261218080000_governance_visits'];
+'20261218080000_governance_visits',
+'20261218093000_governance_correspondence'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -138,6 +139,11 @@ try{
   for(const who of [guardian,y.registrar,officer.beforeMfa])await denied(visits(who));
   const claim={p_token:invite.invitation_token};
   const eid=x.eid=invite.enrolment_id;
+  const chat=(who,p_command='read',args={})=>rpc(who,'correspondence',{
+    p_authority_id:who===guardian||who===y.guardian?null:org,p_id:p_command==='list'?null:eid,p_command,
+    p_data:{assignment:0,nonce:id(),...args}});
+  await denied(chat(officer));
+  assert.deepEqual((await chat(officer,'list')).items,[]);
   const registration=(who,p_action='read',p_expected=null,p_date=null,p_conditions=null)=>
    rpc(who,'registration',{p_authority_id:who===guardian?null:org,p_id:eid,p_action,p_expected,
       p_message:tag+' fictional statement',p_date,p_conditions});
@@ -148,6 +154,42 @@ try{
   assert.equal(await rpc(guardian,'claim_invitation',claim),eid);
   await denied(rpc(guardian,'claim_invitation',claim));
   const future=n=>new Date(Date.now()+86400000*n).toISOString().slice(0,10);
+  for(const who of [officer.beforeMfa,y.guardian,y.officer,registrar])await denied(chat(who));
+  await denied(chat(guardian,'note',{body:'private'}));
+  const note=(await chat(officer,'note',{body:'Officer only'})).history[0];
+  assert.deepEqual((await chat(guardian)).history,[]);
+  assert.equal((await chat(guardian,'list')).items[0].latest,null);
+  await denied(chat(guardian,'send',{target:note.id,body:'Bad reply'}));
+  await denied(chat(guardian,'file',{target:note.id}));
+  await denied(chat(officer,'send',{body:'Bad PDF',file:{kind:'pdf',content:'YWJj'}}),['22023']);
+  const content=Buffer.from('%PDF-1.4\n'+' '.repeat(72)+'%%EOF').toString('base64');
+  const details={nonce:id(),body:'Request evidence',due:future(2),file:{kind:'pdf',content}};
+  const responses=await Promise.all([chat(officer,'send',details),chat(officer,'send',details)]);
+  assert.equal(responses[0].history.length,2);
+  assert.equal(responses[1].history.length,2);
+  await denied(chat(officer,'send',{...details,body:'Nonce changed'}),['PT409']);
+  const familyView=await chat(guardian);
+  assert.equal(familyView.history.length,1);
+  assert.equal(familyView.history[0].actor,undefined);
+  assert.ok(!JSON.stringify(familyView).includes('Officer only'));
+  const target=familyView.history[0].id;
+  assert.equal((await chat(guardian,'file',{target})).content.replaceAll('\n',''),content);
+  await denied(chat(y.guardian,'file',{target}));
+  await denied(chat(officer,'ack',{target}));
+  assert.equal((await chat(guardian,'list')).items[0].unacknowledged,1);
+  await chat(guardian,'ack',{target});
+  await chat(guardian,'ack',{target});
+  assert.equal((await chat(guardian)).history.length,2);
+  assert.equal((await chat(guardian,'list')).items[0].unacknowledged,0);
+  assert.equal((await chat(guardian,'list')).items[0].nextDue,future(2));
+  await chat(guardian,'send',{body:'Unrelated question'});
+  assert.equal((await chat(officer,'list')).items[0].waiting,1);
+  assert.equal((await chat(officer,'list')).items[0].nextDue,future(2));
+  await chat(guardian,'send',{target,body:'Requested response'});
+  assert.equal((await chat(officer,'list')).items[0].waiting,0);
+  assert.equal((await chat(guardian,'list')).items[0].nextDue,null);
+  await assert.rejects(db.query('delete from authority_enrolment_private.correspondence where enrolment_id=$1',[eid]),e=>e.code==='PT409');
+  pass(tag+' private notes, attachment access, duplicate delivery, acknowledgements and linked replies');
   await denied(registration(y.registrar));
   await denied(registration(officer.beforeMfa));
   await denied(registration(officer,'apply',0));
@@ -255,6 +297,12 @@ try{
   assert.equal(move.moved,1);
   await denied(read(officer));
   await denied(visits(officer));
+  await denied(chat(officer));
+  await denied(chat(officer,'file',{target}));
+  await denied(chat(guardian,'send',{body:'Stale'}),['PT409']);
+  assert.equal((await chat(successor)).history.length,5);
+  assert.equal((await chat(successor,'file',{target})).digest,familyView.history[0].digest);
+  assert.equal((await chat(guardian)).history.length,4);
   const inherited=(await visits(successor)).cases[0];
   assert.equal(inherited.history.length,4);
   assert.equal(inherited.history[0].details.plan,full.plan);
@@ -316,6 +364,8 @@ try{
   await denied(rpc(user,'review_read',{p_enrolment_id:held.eid}));
   await denied(rpc(user,'review_files',{p_enrolment_id:held.eid,p_revision:2}));
  }
+ await denied(rpc(held.guardian,'correspondence',{p_authority_id:null,p_id:held.eid,p_command:'read'}));
+ await denied(rpc(held.successor,'correspondence',{p_authority_id:held.org,p_id:held.eid,p_command:'read'}));
  assert.deepEqual((await rpc(held.registrar,'visits',{p_authority_id:held.org})).cases,[]);
  assert.equal((await rpc(held.registrar,'reporting',{p_authority_id:held.org})).rows.find(r=>r.kind==='all').files,0);
  await denied(rpc(held.registrar,'registration',{p_authority_id:held.org,p_id:held.eid,p_action:'read'}));
