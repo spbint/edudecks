@@ -13,6 +13,7 @@ import {Registrations} from "./Registration";
 import {FrameworkPanel} from "./FrameworkPanel";
 import {sentGuidance,type Framework} from "../framework";
 import {Overview} from "./Overview";
+import {Workflow} from "./Workflow";
 import {CaseDesk} from "./CaseDesk";
 import {Messages} from "./Messages";
 import {Visits} from "./Visits";
@@ -343,7 +344,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
   const [view,setView]=useState(registrar?"overview":"queue");
   const sections=[
     ...(registrar?[["overview","Authority overview"]]:[]),
-    ...(authority&&office&&registrations?[["cases","Learner cases"]]:[]),
+    ...(authority&&office&&registrations?[["workflow","Workflow"],["cases","Learner cases"]]:[]),
     ["queue",office?"My reviews":"Evidence requests"],
     ...(registrations?[["registrations","Registrations"],["messages","Messages"]]:[]),
     ...(authority&&office?[["visits","Visits"]]:[]),
@@ -473,6 +474,8 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
         {rows&&sections.length>1&&<nav aria-label="Workspace sections" className={a.tabs}>
           {sections.map(([key,label])=><button key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}
         </nav>}
+        {rows&&authority&&office&&view==="workflow"&&<Workflow key={authority.id} action={reviewAction}
+          navigate={setView} review={id=>void open(id)}/>}
         {rows&&authority&&office&&view==="cases"&&<CaseDesk rows={rows} action={reviewAction}/>}
         {rows&&registrations&&view==="messages"&&<Messages action={reviewAction} staff={office}/>}
         {rows&&registrations&&<Registrations action={reviewAction} visible={view==="registrations"} open={()=>setView("registrations")}/>}

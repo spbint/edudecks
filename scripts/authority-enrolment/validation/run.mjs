@@ -26,7 +26,8 @@ const migrations=[
 '20261216230000_governance_reporting',
 '20261218080000_governance_visits',
 '20261218093000_governance_correspondence',
-'20261218110000_governance_case_record'];
+'20261218110000_governance_case_record',
+'20261218123000_governance_workflow'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -141,6 +142,16 @@ try{
   const claim={p_token:invite.invitation_token};
   const eid=x.eid=invite.enrolment_id;
   const caseFile=(who=officer,authority=org)=>rpc(who,'case_record',{p_authority_id:authority,p_id:eid});
+  const flow=(user=officer,args={})=>rpc(user,'workflow',{p_authority_id:org,...args});
+  const settings={months:6,days:21,grace:1,lead:30};
+  const save={p_expected:0,p_settings:settings};
+  for(const user of [guardian,officer.beforeMfa,y.registrar])await denied(flow(user));
+  await denied(flow(officer,save));
+  assert.deepEqual((await flow()).tasks,[]);
+  await denied(flow(registrar,{...save,p_settings:{...settings,months:0}}),['22023']);
+  assert.deepEqual((await flow(registrar,save)).settings,settings);
+  await denied(flow(admin,save),['PT409']);
+  const task=async(kind,user=officer)=>(await flow(user)).tasks.find(t=>t.kind===kind);
   const invited=await caseFile();
   assert.equal(invited.accepted,null);
   assert.equal(invited.contact,guardian.email);
@@ -208,9 +219,14 @@ try{
   await denied(registration(officer,'approve',1,future(30)));
   await denied(registration(registrar,'conditional',1,future(30)),['22023']);
   await denied(registration(registrar,'approve',1,future(-1)),['22023']);
+  assert.ok(await task('apply',registrar));
+  assert.equal(await task('apply'),undefined);
+  assert.equal((await task('cycle')).target,future(21));
   await registration(officer,'intervene',1,future(7));
   assert.equal((await figures()).waiting,1);
   await db.query("update authority_enrolment_private.registration_events set deadline=(now() at time zone 'UTC')::date-1 where enrolment_id=$1 and seq=2",[eid]);
+  assert.ok((await task('intervention',registrar)).escalated);
+  assert.equal(await task('apply',registrar),undefined);
   assert.equal((await figures()).overdue,1);
   await denied(registration(registrar,'approve',2,future(30)),['PT409']);
   await registration(guardian,'respond',2);
@@ -219,7 +235,11 @@ try{
   await denied(registration(guardian,'respond',3),['PT409']);
   await registration(officer,'resolve',3);
   await registration(registrar,'conditional',4,future(30),'Provide a term update');
+  assert.equal((await task('prepare')).checks.conditional,true);
+  assert.equal((await task('prepare',registrar)).checks,null);
   const renewed=await registration(guardian,'renew',5);
+  assert.ok(await task('renew',registrar));
+  assert.equal(await task('prepare'),undefined);
   assert.ok(renewed.history.every(h=>!('actor' in h)));
   const pending=(await list(guardian)).items[0];
   assert.equal(pending.pending,'renew');assert.equal(pending.outcome,'conditional');
@@ -253,9 +273,19 @@ try{
   assert.equal((await rpc(guardian,'review_connection',{...key,p_mode:'connect',p_child:x.child,p_family:x.fam,p_proposal:proposal})).linked,true);
   const plan=await rpc(officer,'review_planning',key);
   assert.deepEqual(plan.templates.map(t=>t.jurisdiction),[tag+' policy']);
+  const scheduled=await rpc(officer,'review_planning',{...key,p_command:'schedule',
+    p_data:{dates:[future(5)],days:9,focus:'Reading',prompt:'Fictional plan'}});
+  assert.equal((await task('planned')).target,future(14));
+  assert.equal(await task('cycle'),undefined);
+  await rpc(officer,'review_planning',{...key,p_command:'cancel',p_data:{id:scheduled.plans[0].id}});
+  assert.equal(await task('planned'),undefined);
+  assert.ok(await task('cycle'));
   const write=(user,p_action,p_version,p_data)=>rpc(user,'review_write',{...key,p_key:id(),p_action,p_version,p_data});
   const {focus,prompt}=requestDefaults((await framework(admin,'publish',3,policy))[0]);
   await write(officer,'request',0,{focus,prompt,due:future(-1)});
+  assert.ok((await task('evidence',registrar)).escalated);
+  assert.equal(await task('cycle'),undefined);
+  assert.ok(!JSON.stringify(await flow(registrar)).includes(prompt));
   await framework(admin,'publish',4,{...policy,criteria:'New criteria'});
   const sent=(await rpc(guardian,'review_read',key)).events[0].data.prompt;
   assert.equal(sentGuidance(sent).criteria,policy.criteria);
@@ -269,8 +299,11 @@ try{
   assert.equal((await rpc(guardian,'review_share',share)).version,2);
   assert.equal((await figures()).ready,1);
   await checkMail('submit',officer.email);
+  assert.equal(await task('evidence',registrar),undefined);
+  assert.equal((await task('assess')).due,future(21));
   await write(officer,'question',2,{text:'What changed?'});
   assert.equal((await figures()).late,0);
+  assert.equal((await task('clarify')).due,future(21));
   await checkMail('question',guardian.email);
   await write(guardian,'reply',3,{text:'Independent grouping.'});
   const read=who=>rpc(who,'review_read',key);
@@ -312,6 +345,8 @@ try{
   const move=await x.manage('handover',{version:roster.version,user:officer.uid,to:successor.uid,count:1,batch:from.batch});
   assert.equal(move.moved,1);
   await denied(read(officer));
+  await denied(flow());
+  assert.ok(await task('follow',successor));
   await denied(caseFile(officer));
   await denied(caseFile(registrar));
   await denied(visits(officer));
@@ -344,6 +379,9 @@ try{
   await write(successor,'record',4,outcome);
   await checkMail('record',guardian.email);
   pass(tag+' notification routing and acknowledgement before and after transfer');
+  assert.ok((await task('cycle',successor)).due>future(160));
+  assert.equal(await task('follow',successor),undefined);
+  pass(tag+' workflow rules, escalation, renewal, transfer and recurring review');
   const finalCase=await caseFile(successor);
   assert.equal(finalCase.state,'done');
   assert.equal(finalCase.visits.length,8);
@@ -388,6 +426,7 @@ try{
   await denied(rpc(user,'review_read',{p_enrolment_id:held.eid}));
   await denied(rpc(user,'review_files',{p_enrolment_id:held.eid,p_revision:2}));
  }
+ for(const who of [held.successor,held.registrar])assert.deepEqual((await rpc(who,'workflow',{p_authority_id:held.org})).tasks,[]);
  await denied(rpc(held.successor,'case_record',{p_authority_id:held.org,p_id:held.eid}));
  await denied(rpc(held.guardian,'correspondence',{p_authority_id:null,p_id:held.eid,p_command:'read'}));
  await denied(rpc(held.successor,'correspondence',{p_authority_id:held.org,p_id:held.eid,p_command:'read'}));
