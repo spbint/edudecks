@@ -1,0 +1,8 @@
+.select{display:block;width:100%;margin-top:8px}
+.text{white-space:pre-line;line-height:1.75}
+.option,.entry{border-top:1px solid #dde5ee;padding:15px 0}
+.option:first-of-type{margin-top:12px}
+.scroll{overflow-x:auto}
+.table{width:100%;border-collapse:collapse;text-align:left;font-size:.88rem;overflow-wrap:normal}
+.table :is(th,td){padding:11px 9px;border-bottom:1px solid #d8e3ef}
+.table th{background:#edf5f8}
