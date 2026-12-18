@@ -23,7 +23,8 @@ const migrations=[
 '20261215173000_authority_administration',
 '20261216210000_governance_frameworks',
 '20261216220000_governance_registration',
-'20261216230000_governance_reporting'];
+'20261216230000_governance_reporting',
+'20261218080000_governance_visits'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -132,6 +133,9 @@ try{
   for(const who of [y.registrar,officer,guardian,registrar.beforeMfa])await denied(stats(who));
   const figures=async()=> (await stats()).rows.find(r=>r.kind==='all');
   assert.equal((await figures()).files,1);
+  const visits=(who=officer)=>rpc(who,'visits',{p_authority_id:org});
+  assert.deepEqual((await visits()).cases,[]);
+  for(const who of [guardian,y.registrar,officer.beforeMfa])await denied(visits(who));
   const claim={p_token:invite.invitation_token};
   const eid=x.eid=invite.enrolment_id;
   const registration=(who,p_action='read',p_expected=null,p_date=null,p_conditions=null)=>
@@ -228,11 +232,43 @@ try{
    await denied(rpc(user,'review_files',{...key,p_revision:2}));
   }
   pass(tag+' claim, pairing, review, duplicate handling and access boundaries');
+  const stamp=minutes=>new Date(Math.floor(Date.now()/60000+minutes)*60000).toISOString();
+  const booking={note:'Home review',items:['Progress','Plan'],starts:stamp(-10)};
+  const visit=(who,p_action,p_expected,details,assignment=0)=>rpc(who,'visits',{p_authority_id:org,p_id:eid,
+    p_action,p_expected,p_data:{assignment,...details}});
+  await denied(visit(y.registrar,'schedule',0,booking));
+  await denied(visit(officer,'schedule',0,{...booking,items:[]}),['22023']);
+  const concurrent=await Promise.allSettled([visit(registrar,'schedule',0,booking),visit(officer,'schedule',0,booking)]);
+  assert.equal(concurrent.filter(r=>r.status==='fulfilled').length,1);
+  const notes={observations:'Inspected plan',evidence:'Fictional sample A',answers:['Observed','Follow up']};
+  await denied(visit(officer,'record',1,notes),['22023']);
+  const full={...notes,plan:'Update sample',due:future(5)};
+  await denied(visit(registrar,'record',1,full));
+  await visit(officer,'record',1,full);
+  await denied(visit(officer,'schedule',2,booking),['PT409']);
+  await visit(officer,'follow',2,{...booking,starts:stamp(300)});
+  await visit(officer,'move',3,{note:'Changed time',starts:stamp(400)});
+  await denied(visit(officer,'record',4,full),['22023']);
   const roster=await x.manage();
   const from=roster.staff.find(s=>s.id===officer.uid);
   const move=await x.manage('handover',{version:roster.version,user:officer.uid,to:successor.uid,count:1,batch:from.batch});
   assert.equal(move.moved,1);
   await denied(read(officer));
+  await denied(visits(officer));
+  const inherited=(await visits(successor)).cases[0];
+  assert.equal(inherited.history.length,4);
+  assert.equal(inherited.history[0].details.plan,full.plan);
+  assert.equal(inherited.owner,successor.email);
+  await denied(visit(registrar,'move',4,{note:'Stale',starts:stamp(500)}),['PT409']);
+  const rev=inherited.assignment;
+  await visit(successor,'cancel',4,{note:'Resolve remotely'},rev);
+  await denied(visit(successor,'schedule',5,booking,rev),['PT409']);
+  await visit(successor,'resolve',5,{note:'Updated sample reviewed'},rev);
+  await visit(successor,'schedule',6,booking,rev);
+  await visit(successor,'cancel',7,{note:'Cancelled by officer'},rev);
+  assert.equal((await visits(successor)).cases[0].history.length,8);
+  await assert.rejects(db.query('delete from authority_enrolment_private.visit_events where enrolment_id=$1',[eid]),e=>e.code==='PT409');
+  pass(tag+' visit schedule, race, checklist, evidence, corrective plan, follow-up, reassignment and preserved history');
   await denied(registration(officer));
   assert.equal((await registration(successor)).history.length,7);
   await checkMail('reply',successor.email);
@@ -280,6 +316,7 @@ try{
   await denied(rpc(user,'review_read',{p_enrolment_id:held.eid}));
   await denied(rpc(user,'review_files',{p_enrolment_id:held.eid,p_revision:2}));
  }
+ assert.deepEqual((await rpc(held.registrar,'visits',{p_authority_id:held.org})).cases,[]);
  assert.equal((await rpc(held.registrar,'reporting',{p_authority_id:held.org})).rows.find(r=>r.kind==='all').files,0);
  await denied(rpc(held.registrar,'registration',{p_authority_id:held.org,p_id:held.eid,p_action:'read'}));
  assert.equal((await rpc(held.guardian,'registration',{p_authority_id:null})).items.length,0);
