@@ -25,7 +25,8 @@ const migrations=[
 '20261216220000_governance_registration',
 '20261216230000_governance_reporting',
 '20261218080000_governance_visits',
-'20261218093000_governance_correspondence'];
+'20261218093000_governance_correspondence',
+'20261218110000_governance_case_record'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -139,6 +140,13 @@ try{
   for(const who of [guardian,y.registrar,officer.beforeMfa])await denied(visits(who));
   const claim={p_token:invite.invitation_token};
   const eid=x.eid=invite.enrolment_id;
+  const caseFile=(who=officer,authority=org)=>rpc(who,'case_record',{p_authority_id:authority,p_id:eid});
+  const invited=await caseFile();
+  assert.equal(invited.accepted,null);
+  assert.equal(invited.contact,guardian.email);
+  assert.equal(invited.messages,undefined);
+  for(const who of [registrar,guardian,y.officer,officer.beforeMfa])await denied(caseFile(who));
+  await denied(caseFile(officer,y.org));
   const chat=(who,p_command='read',args={})=>rpc(who,'correspondence',{
     p_authority_id:who===guardian||who===y.guardian?null:org,p_id:p_command==='list'?null:eid,p_command,
     p_data:{assignment:0,nonce:id(),...args}});
@@ -291,11 +299,21 @@ try{
   await visit(officer,'follow',2,{...booking,starts:stamp(300)});
   await visit(officer,'move',3,{note:'Changed time',starts:stamp(400)});
   await denied(visit(officer,'record',4,full),['22023']);
+  const combined=await caseFile();
+  assert.equal(combined.visits[0].details.plan,full.plan);
+  assert.equal(combined.registration[0].action,'approve');
+  assert.equal(combined.sources[2].method,'selected');
+  assert.equal(combined.reviews[1].data.samples[0].body,tag+' sample');
+  assert.equal(combined.messages.length,5);
+  assert.ok(combined.messages.some(m=>m.operation==='note'));
+  for(const marker of ['PRIVATE JOURNAL',y.tag,x.entry,x.fam,x.child,content])assert.ok(!JSON.stringify(combined).includes(marker));
   const roster=await x.manage();
   const from=roster.staff.find(s=>s.id===officer.uid);
   const move=await x.manage('handover',{version:roster.version,user:officer.uid,to:successor.uid,count:1,batch:from.batch});
   assert.equal(move.moved,1);
   await denied(read(officer));
+  await denied(caseFile(officer));
+  await denied(caseFile(registrar));
   await denied(visits(officer));
   await denied(chat(officer));
   await denied(chat(officer,'file',{target}));
@@ -326,6 +344,12 @@ try{
   await write(successor,'record',4,outcome);
   await checkMail('record',guardian.email);
   pass(tag+' notification routing and acknowledgement before and after transfer');
+  const finalCase=await caseFile(successor);
+  assert.equal(finalCase.state,'done');
+  assert.equal(finalCase.visits.length,8);
+  assert.equal(finalCase.assignment,rev);
+  assert.ok(finalCase.enrolment.some(e=>e.action==='reassigned'));
+  pass(tag+' single case, scoped evidence, messages, registration, visits and handover');
   const record=await read(successor);
   assert.equal(record.version,5);
   assert.equal(record.state,'done');
@@ -364,6 +388,7 @@ try{
   await denied(rpc(user,'review_read',{p_enrolment_id:held.eid}));
   await denied(rpc(user,'review_files',{p_enrolment_id:held.eid,p_revision:2}));
  }
+ await denied(rpc(held.successor,'case_record',{p_authority_id:held.org,p_id:held.eid}));
  await denied(rpc(held.guardian,'correspondence',{p_authority_id:null,p_id:held.eid,p_command:'read'}));
  await denied(rpc(held.successor,'correspondence',{p_authority_id:held.org,p_id:held.eid,p_command:'read'}));
  assert.deepEqual((await rpc(held.registrar,'visits',{p_authority_id:held.org})).cases,[]);

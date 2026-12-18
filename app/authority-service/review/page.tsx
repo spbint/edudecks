@@ -1,7 +1,7 @@
 import {summariseRoster} from "../overview";
 import {cookies} from "next/headers";
 import WorkspacePicker from "../WorkspacePicker";
-import {selectedAuthority,runScopedReview,type Authority} from "../workspace";
+import {reviewScope,selectedAuthority,runScopedReview,type Authority} from "../workspace";
 import { notFound, redirect } from "next/navigation";
 import { authorityEnrolmentEnabled } from "@/lib/authority-enrolment/feature";
 import { getServerAuthClient } from "@/lib/auth/serverRouteAuth";
@@ -51,6 +51,11 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
     if (actor.error || actor.data.user?.id!==userId) return denied;
     const membership=await db.rpc("authority_my_workspaces");
     if (membership.error || !membership.data) return denied;
+    if(op==="case_record"){
+      if(!authority||typeof args.id!=="string"||!reviewScope(membership.data,authority)?.ids.has(args.id))return denied;
+      const result=await db.rpc("authority_case_record",{p_authority_id:authority,p_id:args.id});
+      return result.error||result.data?.id!==args.id?denied:{data:result.data,error:null};
+    }
     if(op==="correspondence"){
       const m=membership.data;
       if(m.staff_mfa_required!==false || (authority
