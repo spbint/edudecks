@@ -473,6 +473,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
           {notice&&rows&&<button className={s.link} onClick={()=>setNotice("")}>Dismiss</button>}
         </div>}
         {rows&&sections.length>1&&<nav aria-label="Workspace sections" className={a.tabs}>
+          {registrar&&authority&&<a className={s.link} href="/authority-service/review/demo">Guided demonstration</a>}
           {sections.map(([key,label])=><button key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}
         </nav>}
         {rows&&authority&&office&&view==="workflow"&&<Workflow key={authority.id} action={reviewAction}
