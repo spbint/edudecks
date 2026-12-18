@@ -13,6 +13,7 @@ import {Registrations} from "./Registration";
 import {FrameworkPanel} from "./FrameworkPanel";
 import {sentGuidance,type Framework} from "../framework";
 import {Overview} from "./Overview";
+import {Visits} from "./Visits";
 import {Reporting} from "./Reporting";
 import a from "./overview.module.css";
 import {Administration,type Office} from "./Administration";
@@ -342,6 +343,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
     ...(registrar?[["overview","Authority overview"]]:[]),
     ["queue",office?"My reviews":"Evidence requests"],
     ...(registrations?[["registrations","Registrations"]]:[]),
+    ...(authority&&office?[["visits","Visits"]]:[]),
     ...(registrar&&authority?[["reporting","Compliance reports"]]:[]),
     ...(registrar?[["assign","Assignments and connections"]]:[]),
     ...(offices[0]?.admin?[["framework","Framework"]]:[]),
@@ -470,6 +472,8 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
         </nav>}
         {rows&&registrations&&<Registrations action={reviewAction} visible={view==="registrations"} open={()=>setView("registrations")}/>}
         {rows&&registrar&&view==="overview"&&<Overview reviewAction={reviewAction} register={home} manage={()=>setView("assign")}/>}
+        {rows&&authority&&office&&view==="visits"&&<Visits name={authority.name} action={reviewAction}
+          guidance={versions?.[0]?.policy?.visit} allocate={registrar?()=>setView("assign"):undefined}/>}
         {rows&&registrar&&authority&&view==="reporting"&&<Reporting name={authority.name} action={reviewAction}/> }
         {rows&&authority&&offices[0]?.admin&&view==="framework"&&(versions?
           <FrameworkPanel name={authority.name} versions={versions} save={saveVersions} action={reviewAction}/>:
