@@ -100,11 +100,11 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
         p_expected:args.version,p_policy:args.policy});
       return result.error?denied:{data:result.data,error:null};
     }
-    if(op==="overview"||op==="reporting"){
+    if(op==="overview"||op==="reporting"||op==="assurance"){
       if(!authority || membership.data.staff_mfa_required!==false ||
         !membership.data.authorities?.some((o:Authority)=>o.id===authority&&o.is_registrar===true))return denied;
-      if(op==="reporting"){
-        const report=await db.rpc("authority_reporting",{p_authority_id:authority});
+      if(op==="reporting"||op==="assurance"){
+        const report=await db.rpc(op==="assurance"?"authority_assurance":"authority_reporting",{p_authority_id:authority});
         return report.error||!report.data?denied:{data:report.data,error:null};
       }
       const roster=await db.rpc("authority_review_roster",{p_authority_id:authority});
