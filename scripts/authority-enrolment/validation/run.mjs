@@ -27,7 +27,8 @@ const migrations=[
 '20261218080000_governance_visits',
 '20261218093000_governance_correspondence',
 '20261218110000_governance_case_record',
-'20261218123000_governance_workflow'];
+'20261218123000_governance_workflow',
+'20261218140000_governance_assurance'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -58,6 +59,10 @@ try{
   await db.exec(/^begin;/im.test(src)?src:'begin;\n'+src+'\ncommit;');
  }
  pass(migrations.length+' Governance migrations applied to disposable PostgreSQL');
+ const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
+ for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
+   'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
+   await denied(db.exec(command),['PT409']);
  const uri=new URL(db.url);uri.username='authenticator';uri.password=password;
  rest=await startRest(uri.href,auth.jwtSecret);
  async function identity(tag,staff=true){
@@ -406,8 +411,18 @@ try{
   x.detail={record:{...record,id:eid},receipts:{2:receipt}};
   for(const marker of ['PRIVATE JOURNAL',y.tag,x.entry,x.fam,x.child])assert.equal(JSON.stringify(x.detail).includes(marker),false);
   for(const user of [y.registrar,guardian,supervisor,officer])await denied(rpc(user,'review_audit',key));
+  for(const who of [guardian,successor,supervisor,y.registrar,registrar.beforeMfa])
+    await denied(rpc(who,'assurance',{p_authority_id:org}));
+  const checks=await assurance(x);
+  assert.equal(checks.checked,5);
+  assert.equal(checks.missing+checks.unmatched+checks.legacy+checks.uncovered,0);
+  assert.equal(checks.settings,1);
+  assert.ok(checks.threads>0&&checks.reviews>0&&checks.evidence>0);
+  assert.equal(checks.attachments,2);
+  for(const [k,v] of Object.entries(checks))if(!['at','oldest'].includes(k))assert.ok(Number.isInteger(v),k);
+  pass(tag+' registrar assurance, audit coverage and retrieval counts');
   const audit=await rpc(registrar,'review_audit',key);
-  for(const action of ['request','submit','question','reply','record','access_files','access_read'])assert.ok(audit.some(a=>a.activity===action),action);
+  for(const action of ['request','submit','question','reply','record','access_files','access_read','access_thread','access_message_file'])assert.ok(audit.some(a=>a.activity===action),action);
   assert.equal(audit.filter(a=>a.activity==='submit').length,1);
   assert.ok(record.enrolment_events.some(a=>a.action==='reassigned'));
   pass(tag+' handover, old-session denial, outcome, fingerprints and registrar audit');
@@ -435,6 +450,8 @@ try{
  await denied(rpc(held.registrar,'registration',{p_authority_id:held.org,p_id:held.eid,p_action:'read'}));
  assert.equal((await rpc(held.guardian,'registration',{p_authority_id:null})).items.length,0);
  await denied(rpc(held.registrar,'review_audit',{p_enrolment_id:held.eid}));
+ const restricted=await assurance(held);
+ assert.equal(restricted.checked+restricted.threads+restricted.attachments+restricted.reviews,0);
  const current=await rpc(other.successor,'review_read',{p_enrolment_id:other.eid});
  assert.equal(current.version,process.argv.includes('--browser')?8:5);
  assert.equal(current.seals[2],other.detail.record.seals[2]);
@@ -444,7 +461,11 @@ try{
  const manifest=async()=> (await db.query(`select e.id,e.assignment_revision,e.assigned_officer_id,
    (select jsonb_agg(to_jsonb(r) order by seq) from authority_enrolment_private.registration_events r where r.enrolment_id=e.id) registration,
    (select count(*) from authority_enrolment_private.review_holds where enrolment_id=e.id) holds,
-   (select count(*) from authority_enrolment_private.review_audit where enrolment_id=e.id) audit_rows,
+   (select jsonb_agg(to_jsonb(a) order by sequence_id) from authority_enrolment_private.review_audit a where enrolment_id=e.id) audit_rows,
+   (select jsonb_agg(to_jsonb(w) order by revision) from authority_enrolment_private.workflow_rules w where authority_id=e.authority_id) rules,
+   (select jsonb_agg(to_jsonb(v) order by revision) from authority_enrolment_private.visit_events v where enrolment_id=e.id) visits,
+   (select encode(sha256(convert_to(jsonb_agg(to_jsonb(c) order by id)::text,'UTF8')),'hex')
+    from authority_enrolment_private.correspondence c where enrolment_id=e.id) correspondence,
    (select jsonb_agg(encode(digest,'hex') order by revision) from authority_enrolment_private.revision_seals where enrolment_id=e.id) seals
    from authority_enrolment_private.enrolments e order by e.id`)).rows;
  const original=await manifest();
@@ -453,6 +474,9 @@ try{
  await db.restoreCopy();
  assert.deepEqual(await manifest(),original);
  rest=await startRest(uri.href,auth.jwtSecret);
+ assert.equal((await assurance(other)).missing,0);
+ assert.equal((await assurance(held)).checked,0);
+ await denied(rpc(other.successor,'assurance',{p_authority_id:other.org}));
  const recovered=await rpc(other.guardian,'review_read',{p_enrolment_id:other.eid});
  assert.deepEqual(recovered.seals,current.seals);
  assert.deepEqual(recovered.events,current.events);
