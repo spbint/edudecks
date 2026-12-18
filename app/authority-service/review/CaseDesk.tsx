@@ -94,7 +94,7 @@ function RecordView({record:r,action}:{record:CaseRecord;action:ReviewAction}){
  </>;
 }
 
-function FileView({id,action,back}:{id:string;action:ReviewAction;back:()=>void}){
+export function FileView({id,action,back,label="Learner cases"}:{label?:string;id:string;action:ReviewAction;back:()=>void}){
  const [record,set]=useState<CaseRecord|null>(null);
  const [failed,fail]=useState(false);
  const [preview,show]=useState(false);
@@ -120,7 +120,7 @@ function FileView({id,action,back}:{id:string;action:ReviewAction;back:()=>void}
  },[load]);
  return <article className={c.page}>
   <div className={s.actions}>
-   <button className={s.link} onClick={back}>← Learner cases</button>
+   <button className={s.link} onClick={back}>← {label}</button>
    <button className={s.link} onClick={()=>void load()}>Refresh case</button>
    {record&&(preview?<><button className={s.secondary} onClick={()=>show(false)}>Full record</button>
     <button className={s.link} onClick={()=>void load("download")}>Download TXT</button>
