@@ -1,0 +1,54 @@
+.page{min-height:100vh;padding:0 max(4vw, (100vw - 1200px)/2) 4rem;background:#f3f6fa;color:#182849;font:16px/1.5 Nunito,system-ui,sans-serif;overflow-wrap:anywhere}
+.page *{box-sizing:border-box}
+.page :is(header,.row,.links,.hero,.confirm,.chapter){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.page header{padding:21px 0;font-size:1.1rem}
+.page header span{color:#335bb5}
+.page :is(button,a,select,summary){font:inherit;font-weight:700;font-size:.94rem;color:#234bad;cursor:pointer;text-decoration:none}
+.page button{border:0;background:transparent;padding:10px 0;text-align:left}
+.page :is(button,a,select,summary):focus-visible{outline:3px solid #ed9521;outline-offset:3px}
+.page button:disabled{opacity:.5;cursor:default}
+.page select{border-radius:10px;border:1px solid #cdd7e5;padding:9px;background:white}
+.page .hero{background:linear-gradient(110deg,#10234a,#224988);color:white;border-radius:22px;padding:clamp(22px,3vw,40px)}
+.page small{font-size:.76rem;letter-spacing:.07em;font-weight:800;color:#486286}
+.hero small{color:#94e8da}
+.page h1{font-size:clamp(1.5rem,3vw,2.15rem);letter-spacing:-.035em;margin:10px 0;line-height:1.16}
+.page h2{font-size:1.35rem;letter-spacing:-.02em;margin:8px 0}
+.page h3{margin:22px 0 0;font-size:1.05rem}
+.page p{margin:10px 0;color:#475976}
+.hero p{color:#dae7ff;margin:0;font-size:.94rem}
+.page .start,.page .primary{border-radius:12px;padding:13px 18px;background:#a0f0db;color:#103745}
+.page .primary{background:#2455c6;color:white}
+.metrics,.grid{display:grid;gap:16px;margin:20px 0;grid-template-columns:repeat(5,minmax(0,1fr))}
+.metrics div,.panel,.confirm{background:white;border:1px solid #dce4ef;border-radius:16px;padding:clamp(16px,2vw,26px);min-width:0}
+.confirm{margin-bottom:12px}
+.metrics dt{font-weight:650;color:#435373;font-size:.92rem}
+.metrics dd{font-size:2rem;font-weight:800;margin:0;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.metrics small{letter-spacing:0;color:#126956}
+.grid{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}
+.page .case{display:grid;width:100%;grid-template-columns:1fr 1fr auto;align-items:center;gap:10px;border-top:1px solid #e3e9f2;color:#1e3356;padding:14px 4px}
+.case span,.chapter p{font-weight:400;font-size:.9rem;color:#52627b;margin:0}
+.page .case:hover,.page .bar:hover,.bar[aria-pressed=true],.chapter[aria-current]{background:#eff5ff}
+.tag{font-size:.82rem;display:inline-block;background:#fff1d8;color:#844606;padding:4px 10px;border-radius:12px}
+.tag[data-done=true]{background:#def6ee;color:#12624f}
+.page .bar,.page progress{width:100%;accent-color:#2858c3}
+.page progress{height:12px;display:block;margin:8px 0}
+.page .bar{padding:12px 8px;border-radius:8px}
+.page blockquote{margin:20px 0;padding:18px;border-left:4px solid #169c89;background:#edf8f6;color:#18443e}
+.page .chapter{justify-content:flex-start;flex-wrap:nowrap;padding:14px 9px;border-radius:12px;margin:6px 0}
+.chapter b{flex:none;width:31px;line-height:31px;text-align:center;background:#e0ebff;color:#254ca8;border-radius:50%}
+.page .back:hover,.links :is(a,button):hover{text-decoration:underline}
+.page :is(.start,.primary):hover{filter:brightness(.94)}
+@media(max-width:950px){.metrics{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr}}
+@media(max-width:580px){.metrics{grid-template-columns:repeat(2,1fr);gap:8px}.metrics div:last-child{grid-column:span 2}.page .case{grid-template-columns:1fr auto;gap:4px}.case span{grid-row:2}.case b{grid-row:1/3;grid-column:2}.page header{gap:4px}.page .hero{gap:20px}.page h2{font-size:1.2rem}}
+.panel details{margin:0 0 20px}
+@media(max-width:580px){
+ .page[data-tour=true] .hero{padding:14px;gap:4px}
+ .page[data-tour=true] .hero h1{font-size:1rem;margin:3px 0}
+ .page[data-tour=true] .hero p{font-size:.8rem}
+ .page[data-tour=true] .start{padding:7px 12px}
+ .page[data-tour=true] .metrics{grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0}
+ .page[data-tour=true] .metrics div{padding:9px}
+ .page[data-tour=true] .metrics dt{font-size:.75rem}
+ .page[data-tour=true] .metrics dd{font-size:1.1rem;gap:4px}
+ .page[data-tour=true] .metrics small{font-size:.69rem}
+}
