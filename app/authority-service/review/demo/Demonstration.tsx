@@ -37,6 +37,7 @@ export default function Demonstration(){
   <header><strong>MyLearna <span>Governance</span></strong>
    <div className={s.links}>
     <button onClick={()=>confirm(!reset)}>Reset demo</button>
+    <a href="/authority-service/review/demo/tasmania">Tasmania pilot</a>
     <a href="/authority-service/review">Exit demo</a>
    </div>
   </header>
