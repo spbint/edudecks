@@ -5,10 +5,12 @@ export type Rule={
  handling?:string;choices?:string[];
 };
 export type Profile={
+ configuration?:import("./configuration").Baseline|null;
  profile:string;revision:number;zone:string;today:string;valid_from:string;valid_until:string|null;
  jurisdiction:string;pathway:string;rules:Rule[];sources?:Source[];
 };
 export type Preview={
+ configuration?:import("./configuration").Baseline|null;
  profile:string;revision:number;day:string;zone:string;source:string;url:string|null;
  engine:number;review:boolean;preview:true;sources?:Source[];source_review?:boolean;enforceable?:false;
  items:(Rule&{status:string;reason:string;missing:string[];opens:string|null;due:string|null})[];

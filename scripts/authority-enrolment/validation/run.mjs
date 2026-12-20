@@ -1,3 +1,4 @@
+import {configurationCheck} from "./configuration-check.mjs";
 import {tasCheck} from "./tas-check.mjs";
 import {requestDefaults,sentGuidance} from "../../../app/authority-service/framework.ts";
 import {summariseRoster} from "../../../app/authority-service/overview.ts";
@@ -35,7 +36,8 @@ const migrations=[
 '20261220160000_governance_case_routing',
 '20261220180000_governance_lifecycle',
 '20261220200000_governance_rules',
-'20261220220000_governance_jurisdictions'];
+'20261220220000_governance_jurisdictions',
+'20261220230000_governance_configuration'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -70,6 +72,7 @@ try{
  await db.exec(sql('lifecycle-check.sql'));pass('Lifecycle history and transitions');
  await db.exec(sql('rules-check.sql'));pass('Compliance rules and snapshots');
  await db.exec(sql('jurisdictions-check.sql'));pass('Jurisdiction register and source versions');
+ await db.exec(sql('configuration-check.sql'));pass('Configuration review and isolation');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
@@ -126,6 +129,7 @@ try{
   assert.equal(saved.result.enforceable,false);
   assert.equal(saved.result.sources[0].operation,'flag');
   assert.equal((await catalogue(b)).history.length,0);
+  await configurationCheck({a,b,rpc,denied});
   await change(a.registrar,2,'clear');
   assert.equal((await catalogue(a)).directory.mapped,null);
   pass('Registrar mapping, version conflicts, watch items and isolated snapshots');
