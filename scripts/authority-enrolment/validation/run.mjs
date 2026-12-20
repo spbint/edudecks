@@ -37,7 +37,8 @@ const migrations=[
 '20261220180000_governance_lifecycle',
 '20261220200000_governance_rules',
 '20261220220000_governance_jurisdictions',
-'20261220230000_governance_configuration'];
+'20261220230000_governance_configuration',
+'20261221000000_governance_pathways'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -73,6 +74,7 @@ try{
  await db.exec(sql('rules-check.sql'));pass('Compliance rules and snapshots');
  await db.exec(sql('jurisdictions-check.sql'));pass('Jurisdiction register and source versions');
  await db.exec(sql('configuration-check.sql'));pass('Configuration review and isolation');
+ await db.exec(sql('pathways-check.sql'));pass('Pathways and learner isolation');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])

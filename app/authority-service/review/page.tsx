@@ -51,6 +51,12 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
     if (actor.error || actor.data.user?.id!==userId) return denied;
     const membership=await db.rpc("authority_my_workspaces");
     if (membership.error || !membership.data) return denied;
+    if(op==="pathways"){
+      const m=membership.data;
+      if(m.staff_mfa_required!==false||(authority?!m.authorities?.some((o:Authority)=>o.id===authority):!m.guardian_enrolments?.length))return denied;
+      const result=await db.rpc("authority_pathways",{p_authority_id:authority,p_id:args.id??null,p_command:args.command??"list",p_data:args.data??{}});
+      return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
+    }
     if(op==="configuration"){
       const m=membership.data;
       if(!authority||m.staff_mfa_required!==false||!m.authorities?.some((o:Authority)=>o.id===authority))return denied;
