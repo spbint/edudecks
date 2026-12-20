@@ -1,3 +1,4 @@
+import {pathwaysCheck} from "./pathways-check.mjs";
 import {configurationCheck} from "./configuration-check.mjs";
 import {tasCheck} from "./tas-check.mjs";
 import {requestDefaults,sentGuidance} from "../../../app/authority-service/framework.ts";
@@ -234,6 +235,7 @@ try{
   assert.deepEqual(links.tasmania_enrolments.map(i=>i.id),[pilotId]);
   pass(tag+' persistent fictional applications, independent advice, decisions and notices');
   const future=n=>new Date(Date.now()+86400000*n).toISOString().slice(0,10);
+  await pathwaysCheck({x,y,rpc,denied,future});pass(tag+' learner pathways and independent reconsideration');
   for(const who of [officer.beforeMfa,y.guardian,y.officer,registrar])await denied(chat(who));
   await denied(chat(guardian,'note',{body:'private'}));
   const note=(await chat(officer,'note',{body:'Officer only'})).history[0];
