@@ -1,3 +1,4 @@
+import {tasCheck} from "./tas-check.mjs";
 import {requestDefaults,sentGuidance} from "../../../app/authority-service/framework.ts";
 import {summariseRoster} from "../../../app/authority-service/overview.ts";
 import {nativeDatabase} from './pg.mjs';
@@ -28,7 +29,8 @@ const migrations=[
 '20261218093000_governance_correspondence',
 '20261218110000_governance_case_record',
 '20261218123000_governance_workflow',
-'20261218140000_governance_assurance'];
+'20261218140000_governance_assurance',
+'20261220090000_governance_tas_cases'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -75,7 +77,7 @@ try{
  async function createOffice(tag){
   const org=id(),fam=id(),child=id(),entry=id();
   const users={};
-  for(const role of ['admin','registrar','supervisor','officer','successor','guardian'])users[role]=await identity(tag+role,role!=='guardian');
+  for(const role of ['admin','registrar','supervisor','officer','successor','guardian','council'])users[role]=await identity(tag+role,role!=='guardian');
   const {admin,registrar,guardian}=users;
   await db.query("insert into authority_enrolment_private.organisations(id,name,verified_at) values ($1,$2,now())",[org,tag]);
   await db.query("insert into authority_enrolment_private.staff(authority_id,user_id,is_registrar,manages_staff) values($1,$2,true,true),($1,$3,true,false)",[org,admin.uid,registrar.uid]);
@@ -177,6 +179,8 @@ try{
   await denied(rpc(y.guardian,'claim_invitation',claim));
   assert.equal(await rpc(guardian,'claim_invitation',claim),eid);
   await denied(rpc(guardian,'claim_invitation',claim));
+  await tasCheck({x,y,db,rpc,denied});
+  pass(tag+' persistent fictional applications, independent advice, decisions and notices');
   const future=n=>new Date(Date.now()+86400000*n).toISOString().slice(0,10);
   for(const who of [officer.beforeMfa,y.guardian,y.officer,registrar])await denied(chat(who));
   await denied(chat(guardian,'note',{body:'private'}));
@@ -349,6 +353,8 @@ try{
   const from=roster.staff.find(s=>s.id===officer.uid);
   const move=await x.manage('handover',{version:roster.version,user:officer.uid,to:successor.uid,count:1,batch:from.batch});
   assert.equal(move.moved,1);
+  await denied(rpc(officer,'tas_cases',{p_id:eid,p_action:'read'}));
+  assert.equal((await rpc(successor,'tas_cases',{p_id:eid,p_action:'read'})).role,'officer');
   await denied(read(officer));
   await denied(flow());
   assert.ok(await task('follow',successor));
@@ -452,6 +458,7 @@ try{
  await denied(rpc(held.registrar,'review_audit',{p_enrolment_id:held.eid}));
  const restricted=await assurance(held);
  assert.equal(restricted.checked+restricted.threads+restricted.attachments+restricted.reviews,0);
+ for(const u of [held.guardian,held.registrar,held.successor,held.council])await denied(rpc(u,'tas_cases',{p_id:held.eid,p_action:'read'}));
  const current=await rpc(other.successor,'review_read',{p_enrolment_id:other.eid});
  assert.equal(current.version,process.argv.includes('--browser')?8:5);
  assert.equal(current.seals[2],other.detail.record.seals[2]);
@@ -459,6 +466,7 @@ try{
 
  // Preserve the original cluster. Restart only the restored copy.
  const manifest=async()=> (await db.query(`select e.id,e.assignment_revision,e.assigned_officer_id,
+   (select jsonb_agg(to_jsonb(t) order by seq) from authority_enrolment_private.tas_events t where t.enrolment_id=e.id) tas,
    (select jsonb_agg(to_jsonb(r) order by seq) from authority_enrolment_private.registration_events r where r.enrolment_id=e.id) registration,
    (select count(*) from authority_enrolment_private.review_holds where enrolment_id=e.id) holds,
    (select jsonb_agg(to_jsonb(a) order by sequence_id) from authority_enrolment_private.review_audit a where enrolment_id=e.id) audit_rows,
@@ -477,6 +485,7 @@ try{
  assert.equal((await assurance(other)).missing,0);
  assert.equal((await assurance(held)).checked,0);
  await denied(rpc(other.successor,'assurance',{p_authority_id:other.org}));
+ assert.equal((await rpc(other.guardian,'tas_cases',{p_id:other.eid,p_action:'read'})).history.at(-1).details.supplement,'Final wording');
  const recovered=await rpc(other.guardian,'review_read',{p_enrolment_id:other.eid});
  assert.deepEqual(recovered.seals,current.seals);
  assert.deepEqual(recovered.events,current.events);
