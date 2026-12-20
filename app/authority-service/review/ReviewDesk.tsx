@@ -17,6 +17,7 @@ import {Assurance} from "./Assurance";
 import {Configuration} from "./Configuration";
 import {Workflow} from "./Workflow";
 import {CaseDesk} from "./CaseDesk";
+import {EvidenceMap} from "./EvidenceMap";
 import {FamilyDashboard} from "./FamilyDashboard";
 import {Pathways} from "./Pathways";
 import {Messages} from "./Messages";
@@ -488,11 +489,13 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
         {rows&&authority&&office&&view==="workflow"&&<Workflow key={authority.id} action={reviewAction}
           navigate={setView} review={id=>void open(id)}/>}
         {rows&&authority&&office&&view==="cases"&&<CaseDesk rows={rows} action={reviewAction}/>}
+        {rows&&landing==="family"&&view==="mapping"&&targetId&&<EvidenceMap key={targetId} id={targetId} action={reviewAction}
+          back={()=>setView("family")} record={()=>{setView("family");void open(targetId)}}/>}
         {rows&&landing==="family"&&view==="family"&&<FamilyDashboard action={reviewAction} selected={familyId} select={rememberFamily}
           navigate={(to,id)=>{rememberFamily(id);targetCase(id);if(to==="queue")void open(id);else setView(to)}}/>}
         {rows&&registrations&&view==="pathways"&&<Pathways initialId={targetId} key={authority?.id??"guardian"} action={reviewAction}/>}
         {rows&&registrations&&view==="messages"&&<Messages initialId={targetId} action={reviewAction} staff={office}/>}
-        {rows&&registrations&&view!=="family"&&<Registrations key={targetId??"all"} initialId={view==="registrations"?targetId:undefined} action={reviewAction} visible={view==="registrations"} open={()=>{targetCase(undefined);setView("registrations")}}/>}
+        {rows&&registrations&&view!=="family"&&view!=="mapping"&&<Registrations key={targetId??"all"} initialId={view==="registrations"?targetId:undefined} action={reviewAction} visible={view==="registrations"} open={()=>{targetCase(undefined);setView("registrations")}}/>}
         {rows&&registrar&&view==="overview"&&<Overview reviewAction={reviewAction} register={home} manage={()=>setView("assign")}/>}
         {rows&&authority&&office&&view==="visits"&&<Visits name={authority.name} action={reviewAction}
           guidance={versions?.[0]?.policy?.visit} allocate={registrar?()=>setView("assign"):undefined}/>}

@@ -2,7 +2,7 @@ import type {FileSummary} from "./registration";
 import type {Details} from "./pathways";
 import type {State} from "./review/queue";
 
-export type Destination="registrations"|"messages"|"pathways"|"queue";
+export type Destination="mapping"|"registrations"|"messages"|"pathways"|"queue";
 export type Guide={
  name:string;profile:string;zone:string;day:string;revision:number;mapping:number;
  options:{label:string;enabled:boolean}[];check:boolean;sources:{title:string;url:string;state:string}[];

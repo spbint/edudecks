@@ -40,7 +40,8 @@ const migrations=[
 '20261220220000_governance_jurisdictions',
 '20261220230000_governance_configuration',
 '20261221000000_governance_pathways',
-'20261221010000_governance_family'];
+'20261221010000_governance_family',
+'20261221020000_governance_evidence_map'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -78,6 +79,7 @@ try{
  await db.exec(sql('configuration-check.sql'));pass('Configuration review and isolation');
  await db.exec(sql('pathways-check.sql'));pass('Pathways and learner isolation');
  await db.exec(sql('family-check.sql'));pass('Family guidance and dashboard access');
+ await db.exec(sql('evidence-map-check.sql'));pass('Evidence mapping grants and anonymous denial');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
@@ -369,8 +371,28 @@ try{
   const share={...key,p_version:1,p_key:id(),p_child:x.child,p_sources:[{id:'e'+x.entry,updatedAt:x.stamp.updated_at}],p_statement:tag+' response',
     p_samples:[{title:'Place value',body:tag+' sample',observed_on:x.stamp.observed_on}],p_files:[]};
   await denied(rpc(guardian,'review_share',{...share,p_child:y.child}),['PT409','42501']);
-  assert.equal((await rpc(guardian,'review_share',share)).version,2);
-  assert.equal((await rpc(guardian,'review_share',share)).version,2);
+  const context=()=>rpc(guardian,'evidence_context',{p_id:eid});
+  for(const user of [officer,registrar,y.guardian])await denied(rpc(user,'evidence_context',{p_id:eid}));
+  await denied(rpc(guardian,'evidence_context',{p_id:pilotId}));
+  const mapped=await context();
+  assert.equal(mapped.child,x.child);
+  assert.equal(mapped.review.version,1);
+  assert.ok(!JSON.stringify(mapped).includes('PRIVATE JOURNAL'));
+  const entries=await rpc(guardian,'review_samples',{...key,p_learner_id:mapped.child});
+  assert.equal(entries.length,1);
+  assert.equal(entries[0].id,x.entry);
+  const submitMap=overrides=>rpc(guardian,'share_evidence_map',{p_id:eid,p_token:mapped.token,p_key:share.p_key,
+    p_sources:[{id:'e'+x.entry,updatedAt:entries[0].updated_at}],p_statement:share.p_statement,p_samples:share.p_samples,...overrides});
+  await denied(submitMap({p_token:{...mapped.token,version:0}}),['PT409']);
+  await denied(submitMap({p_sources:[{id:'e'+y.entry,updatedAt:entries[0].updated_at}]}),['PT409']);
+  if(tag==='north'){
+   assert.equal((await submitMap({})).version,2);
+   await denied(submitMap({}),['PT409']);
+  }else{
+   assert.equal((await rpc(guardian,'review_share',share)).version,2);
+   assert.equal((await rpc(guardian,'review_share',share)).version,2);
+  }
+  assert.deepEqual((await context()).prior,[x.entry]);
   assert.equal((await figures()).ready,1);
   await checkMail('submit',officer.email);
   assert.equal(await task('evidence',registrar),undefined);
