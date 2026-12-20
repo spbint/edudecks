@@ -32,7 +32,8 @@ const migrations=[
 '20261218140000_governance_assurance',
 '20261220090000_governance_tas_cases',
 '20261220140000_tas_intake',
-'20261220160000_governance_case_routing'];
+'20261220160000_governance_case_routing',
+'20261220180000_governance_lifecycle'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -64,6 +65,7 @@ try{
  }
  pass(migrations.length+' Governance migrations applied to disposable PostgreSQL');
  await db.exec(sql('routing-check.sql'));pass('Routing and closure isolation');
+ await db.exec(sql('lifecycle-check.sql'));pass('Lifecycle history and transitions');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
@@ -250,9 +252,13 @@ try{
   assert.ok(await task('apply',registrar));
   assert.equal(await task('apply'),undefined);
   assert.equal((await task('cycle')).target,future(21));
-  await registration(officer,'intervene',1,future(7));
+  // Backdate the fixture at insertion. Historical registration events are immutable.
+  await db.query(`insert into authority_enrolment_private.registration_events
+    (enrolment_id,seq,action,actor,capacity,occurred,message,deadline,framework,authority_name,learner)
+    select enrolment_id,2,'intervene',$2,'officer',now()-interval '2 days','Follow up',
+     (now() at time zone 'UTC')::date-1,framework,authority_name,learner
+    from authority_enrolment_private.registration_events where enrolment_id=$1 and seq=1`,[eid,officer.uid]);
   assert.equal((await figures()).waiting,1);
-  await db.query("update authority_enrolment_private.registration_events set deadline=(now() at time zone 'UTC')::date-1 where enrolment_id=$1 and seq=2",[eid]);
   assert.ok((await task('intervention',registrar)).escalated);
   assert.equal(await task('apply',registrar),undefined);
   assert.equal((await figures()).overdue,1);
@@ -286,11 +292,16 @@ try{
   assert.ok(!JSON.stringify(snapshot).includes('fictional statement'));
   for(const kind of ['region','officer','cohort'])assert.equal(snapshot.rows.find(r=>r.kind===kind).files,1);
   await denied(registration(registrar,'approve',6,future(29)),['PT409']);
-  const competing=await Promise.allSettled([registration(registrar,'approve',6,future(365)),registration(admin,'approve',6,future(365))]);
+  assert.ok(await task('condition',registrar));
+  await denied(registration(officer,'verify',6));
+  await denied(registration(registrar,'approve',6,future(365)),['PT409']);
+  await registration(registrar,'verify',6);
+  assert.equal((await figures()).checks_open,0);
+  const competing=await Promise.allSettled([registration(registrar,'approve',7,future(365)),registration(admin,'approve',7,future(365))]);
   assert.equal(competing.filter(x=>x.status==='fulfilled').length,1);
   const events=(await registration(registrar)).history;
-  assert.equal(events.length,7);assert.ok([admin.uid,registrar.uid].includes(events[0].actor));
-  assert.equal(events[1].action,'renew');assert.equal(events[2].conditions,'Provide a term update');
+  assert.equal(events.length,8);assert.ok([admin.uid,registrar.uid].includes(events[0].actor));
+  assert.equal(events[2].action,'renew');assert.equal(events[3].conditions,'Provide a term update');
   assert.equal((await list(officer)).items[0].outcome,'approve');
   pass(tag+' registration, interventions, conditional decision, renewal and concurrent approval');
   const proposal=await rpc(guardian,'propose_pairing',{p_enrolment:eid,p_family:x.fam,p_child:x.child});
@@ -403,7 +414,7 @@ try{
   await assert.rejects(db.query('delete from authority_enrolment_private.visit_events where enrolment_id=$1',[eid]),e=>e.code==='PT409');
   pass(tag+' visit schedule, race, checklist, evidence, corrective plan, follow-up, reassignment and preserved history');
   await denied(registration(officer));
-  assert.equal((await registration(successor)).history.length,7);
+  assert.equal((await registration(successor)).history.length,8);
   await checkMail('reply',successor.email);
   const finding=tag==='north'?'sufficient':'visit';
   const outcome={finding,reason:sentGuidance(sent)[finding]+' · '+tag+' review finding'};
@@ -419,6 +430,15 @@ try{
   assert.equal(finalCase.visits.length,8);
   assert.equal(finalCase.assignment,rev);
   assert.ok(finalCase.enrolment.some(e=>e.action==='reassigned'));
+  await denied(registration(guardian,'suspend',8));
+  await registration(registrar,'suspend',8);
+  assert.equal((await figures()).current_count,0);
+  await denied(registration(guardian,'renew',9),['PT409']);
+  await registration(registrar,'resume',9);
+  await registration(registrar,'close',10);
+  assert.equal((await figures()).registration_closed,1);
+  await registration(registrar,'reopen',11);
+  assert.equal((await figures()).current_count,1);
   pass(tag+' single case, scoped evidence, messages, registration, visits and handover');
   const record=await read(successor);
   assert.equal(record.version,5);

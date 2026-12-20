@@ -26,3 +26,13 @@ test('pilot approvals and registrations reconcile separately from general export
  assert.equal(pilotStatus({decision:"approve",registered:true}),"Approved · Registered");
  assert.equal(pilotStatus({decision:"refuse"}),"Refused");
 });
+
+test('registration exceptions export separately from historical totals',()=>{
+ const csv=executiveCSV("North",{today:"2028-03-01",rows:[{kind:"all",label:"Authority",files:8,current_count:2,
+  late:0,overdue:0,ready:0,soon:0,waiting:0,responses:0,initial:0,renewals:0,conditional:1,expired:0,first30:0,next30:0,final30:0,filed:0,
+  suspended:3,registration_closed:2,checks_open:1,checks_late:1}],trend:[{cutoff:"2028-02-29",files:8,current_count:5,late:0,overdue:0}]});
+ const [header,current,prior]=csv.split("\r\n");
+ assert.match(header,/Overdue condition checks/);
+ assert.ok(current.endsWith(",3,2,1,1"));
+ assert.equal(header.split(",").length,prior.split(",").length);
+});

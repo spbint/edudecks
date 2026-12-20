@@ -9,7 +9,8 @@ const titles={
  cycle:"Plan evidence review",planned:"Check scheduled request",evidence:"Awaiting evidence",
  assess:"Assess family submission",clarify:"Check for clarification",visit:"Check visit booking",
  follow:"Review visit action plan",intervention:"Awaiting intervention response",response:"Review intervention response",
- prepare:"Prepare for renewal",apply:"Decide application",renew:"Decide renewal"
+ condition:"Verify registration conditions",suspended:"Review suspended registration",
+ prepare:"Prepare for renewal",apply:"Review application",renew:"Review renewal"
 };
 const fields={months:"Months between reviews",days:"Days for suggested responses and checks",grace:"Days overdue before escalation",lead:"Days before expiry to prepare"};
 type Rules=Record<keyof typeof fields,number>;
@@ -63,6 +64,7 @@ export function Workflow({action,navigate,review}:{action:ReviewAction;navigate:
   "Due or ready":tasks.filter(t=>!t.due||t.due<=(board?.today??"")||decision(t)||t.kind==="prepare"),
   "Escalations":tasks.filter(t=>t.escalated),
   "Renewals":tasks.filter(t=>["prepare","renew"].includes(t.kind)),
+  "Registration exceptions":tasks.filter(t=>["condition","suspended","intervention","response"].includes(t.kind)),
   ...(board?.registrar?{"Decisions":tasks.filter(decision)}:{})
  };
  const rules=board?.settings;
