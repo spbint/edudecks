@@ -42,7 +42,8 @@ const migrations=[
 '20261221000000_governance_pathways',
 '20261221010000_governance_family',
 '20261221020000_governance_evidence_map',
-'20261221030000_governance_assessment'];
+'20261221030000_governance_assessment',
+'20261221040000_governance_monitoring'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -82,6 +83,7 @@ try{
  await db.exec(sql('family-check.sql'));pass('Family guidance and dashboard access');
  await db.exec(sql('evidence-map-check.sql'));pass('Evidence mapping grants and anonymous denial');
  await db.exec(sql('assessment-check.sql'));pass('Assessment access and action boundary');
+ await db.exec(sql('monitoring-check.sql'));pass('Monitoring signals and support boundaries');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
@@ -315,6 +317,32 @@ try{
   assert.equal(await task('prepare'),undefined);
   assert.ok(renewed.history.every(h=>!('actor' in h)));
   const pending=(await list(guardian)).items[0];
+  const monitor=(who=officer,p_command='read',p_data={},p_id=eid)=>rpc(who,'monitoring',{p_authority_id:org,p_command,p_id,p_data});
+  for(const user of [guardian,officer.beforeMfa,y.registrar,successor])await denied(monitor(user));
+  await denied(monitor(registrar,'read',{},pilotId));
+  const limits={version:0,settings:{warning:30,capacity:30,window:180,occurrences:2}};
+  await denied(monitor(officer,'settings',limits,null));
+  await monitor(registrar,'settings',limits,null);
+  await denied(monitor(admin,'settings',limits,null),['PT409']);
+  const board=await monitor(registrar,'list',{},null);
+  assert.deepEqual(board.cases.map(c=>c.id),[eid]);
+  assert.ok(board.cases[0].signals.some(s=>s.kind==='renewal'));
+  assert.ok(!JSON.stringify(board).includes('fictional statement'));
+  const noteData={reason:'Local support decision',date:future(4),token:(await monitor()).token};
+  await monitor(officer,'watch',noteData);
+  await denied(monitor(officer,'support',noteData),['PT409']);
+  await monitor(officer,'support',{...noteData,token:(await monitor()).token});
+  await monitor(officer,'refer',{...noteData,token:(await monitor()).token});
+  const referred=await monitor();
+  assert.equal(referred.cases[0].priority,3);
+  assert.deepEqual(referred.actions,[]);
+  await denied(monitor(officer,'resolve',{...noteData,token:referred.token}));
+  await monitor(registrar,'resolve',{reason:'Local support completed',token:(await monitor(registrar)).token});
+  const closedSupport=await monitor();
+  assert.equal(closedSupport.history.length,4);
+  assert.ok(closedSupport.cases[0].signals.some(s=>s.kind==='condition'));
+  assert.ok(!JSON.stringify(await rpc(guardian,'family_dashboard')).includes(noteData.reason));
+  pass(tag+' monitoring thresholds, referral control and separate support history');
   assert.equal(pending.pending,'renew');assert.equal(pending.outcome,'conditional');
   assert.equal(pending.expiry,future(30));
   const snapshot=await stats();
@@ -456,6 +484,8 @@ try{
   await rpc(registrar,'reassign_enrolment',{p_enrolment_id:pilotId,p_new_officer_id:successor.uid,p_expected_revision:0});
   assert.equal((await rpc(successor,'tas_cases',{p_id:pilotId,p_action:'read'})).role,'officer');
   await denied(read(officer));
+  await denied(monitor(officer));
+  assert.equal((await monitor(successor)).history.length,4);
   await denied(flow());
   assert.ok(await task('follow',successor));
   await denied(caseFile(officer));
@@ -560,6 +590,7 @@ try{
   await denied(rpc(user,'review_read',{p_enrolment_id:held.eid}));
   await denied(rpc(user,'review_files',{p_enrolment_id:held.eid,p_revision:2}));
  }
+ for(const who of [held.successor,held.registrar])assert.deepEqual((await rpc(who,'monitoring',{p_authority_id:held.org})).cases,[]);
  for(const who of [held.successor,held.registrar])assert.deepEqual((await rpc(who,'workflow',{p_authority_id:held.org})).tasks,[]);
  await denied(rpc(held.successor,'case_record',{p_authority_id:held.org,p_id:held.eid}));
  await denied(rpc(held.guardian,'correspondence',{p_authority_id:null,p_id:held.eid,p_command:'read'}));
