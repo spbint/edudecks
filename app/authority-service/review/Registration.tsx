@@ -1,0 +1,164 @@
+"use client";
+import {useEffect,useRef,useState} from "react";
+import {createPortal} from "react-dom";
+import {type FileSummary,type Role,type Command,verbs,eventNames,actions,status,reminders,dateLabel} from "../registration";
+import type {ReviewAction} from "../workspace";
+import a from "./registration.module.css";
+import s from "./review.module.css";
+
+type Directory={items:FileSummary[];role:Role;today:string};
+type Entry={seq:number;action:Command;actor?:string;capacity:Role;occurred:string;message:string;conditions:string|null;
+ deadline:string|null;valid_until:string|null;framework:number|null;authority_name:string;learner:string};
+type RecordView={history:Entry[];role:Role;reference:string};
+const labels:Record<Command,string>={
+ apply:"Learning plan and registration request",renew:"Progress and proposed learning plan",
+ approve:"Reasons for approval and next steps",conditional:"Reasons for the decision and next steps",
+ intervene:"What must the family address?",respond:"How have you addressed the request?",resolve:"Resolution and next steps"
+};
+const nextDay=(day:string)=>new Date(Date.parse(day)+86400000).toISOString().slice(0,10);
+
+function Letter({entry:e,id,close}:{entry:Entry;id:string;close:()=>void}){
+ const ref=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{const dialog=ref.current;dialog?.showModal();return ()=>dialog?.close()},[]);
+ return createPortal(<dialog ref={ref} aria-label="Registration decision letter" className={a.letter} onCancel={close}>
+  <nav><button onClick={close}>Close</button><button onClick={()=>window.print()}>Print or save PDF</button></nav>
+  <header><strong>{e.authority_name}</strong><small>MyLearna Governance · Fictional demonstration only</small></header>
+  <p>{dateLabel(e.occurred)} · Reference {id} / {e.seq}</p>
+  <h1>{eventNames[e.action]}</h1>
+  <p>Dear parent or guardian of {e.learner},</p>
+  <p>We have approved the registration of {e.learner}{e.conditions?" subject to the conditions below":""}. This decision is effective from {dateLabel(e.occurred)} through {dateLabel(e.valid_until!)} inclusive.</p>
+  <h2>Reasons and next steps</h2><p>{e.message}</p>
+  {e.conditions&&<><h2>Conditions</h2><p>{e.conditions}</p></>}
+  <p>Please submit a renewal through Governance before the expiry date. Contact the authority if you have questions about this decision.</p>
+  <p>Registrar<br/>{e.authority_name}</p>
+  <footer>Fictional record only. This letter has no statutory effect.{e.framework?" Framework v"+e.framework:""}</footer>
+ </dialog>,document.body);
+}
+
+function EventList({record}:{record:RecordView}){
+ const [letter,show]=useState<Entry|null>(null);
+ return <section className={s.card}><h2>Registration history</h2>
+  {!record.history.length&&<p>No application submitted yet.</p>}
+  {record.history.map(e=><article key={e.seq} className={s.sample}>
+    <strong>{eventNames[e.action]}</strong>
+    <small>#{e.seq} · {e.capacity} · {new Date(e.occurred).toLocaleString("en-AU",{timeZone:"UTC"})} UTC{e.framework?" · Framework v"+e.framework:""}</small>
+    <p>{e.message}</p>
+    {e.conditions&&<p><b>Conditions</b> · {e.conditions}</p>}
+    {e.deadline&&<p>Response due {dateLabel(e.deadline)}</p>}
+    {e.valid_until&&<><p>Valid through {dateLabel(e.valid_until)}</p>
+      <button className={s.link} onClick={()=>show(e)}>View decision letter · #{e.seq}</button></>}
+    {e.actor&&<details><summary>Audit details</summary><small>Actor ID · {e.actor}</small><small>Enrolment · {record.reference}</small></details>}
+  </article>)}
+  {letter&&<Letter entry={letter} id={record.reference} close={()=>show(null)}/>}
+ </section>;
+}
+
+function FileActions({file,role,today,busy,submit}:{file:FileSummary;role:Role;today:string;busy:boolean;submit:(cmd:Command,values:FormData)=>void}){
+ const [command,select]=useState<Command|null>(null);
+ const options=actions(file,role);
+ const decision=command==="approve"||command==="conditional";
+ if(!command)return <div className={s.actions}>
+  {options.map(c=><button key={c} disabled={busy} className={c==="intervene"?s.secondary:s.primary} onClick={()=>select(c)}>{verbs[c]}</button>)}
+  {!options.length&&<p>{!file.version?"Waiting for a guardian to apply.":"No action required from you at present."}</p>}
+ </div>;
+ return <form onSubmit={e=>{
+   e.preventDefault();
+   if(!busy&&window.confirm(verbs[command]+" for "+file.name+" with "+file.authority+"? This will be added to the shared history."))submit(command,new FormData(e.currentTarget));
+ }}>
+  <fieldset disabled={busy}><h3>{verbs[command]}</h3>
+   <p>Visible to the guardian and authorised staff. Use fictional details only.</p>
+   <label>{labels[command]}<textarea name="message" required maxLength={2400} rows={5}/></label>
+   {command==="conditional"&&<label>Conditions of registration<textarea name="conditions" required maxLength={1200} rows={3}/></label>}
+   {(decision||command==="intervene")&&<label>{decision?"Registration valid through":"Response due"} (UTC)
+     <input name="date" type="date" required min={nextDay(decision&&file.expiry&&file.expiry>today?file.expiry:today)}/></label>}
+   {decision&&<label className={s.check}><input required type="checkbox"/>I have reviewed the application and authorise this decision and its letter.</label>}
+   <div className={s.actions}><button type="button" className={s.link} onClick={()=>select(null)}>Cancel</button>
+    <button className={s.primary}>{decision?"Record decision":verbs[command]}</button></div>
+  </fieldset>
+ </form>;
+}
+
+export function Registrations({action,visible,open}:{action:ReviewAction;visible:boolean;open:()=>void}){
+ const [data,set]=useState<Directory|null>(null),[record,show]=useState<RecordView|null>(null);
+ const [filter,choose]=useState("All"),[query,search]=useState("");
+ const [note,say]=useState(""),[busy,lock]=useState(false),[revision,reload]=useState(0);
+ const epoch=useRef(0),pending=useRef(false);
+ const file=data?.items.find(f=>f.id===record?.reference);
+ useEffect(()=>{
+   let disposed=false;
+   async function load(){
+    if(disposed||pending.current||document.hidden)return;
+    const n=++epoch.current;
+    try{
+     const result=await action("registration",{command:"list"});
+     if(disposed||n!==epoch.current)return;
+     if(result.error||!result.data)throw Error();
+     const directory=result.data as Directory;
+     set(directory);
+     show(previous=>{
+       if(!previous)return null;
+       const row=directory.items.find(f=>f.id===previous.reference);
+       return row?.version===previous.history.length&&previous.role===directory.role?previous:null;
+     });
+    }catch{if(!disposed&&n===epoch.current){set(null);show(null);say("Registration access could not be verified. Reload to retry.")}}
+   }
+   const change=()=>{if(document.hidden){epoch.current++;show(null);set(null);lock(false);pending.current=false}else void load()};
+   void load();
+   document.addEventListener("visibilitychange",change);
+   const timer=window.setInterval(load,60000);
+   return ()=>{disposed=true;clearInterval(timer);document.removeEventListener("visibilitychange",change)};
+ },[action,revision]);
+ async function run(f:FileSummary,command:Command|"read",values?:FormData){
+   if(pending.current)return;
+   const message=String(values?.get("message")??"").trim();
+   if(values&&(!message||command==="conditional"&&!String(values.get("conditions")??"").trim())){say("Complete all required fields.");return}
+   const n=++epoch.current;
+   pending.current=true;lock(true);say("");
+   try{
+    const r=await action("registration",{command,id:f.id,version:f.version,message:message||null,
+     conditions:values?.get("conditions")??null,date:values?.get("date")??null});
+    if(n!==epoch.current)return;
+    if(r.error||!r.data)throw Error();
+    const result=r.data as RecordView;
+    if(result.reference!==f.id||result.role!==data?.role||result.history.length!==f.version+(values?1:0))throw Error();
+    if(values){
+      const directory=await action("registration",{command:"list"});
+      if(n!==epoch.current)return;
+      const next=directory.data as Directory;
+      if(directory.error||!next||next.role!==result.role||next.items.find(row=>row.id===f.id)?.version!==result.history.length)throw Error();
+      set(next);say("Recorded. The shared history has been updated.");
+    }
+    show(result);
+   }catch{if(n===epoch.current){show(null);say("Unable to confirm this step. Reopen the record and check the history before retrying.");reload(v=>v+1)}}
+   finally{if(n===epoch.current){pending.current=false;lock(false)}}
+ }
+ const rows=data?.items??[];
+ const alerts=data?rows.filter(f=>reminders(f,data.today).length):[];
+ if(!visible)return alerts.length?<div className={a.warning}><button className={s.link} onClick={()=>{choose("Reminders");search("");show(null);open()}}>Registration reminders · {alerts.length} {alerts.length===1?"learner":"learners"} →</button></div>:null;
+ if(!data)return <p role="status">{note||"Loading registrations…"} {note&&<button className={s.link} onClick={()=>{say("");reload(v=>v+1)}}>Retry</button>}</p>;
+ const groups:Record<string,FileSummary[]>={All:rows,Pending:rows.filter(f=>f.pending),Reminders:alerts,Interventions:rows.filter(f=>f.intervention)};
+ const matches=groups[filter].filter(f=>(f.name+" "+f.authority).toLowerCase().includes(query.trim().toLowerCase()));
+ return <>
+  <div className={s.title}><div><h1>Registrations</h1><p>Fictional records only · Dates use UTC · Reminders appear here from 30 days before expiry.</p></div>
+    <button className={s.link} disabled={busy} onClick={()=>{show(null);say("");reload(v=>v+1)}}>{file?"Back to registrations":"Refresh"}</button></div>
+  {note&&<p role="status" className={s.note}>{note}</p>}
+  {file&&record?<div className={s.columns}><section className={s.card}>
+    <h2>{file.name}</h2><small>{file.authority}</small>
+    <p>{status(file,data.today)}{file.expiry?" · Valid through "+dateLabel(file.expiry):""}</p>
+    {file.intervention&&<p className={a.warning}>{file.intervention==="respond"?"Response received":"Intervention open"} · Due {dateLabel(file.deadline!)}</p>}
+    <FileActions key={file.id+":"+record.history.length} file={file} role={data.role} today={data.today} busy={busy} submit={(c,v)=>void run(file,c,v)}/>
+  </section><EventList record={record}/></div>:
+  <section className={s.card}>
+    <div className={s.actions}>{Object.entries(groups).map(([label,items])=><button className={filter===label?s.primary:s.secondary} aria-pressed={filter===label} key={label} onClick={()=>choose(label)}>{label} · {items.length}</button>)}</div>
+    <label>Search registrations<input type="search" value={query} placeholder="Learner or authority" onChange={e=>search(e.target.value)}/></label>
+    {!matches.length&&<p>No matching registrations.</p>}
+    {matches.map(f=><button className={a.row} disabled={busy||f.invited} key={f.id} onClick={()=>void run(f,"read")}>
+      <span><strong>{f.name}</strong><small>{f.authority}</small></span>
+      <span>{status(f,data.today)}{f.expiry&&<small>Valid through {dateLabel(f.expiry)}</small>}
+      {reminders(f,data.today).map(t=><b className={a.flag} key={t}>{t}</b>)}
+      {f.deadline&&<small>Response due {dateLabel(f.deadline)}</small>}</span>
+      <span>{f.invited?"Invitation pending":"Open →"}</span>
+    </button>)}
+  </section>}
+ </>;
+}

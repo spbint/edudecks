@@ -1,3 +1,6 @@
+import {cookies} from "next/headers";
+import WorkspacePicker from "../WorkspacePicker";
+import {selectedAuthority,type Authority} from "../workspace";
 import React from "react";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
@@ -13,7 +16,7 @@ export const metadata = { title: "Authority enrolments | MyLearna", robots: { in
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
-type Authority = { id: string; name: string };
+
 type Workspaces = { officerUserId: string; staff_mfa_required: boolean; authorities: Authority[]; managed_enrolments: Enrolment[] };
 const office = "/authority-service/office";
 const login = "/authority-service/access?next=%2Fauthority-service%2Foffice";
@@ -37,21 +40,23 @@ export default async function AuthorityOffice({ searchParams }: { searchParams: 
   const workspaces = await loadWorkspaces();
   if (workspaces === "signed-out") redirect(login);
   const { authority: requested } = await searchParams;
-  const authority = requested
-    ? workspaces?.authorities.find((item) => item.id === requested)
-    : workspaces?.authorities[0];
+  const saved = requested===undefined && workspaces && workspaces.authorities.length>1 && !workspaces.staff_mfa_required
+    ? (await cookies()).get("governance-office-"+workspaces.officerUserId)?.value : undefined;
+  const authority = selectedAuthority(workspaces?.authorities??[],requested,saved);
 
+  const policy=authority&&workspaces&&!workspaces.staff_mfa_required&&reviewBackend
+    ? await (await getServerAuthClient()).rpc("authority_framework",{p_authority_id:authority.id}) : null;
   return (
     <div className={styles.page}>
       <header className={styles.header}>
         <Image src="/branding/mylearna-wordmark.png" width={129} height={29} alt="MyLearna" />
-        <span>Authority</span>
+        <span>Governance</span>
         {workspaces && <a href="/sign-out">Sign out</a>}
       </header>
       <main className={styles.main}>
         <h1>Enrolment register</h1>
         <p>Private trial · Use fictional learners and existing test accounts only.</p>
-          {workspaces && !workspaces.staff_mfa_required && authority && reviewBackend && <p><a href="/authority-service/review">Open review dashboard</a></p>}
+          {workspaces && !workspaces.staff_mfa_required && authority && reviewBackend && <p><a href={"/authority-service/review?authority="+encodeURIComponent(authority.id)}>Open Governance dashboard</a></p>}
         {!workspaces ? (
           <p>The authority service could not load. Try again later or contact your authority administrator.</p>
         ) : workspaces.staff_mfa_required ? (
@@ -60,17 +65,11 @@ export default async function AuthorityOffice({ searchParams }: { searchParams: 
           <p>Your sign-in has no assigned authority office. <a href="/authority-service/access">Open family reporting</a>.</p>
         ) : (
           <>
-            {workspaces.authorities.length > 1 && (
-              <nav className={styles.switcher} aria-label="Switch authority account holder">
-                <strong>Account holder</strong>
-                {workspaces.authorities.map((item) => <a key={item.id}
-                  href={office + "?authority=" + encodeURIComponent(item.id)}
-                  aria-current={authority?.id === item.id ? "page" : undefined}>{item.name}</a>)}
-              </nav>
-            )}
+            <WorkspacePicker register authorities={workspaces.authorities} selected={authority?.id}
+              userId={workspaces.officerUserId} role={authority?(authority.is_registrar?"Registrar":"Officer"):undefined}/>
             {authority ? (
-              <OfficeRegister key={workspaces.officerUserId + authority.id} officerUserId={workspaces.officerUserId} authority={authority} enrolments={workspaces.managed_enrolments.filter((item) => item.authority_id === authority.id)} />
-            ) : <p>No access to that authority. <a href={office}>Return to your register</a>.</p>}
+              <OfficeRegister framework={policy?.data?.[0]} unavailable={!!policy?.error} key={workspaces.officerUserId + authority.id + (policy?.data?.[0]?.revision??0)} officerUserId={workspaces.officerUserId} authority={authority} enrolments={workspaces.managed_enrolments.filter((item) => item.authority_id === authority.id)} />
+            ) : requested===undefined ? null : <p>No access to that authority. <a href={office}>Return to your register</a>.</p>}
           </>
         )}
       </main>

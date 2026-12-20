@@ -1,0 +1,7 @@
+.row {display:grid;gap:5px;width:100%;padding:14px 6px!important;border-top:1px solid var(--line)!important;text-align:left}
+.row:hover {background:var(--pale)}
+.row strong {color:var(--blue)}
+.internal {background:#fff7e4!important;border-left:5px solid #9b6000!important}
+.body,.quote {white-space:pre-wrap;overflow-wrap:anywhere}
+.quote {margin:12px 0;padding:10px 14px;border-left:3px solid var(--blue);background:var(--pale);max-height:10rem;overflow:auto}
+@media print {.internal {display:none!important}}

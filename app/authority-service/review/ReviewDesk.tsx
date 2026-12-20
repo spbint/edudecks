@@ -1,4 +1,5 @@
 "use client";
+import type {Authority,ReviewAction} from "../workspace";
 import {integrityError,sourceLabel,matchesSeal,type Integrity} from "./integrity";
 import {Connection} from "./Connection";
 import {Checklist,Reflections,makeRequest,withNotes} from "./Requirements";
@@ -8,6 +9,17 @@ import {prepareFile, ReviewError, type EvidenceFile} from "./shareFiles";
 import Image from "next/image";
 import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
 import { supabase } from "@/lib/supabaseClient";
+import {Registrations} from "./Registration";
+import {FrameworkPanel} from "./FrameworkPanel";
+import {sentGuidance,type Framework} from "../framework";
+import {Overview} from "./Overview";
+import {Assurance} from "./Assurance";
+import {Workflow} from "./Workflow";
+import {CaseDesk} from "./CaseDesk";
+import {Messages} from "./Messages";
+import {Visits} from "./Visits";
+import {Reporting} from "./Reporting";
+import a from "./overview.module.css";
 import {Administration,type Office} from "./Administration";
 import { Planning,Management } from "./Operations";
 import s from "./review.module.css";
@@ -37,8 +49,8 @@ const safeError = "This review is unavailable. Return to the dashboard to check 
 const stale = "This record changed. Refresh and check the latest version before sending.";
 const failure = "We could not confirm this step. Refresh the record before trying again.";
 
-async function rpc<T>(name:string, args:Params={}): Promise<T> {
-  const {data,error} = await supabase.rpc("authority_review_"+name,args);
+async function rpc<T>(name:string, args:Params={},action?:ReviewAction): Promise<T> {
+  const {data,error} = action?await action(name,args):await supabase.rpc("authority_review_"+name,args);
   if(error) throw new ReviewError(error.code==="PT422"?integrityError:error.code==="42501"?safeError:error.code==="PT409"||error.code==="23505"?stale:error.code==="22023"?"Check the required fields and photo size.":failure);
   return data as T;
 }
@@ -148,10 +160,11 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
   </section>
 }
 
-function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string};r:Review;busy:boolean;send:Send}){
+function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string;due?:string};r:Review;busy:boolean;send:Send}){
   const [number,setNumber]=useState("");
   const [problem,setProblem]=useState("");
   const [mode,setMode]=useState<"question"|"record"|null>(null);
+  const guidance=sentGuidance(r.events.filter(e=>e.action==="request").at(-1)?.data.prompt??"");
   const officer=r.role==="officer", action=(r.state==="new"||r.state==="done")&&officer?"request":r.state==="ready"&&officer?mode:null;
   if(!action)return officer&&r.state==="ready"?<div className={s.actions}><button className={s.secondary} onClick={()=>setMode("question")}>Ask a question</button>
     <button className={s.primary} onClick={()=>setMode("record")}>Record outcome</button></div>:null;
@@ -160,10 +173,13 @@ function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string}
     let prompt="";
     try{if(action==="request")prompt=makeRequest(f)}catch(e){setProblem((e as Error).message);return}
     setProblem("");
-    void send(action,action==="request"?{focus:t("focus"),due:t("due"),prompt}:action==="record"?{finding:t("finding"),reason:t("reason")}:{text:t("text")});
+    const label=t("finding")==="sufficient"?guidance?.sufficient:guidance?.visit;
+    const reason=(label?label+" · ":"")+t("reason");
+    if(action==="record"&&(!t("reason")||reason.length>1500)){setProblem("Enter a reason and keep the complete finding within 1,500 characters.");return}
+    void send(action,action==="request"?{focus:t("focus"),due:t("due"),prompt}:action==="record"?{finding:t("finding"),reason}:{text:t("text")});
   }}>
     {action==="request"?<><h2>Request evidence</h2><label>Review focus<input name="focus" required maxLength={80} defaultValue={template?.focus??"Numeracy"}/></label>
-      <label>Due date<input required name="due" type="date"/></label><label>What should the family show?<textarea name="prompt" defaultValue={template?.prompt} required maxLength={800} rows={3}/></label>
+      <label>Due date<input required name="due" type="date" defaultValue={template?.due}/></label><label>What should the family show?<textarea name="prompt" defaultValue={template?.prompt} required maxLength={800} rows={3}/></label>
       <label>Evidence checklist<select name="number" value={number} onChange={e=>setNumber(e.target.value)}>
         <option value="">Written request only</option>{[1,2,3,4].map(n=><option key={n} value={n}>{n} learning example{n>1?"s":""}</option>)}
       </select></label>
@@ -173,7 +189,9 @@ function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string}
         <label>Reporting period end (optional)<input type="date" name="end"/></label></>}
       {problem&&<p role="alert">{problem}</p>}</>:
      action==="record"?<><h2>Record review outcome</h2><p>This finding applies to this evidence request. Registration is separate.</p>
-     <label>Finding<select name="finding" required defaultValue=""><option value="">Choose a finding</option><option value="sufficient">Evidence sufficient</option><option value="visit">Discuss at next visit</option></select></label>
+     {guidance&&<p className={s.note}>Criteria from the request · {guidance.criteria}</p>}
+     {problem&&<p role="alert">{problem}</p>}
+     <label>Finding<select name="finding" required defaultValue=""><option value="">Choose a finding</option><option value="sufficient">Evidence sufficient{guidance?" · "+guidance.sufficient:""}</option><option value="visit">Discuss at next visit{guidance?" · "+guidance.visit:""}</option></select></label>
      <label>Reason and next step<textarea name="reason" required rows={3} maxLength={1500}/></label><label className={s.check}><input name="confirm" type="checkbox" required/>I have reviewed the evidence and replies.</label></>:
      <label>Your question<textarea name="text" required rows={3} maxLength={1200}/></label>}
     <div className={s.actions}>{mode&&<button type="button" className={s.secondary} disabled={busy} onClick={()=>setMode(null)}>Cancel</button>}
@@ -182,12 +200,12 @@ function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string}
 }
 
 export type Detail={record:Review;receipts:Record<number,Receipt>};
-async function readReview(id:string):Promise<Detail>{
+async function readReview(id:string,action:ReviewAction):Promise<Detail>{
   const args={p_enrolment_id:id};
-  const record=await rpc<Review>("read",args);
+  const record=await rpc<Review>("read",args,action);
   const receipts:Detail["receipts"]={};
   for(const ev of record.events.filter(e=>e.action==="submit"||(e.action==="reply"&&e.data.samples))){
-    const receipt=await rpc<Receipt|null>("files",{...args,p_revision:ev.version});
+    const receipt=await rpc<Receipt|null>("files",{...args,p_revision:ev.version},action);
     if(!matchesSeal(record.seals?.[ev.version],receipt?.integrity))throw new ReviewError(integrityError);
     if(!receipt)continue;
     for(const f of receipt.files){
@@ -199,9 +217,9 @@ async function readReview(id:string):Promise<Detail>{
   }
   return {record:{...record,id},receipts};
 }
-function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
+function Current({detail,send,busy,reviewAction,framework}:{framework?:Framework;reviewAction:ReviewAction;detail:Detail;send:Send;busy:boolean}){
   const {record:r,receipts}=detail;
-  const [template,setTemplate]=useState<{focus:string;prompt:string}>();
+  const [template,setTemplate]=useState<{focus:string;prompt:string;due?:string}>();
   const [pdfError,warn]=useState(false);
   const [another,start]=useState(false);
   const lastRequest=Math.max(0,...r.events.filter(e=>e.action==="request").map(e=>e.version));
@@ -241,7 +259,7 @@ function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
       {!officer&&r.state==="asked"&&<button className={s.primary} onClick={()=>document.getElementById("reply-options")?.scrollIntoView()} type="button">Go to question and reply ↓</button>}
       {display.map(({action,role,at,version,data})=><section tabIndex={-1} className={s.card} id={officer&&version===latest?.version?"latest-response":action==="request"?"original-request":officer&&version===replies[0]?.version?"previous-response":action==="question"&&version===r.version?"reply-options":undefined} key={version}>
         {officer&&version===latest?.version&&<strong className={s.next}>Latest response · Revision {version}</strong>}
-        {action==="request"?<><h2>{data.focus} review</h2><p>{data.prompt}</p><small>Due {date(data.due)}</small><Checklist review={r}/></>:
+        {action==="request"?<><h2>{data.focus} review</h2><p style={{whiteSpace:"pre-line"}}>{data.prompt}</p><small>Due {date(data.due)}</small><Checklist review={r}/></>:
         action==="submit"||(action==="reply"&&data.samples)?<><h2>{action==="reply"?"Guardian reply with evidence":""}{action==="submit"&&(officer?"Submitted evidence":"Your submitted copy")}</h2>
           <small>{sourceLabel(receipts[version]?.integrity)} · {activityTime(at)}</small>
           <h3>{action==="reply"?"Reply":"Guardian statement"}</h3><p>{data.statement||data.text}</p>{data.samples.map((x,i)=><Work key={i} sample={x}/>)}
@@ -260,11 +278,11 @@ function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
       <section className={s.card}><h2>Review details</h2><p>{r.authority}</p><small>{officer?"Review officer":"Authorised guardian"} · Revision {r.version}</small></section>
       {r.events.some(e=>e.action==="record")&&<section className={s.card}><h2>Review record</h2>
       <button className={s.secondary} onClick={async()=>{try{
-        warn(false);const {saveRecord}=await import("./record");const fresh=await readReview(r.id);
+        warn(false);const {saveRecord}=await import("./record");const fresh=await readReview(r.id,reviewAction);
         if(fresh.record.version!==r.version||fresh.record.role!==r.role)throw Error();await saveRecord(fresh)
       }catch{warn(true)}}}>Download completed reviews (PDF)</button>
       {pdfError&&<p role="alert">Refresh the review before downloading.</p>}</section>}
-      {officer&&r.state!=="closed"&&<Planning id={r.id} apply={["done","new"].includes(r.state)?t=>{setTemplate(t);start(true)}:undefined}/>}
+      {officer&&r.state!=="closed"&&<Planning framework={framework} reviewAction={reviewAction} id={r.id} apply={["done","new"].includes(r.state)?t=>{setTemplate(t);start(true)}:undefined}/>}
       <p className={s.note}>Only submitted material is shared with the assigned officer. Private journal entries and reflections stay with the family.</p>
       <section className={s.card}><h2>File activity</h2>{history.map((x,i)=><div key={i} className={s.message}>
         <strong>{actions[x.action]}</strong><small>{x.role} · {activityTime(x.at)}</small></div>)}</section>
@@ -272,14 +290,14 @@ function Current({detail,send,busy}:{detail:Detail;send:Send;busy:boolean}){
   </>;
 }
 
-function Dashboard({rows,office,open}:{rows:Case[];office:boolean;open:(id:string)=>void}){
+function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boolean;open:(id:string)=>void}){
   const tab=typeof window==="undefined"?"":location.hash.slice(1);
   const familyTab=["requests","submitted","outcomes","deadlines"].includes(tab);
   const [filter,setFilter]=useState(familyTab&&tab!=="requests"?tab:"all");
   const [query,setQuery]=useState("");
   const [limit,setLimit]=useState(25);
-  const [scope,setScope]=useState<Case["role"]>(office&&!familyTab?"officer":"guardian");
-  const staff=scope==="officer";
+  const staff=office;
+  const scope=staff?"officer":"guardian";
   const now=new Date();
   const items=prepareQueue(rows.filter(x=>x.role===scope),now);
   const count=(key:string)=>items.filter(x=>x.filters.includes(key)).length;
@@ -294,10 +312,8 @@ function Dashboard({rows,office,open}:{rows:Case[];office:boolean;open:(id:strin
   return <>
     <div className={s.title}><div><h1>{staff?"Review dashboard":"Your evidence requests"}</h1>
       <p>{staff?"Your assigned reviews":"Select a learner to see their request and submitted copy."}</p></div>
-      {staff&&<a href="/authority-service/office" className={s.primary}>Register learner</a>}
+      {staff&&<a href={home} className={s.primary}>Register learner</a>}
     </div>
-    {office&&(rows.some(x=>x.role==="guardian")||!staff)&&<button className={s.link} onClick={()=>{reset();setScope(staff?"guardian":"officer")}}>
-      {staff?"View my family requests":"View officer assignments"}</button>}
     <div className={s.stats}>{stats.map(([key,label,icon])=>
       <button key={key} aria-pressed={key===filter} onClick={()=>select(key)}><span aria-hidden="true">{icon}</span><div><b>{count(key)}</b><small>{label}</small></div></button>)}</div>
     <div className={s.columns}><section className={s.card}>
@@ -323,7 +339,21 @@ function Dashboard({rows,office,open}:{rows:Case[];office:boolean;open:(id:strin
     </div></>;
 }
 
-export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{offices?:Office[];registrar?:boolean;office:boolean;userId:string}){
+export default function ReviewDesk({office,userId,registrar=false,offices=[],authority,picker,reviewAction,frameworks,registrations=false}:{registrations?:boolean;frameworks?:Framework[]|null;
+  authority?:Authority;picker?:React.ReactNode;reviewAction:ReviewAction;offices?:Office[];registrar?:boolean;office:boolean;userId:string}){
+  const [versions,saveVersions]=useState(frameworks);
+  const [view,setView]=useState(registrar?"overview":"queue");
+  const sections=[
+    ...(registrar?[["overview","Authority overview"]]:[]),
+    ...(authority&&office&&registrations?[["workflow","Workflow"],["cases","Learner cases"]]:[]),
+    ["queue",office?"My reviews":"Evidence requests"],
+    ...(registrations?[["registrations","Registrations"],["messages","Messages"]]:[]),
+    ...(authority&&office?[["visits","Visits"]]:[]),
+    ...(registrar&&authority?[["reporting","Compliance reports"],["assurance","Assurance"]]:[]),
+    ...(registrar?[["assign","Assignments and connections"]]:[]),
+    ...(offices[0]?.admin?[["framework","Framework"]]:[]),
+    ...(offices.length?[[ "staff",offices[0].admin?"Administration":"Team totals" ]]:[])
+  ];
   const [rows,setRows]=useState<Case[]|null>(null);
   const [detail,setDetail]=useState<Detail|null>(null);
   const [error,setError]=useState("");
@@ -338,14 +368,15 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{o
     setNotice("");setChanged(false);setOffline(false);setChecked(null);
     const n=++epoch.current;setDetail(null);setRows(null);setError("");setBusy(false);pending.current=false;retry.current=null;
     try{
-      const loaded=id?await readReview(id):await rpc<Case[]>("queue");
+      const loaded=id?await readReview(id,reviewAction):await rpc<Case[]>("queue",{},reviewAction);
       if(n!==epoch.current)return;
       setChecked(new Date());
       if(Array.isArray(loaded))setRows(loaded);else setDetail(loaded);
     } catch(e){if(n===epoch.current)setError(errorMessage(e))}
-  },[]);
+  },[reviewAction]);
   useEffect(()=>{
     const target=/^#case=([a-f0-9-]{36})$/i.exec(location.hash)?.[1];
+    if(target)setView("queue");
     void open(target);
     const {data}=supabase.auth.onAuthStateChange((type,session)=>{
       if(type==="SIGNED_OUT"||session?.user.id!==userId){epoch.current++;setDetail(null);setRows(null);location.replace("/authority-service/access")}
@@ -367,7 +398,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{o
       try{
         if(detail){
           const previous=detail.record;
-          const next=await rpc<Review>("read",{p_enrolment_id:previous.id});
+          const next=await rpc<Review>("read",{p_enrolment_id:previous.id},reviewAction);
           if(!valid())return;
           if(!next || next.role!==previous.role || next.state==="closed"&&previous.state!=="closed"){
             void open();return;
@@ -383,7 +414,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{o
             }
           }
         }else{
-          const next=await rpc<Case[]>("queue");
+          const next=await rpc<Case[]>("queue",{},reviewAction);
           if(!valid())return;
           if(JSON.stringify(rows)!==JSON.stringify(next))setNotice("Your review queue has changed.");
           setRows(next);
@@ -401,7 +432,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{o
     document.addEventListener("visibilitychange",check);
     window.addEventListener("focus",check);
     return ()=>{stopped=true;window.clearInterval(timer);document.removeEventListener("visibilitychange",check);window.removeEventListener("focus",check)};
-  },[rows,detail,open]);
+  },[rows,detail,open,reviewAction]);
   const send:Send=async(kind,values)=>{
     if(!detail||pending.current)return;
     const n=epoch.current, r=detail.record, data=JSON.stringify([r.id,r.version,kind,values]);
@@ -410,7 +441,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{o
     try{
       const args={p_enrolment_id:r.id,p_version:r.version,p_key:retry.current.key};
       if(kind==="submit")await rpc("bundle",{...args,...values});
-      else await rpc("write",{...args,p_action:kind,p_data:values});
+      else await rpc("write",{...args,p_action:kind,p_data:values},reviewAction);
       if(liveBackend)void fetch("/api/authority-service/notifications",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:args.p_key}),keepalive:true}).catch(()=>{});
       if(n===epoch.current){
         await open(r.id);
@@ -420,29 +451,48 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[]}:{o
       if(n===epoch.current){const msg=errorMessage(e);setError(msg);if(msg===integrityError||msg===safeError||msg===stale){setDetail(null);retry.current=null}}
     }finally{if(n===epoch.current){pending.current=false;setBusy(false)}}
   };
-  const dashboard=()=>{history.replaceState(null,"",location.pathname);void open()};
-  const home=office?"/authority-service/office":"/authority-service/access";
+  const dashboard=()=>{history.replaceState(null,"",location.pathname+location.search);void open()};
+  const home=office?"/authority-service/office?authority="+encodeURIComponent(authority?.id??""):"/authority-service/access";
   const leave=async()=>{epoch.current++;setRows(null);setDetail(null);retry.current=null;
     const {error}=await supabase.auth.signOut({scope:"local"});
     if(error)setError("Unable to sign out. Return to your account and try again.");else location.replace("/authority-service/access")};
   return <div className={s.wrap}>
     <aside className={s.rail}><div><MyLearnaIdentity descriptor={false}/><strong>Governance</strong></div>
-      <nav><button className={s.active} onClick={dashboard}>Review dashboard</button>
+      <nav><button className={s.active} onClick={()=>{setView(registrar?"overview":"queue");dashboard()}}>{registrar?"Authority dashboard":"Review dashboard"}</button>
         <a href={home}>{office?"Learner register":"My enrolments"}</a></nav>
       {!office&&<a href="/my-day">Back to My Day</a>}
       <small>Private pilot · Fictional records</small><button onClick={()=>void leave()}>Sign out</button></aside>
     <div className={s.workspace}><header className={s.bar}><strong>MyLearna Governance</strong><a href={home}>{office?"Register":"Account"}</a>
       <button className={s.link} onClick={()=>void leave()}>Sign out</button></header>
-      <main className={s.main}>{(detail||error)&&<button type="button" className={s.link} onClick={dashboard}>Back to dashboard</button>}
+      <main className={s.main}>{picker}{(detail||error)&&<button type="button" className={s.link} onClick={dashboard}>Back to dashboard</button>}
         {error&&<div className={s.alert} role="alert">{error} <button className={s.link} onClick={()=>void open(detail?.record.id)}>Refresh</button></div>}
-        {checked&&(detail||rows)&&<div className={s.updates}>
+        {checked&&(detail||rows&&view==="queue")&&<div className={s.updates}>
           <small role="status">{offline?"Updates paused. Retrying automatically.":notice||"Automatic updates on"}</small>
           <small>Last checked {checked.toLocaleTimeString("en-AU")}</small>
           {changed&&detail&&<button className={s.link} disabled={busy} onClick={()=>void open(detail.record.id)}>Load update</button>}
           {notice&&rows&&<button className={s.link} onClick={()=>setNotice("")}>Dismiss</button>}
         </div>}
-        {rows&&office&&offices.map(o=><Administration key={o.id} office={o} refresh={()=>void open()}/>)}
-        {rows&&registrar&&<Management/>}
-        {detail?<Current key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?<Dashboard rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
+        {rows&&sections.length>1&&<nav aria-label="Workspace sections" className={a.tabs}>
+          {registrar&&authority&&<a className={s.link} href="/authority-service/review/demo">Guided demonstration</a>}
+          {registrar&&authority&&<a className={s.link} href="/authority-service/review/demo/tasmania">Tasmania pilot</a>}
+          <a className={s.link} href="/authority-service/tasmania">Tasmania cases</a>
+          {sections.map(([key,label])=><button key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}
+        </nav>}
+        {rows&&authority&&office&&view==="workflow"&&<Workflow key={authority.id} action={reviewAction}
+          navigate={setView} review={id=>void open(id)}/>}
+        {rows&&authority&&office&&view==="cases"&&<CaseDesk rows={rows} action={reviewAction}/>}
+        {rows&&registrations&&view==="messages"&&<Messages action={reviewAction} staff={office}/>}
+        {rows&&registrations&&<Registrations action={reviewAction} visible={view==="registrations"} open={()=>setView("registrations")}/>}
+        {rows&&registrar&&view==="overview"&&<Overview reviewAction={reviewAction} register={home} manage={()=>setView("assign")}/>}
+        {rows&&authority&&office&&view==="visits"&&<Visits name={authority.name} action={reviewAction}
+          guidance={versions?.[0]?.policy?.visit} allocate={registrar?()=>setView("assign"):undefined}/>}
+        {rows&&registrar&&authority&&view==="reporting"&&<Reporting name={authority.name} action={reviewAction}/> }
+        {rows&&registrar&&authority&&view==="assurance"&&<Assurance key={authority.id} action={reviewAction} navigate={setView}/>}
+        {rows&&authority&&offices[0]?.admin&&view==="framework"&&(versions?
+          <FrameworkPanel name={authority.name} versions={versions} save={saveVersions} action={reviewAction}/>:
+          <p role="alert">Frameworks unavailable. Reload the page to check access.</p>)}
+        {rows&&office&&view==="staff"&&offices.map(o=><Administration key={o.id} office={o} refresh={()=>void open()}/>)}
+        {rows&&registrar&&authority&&view==="assign"&&<Management authority={authority}/>}
+        {detail?<Current framework={versions?.[0]} reviewAction={reviewAction} key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?view==="queue"&&<Dashboard home={home} rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
       </main></div></div>;
 }

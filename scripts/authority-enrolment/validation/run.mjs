@@ -1,3 +1,6 @@
+import {tasCheck} from "./tas-check.mjs";
+import {requestDefaults,sentGuidance} from "../../../app/authority-service/framework.ts";
+import {summariseRoster} from "../../../app/authority-service/overview.ts";
 import {nativeDatabase} from './pg.mjs';
 import {startAuth} from './auth.mjs';
 import {startRest} from './rest.mjs';
@@ -18,7 +21,16 @@ const migrations=[
 '20261215101358_guardian_connection_family_profiles',
 '20261215143000_family_learner_isolation',
 '20261215160000_evidence_integrity',
-'20261215173000_authority_administration'];
+'20261215173000_authority_administration',
+'20261216210000_governance_frameworks',
+'20261216220000_governance_registration',
+'20261216230000_governance_reporting',
+'20261218080000_governance_visits',
+'20261218093000_governance_correspondence',
+'20261218110000_governance_case_record',
+'20261218123000_governance_workflow',
+'20261218140000_governance_assurance',
+'20261220090000_governance_tas_cases'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -48,7 +60,11 @@ try{
   const src=sql('../../../supabase/migrations/'+n+'.sql');
   await db.exec(/^begin;/im.test(src)?src:'begin;\n'+src+'\ncommit;');
  }
- pass('Ten Governance migrations applied to disposable PostgreSQL');
+ pass(migrations.length+' Governance migrations applied to disposable PostgreSQL');
+ const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
+ for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
+   'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
+   await denied(db.exec(command),['PT409']);
  const uri=new URL(db.url);uri.username='authenticator';uri.password=password;
  rest=await startRest(uri.href,auth.jwtSecret);
  async function identity(tag,staff=true){
@@ -61,7 +77,7 @@ try{
  async function createOffice(tag){
   const org=id(),fam=id(),child=id(),entry=id();
   const users={};
-  for(const role of ['admin','registrar','supervisor','officer','successor','guardian'])users[role]=await identity(tag+role,role!=='guardian');
+  for(const role of ['admin','registrar','supervisor','officer','successor','guardian','council'])users[role]=await identity(tag+role,role!=='guardian');
   const {admin,registrar,guardian}=users;
   await db.query("insert into authority_enrolment_private.organisations(id,name,verified_at) values ($1,$2,now())",[org,tag]);
   await db.query("insert into authority_enrolment_private.staff(authority_id,user_id,is_registrar,manages_staff) values($1,$2,true,true),($1,$3,true,false)",[org,admin.uid,registrar.uid]);
@@ -88,10 +104,10 @@ try{
  const workerKey=randomBytes(32).toString('hex');
  await db.query("insert into authority_enrolment_private.notification_worker(verifier) values(sha256(convert_to($1,'UTF8')))",[workerKey]);
  const job=(p_operation,p_id=null)=>rpc(null,'review_mail_job',{p_secret:workerKey,p_operation,p_id});
- async function checkMail(kind,email){
+ async function checkMail(kind,email,extra=[]){
   const items=await job('dispatch');
-  assert.deepEqual(items.map(row=>[row.kind,row.email]),[[kind,email]]);
-  assert.equal(await job('ack',items[0].id),true);
+  assert.deepEqual(items.map(row=>[row.kind,row.email]).sort(),[[kind,email],...extra].sort());
+  for(const item of items)assert.equal(await job('ack',item.id),true);
   assert.deepEqual(await job('dispatch'),[]);
  }
  for(const x of offices){
@@ -99,12 +115,168 @@ try{
   const {org,officer,registrar,guardian,admin,supervisor,successor,tag}=x;
   const params={p_authority_id:org,p_guardian_email:guardian.email,p_learner_label:'Robin Example',p_request_id:id()};
   await denied(rpc(y.officer,'open_enrolment',params));
-  const invite=await rpc(officer,'open_enrolment',params);
+  const framework=(who,p_command='read',p_expected=0,p_policy=null)=>rpc(who,'framework',{p_authority_id:org,p_command,p_expected,p_policy});
+  const policy={name:tag,registration:'Check identity',cycle:'term',days:14,focus:'Literacy',evidence:'Two samples',criteria:'Independent writing',sufficient:'Demonstrated',visit:'Discuss'};
+  assert.deepEqual(await framework(officer),[]);
+  await denied(framework(guardian));
+  await denied(framework(y.admin));
+  await denied(framework(admin.beforeMfa));
+  for(const person of [registrar,officer,supervisor])await denied(framework(person,'publish',0,policy));
+  await denied(framework(admin,'publish',0,{...policy,days:366}),['22023']);
+  await denied(framework(admin,'publish',0,{...policy,criteria:''}),['22023']);
+  assert.equal((await framework(admin,'publish',0,policy))[0].revision,1);
+  assert.deepEqual((await framework(officer))[0].policy,policy);
+  await denied(framework(admin,'publish',0,policy),['PT409']);
+  await denied(rpc(officer,'open_enrolment',params),['PT409']);
+  await denied(rpc(officer,'checked_enrolment',{...params,p_revision:2}),['PT409']);
+  const invite=await rpc(officer,'checked_enrolment',{...params,p_revision:1});
+  assert.equal((await db.query('select revision from authority_enrolment_private.registration_checks where enrolment_id=$1',[invite.enrolment_id])).rows[0].revision,1);
+  assert.equal((await framework(admin,'publish',1,{...policy,days:28}))[1].policy.days,14);
+  assert.equal((await framework(admin,'retire',2))[0].policy,null);
+  await denied(rpc(officer,'checked_enrolment',{...params,p_revision:2}),['PT409']);
+  pass(tag+' framework permissions, versioning, acknowledgement and retirement');
+  const report=async()=>summariseRoster(await rpc(registrar,'review_roster',{p_authority_id:org}));
+  await denied(rpc(y.registrar,'review_roster',{p_authority_id:org}));
+  await denied(rpc(officer,'review_roster',{p_authority_id:org}));
+  assert.equal((await report()).counts.invite,1);
+  const stats=(who=registrar)=>rpc(who,'reporting',{p_authority_id:org});
+  for(const who of [y.registrar,officer,guardian,registrar.beforeMfa])await denied(stats(who));
+  const figures=async()=> (await stats()).rows.find(r=>r.kind==='all');
+  assert.equal((await figures()).files,1);
+  const visits=(who=officer)=>rpc(who,'visits',{p_authority_id:org});
+  assert.deepEqual((await visits()).cases,[]);
+  for(const who of [guardian,y.registrar,officer.beforeMfa])await denied(visits(who));
   const claim={p_token:invite.invitation_token};
   const eid=x.eid=invite.enrolment_id;
+  const caseFile=(who=officer,authority=org)=>rpc(who,'case_record',{p_authority_id:authority,p_id:eid});
+  const flow=(user=officer,args={})=>rpc(user,'workflow',{p_authority_id:org,...args});
+  const settings={months:6,days:21,grace:1,lead:30};
+  const save={p_expected:0,p_settings:settings};
+  for(const user of [guardian,officer.beforeMfa,y.registrar])await denied(flow(user));
+  await denied(flow(officer,save));
+  assert.deepEqual((await flow()).tasks,[]);
+  await denied(flow(registrar,{...save,p_settings:{...settings,months:0}}),['22023']);
+  assert.deepEqual((await flow(registrar,save)).settings,settings);
+  await denied(flow(admin,save),['PT409']);
+  const task=async(kind,user=officer)=>(await flow(user)).tasks.find(t=>t.kind===kind);
+  const invited=await caseFile();
+  assert.equal(invited.accepted,null);
+  assert.equal(invited.contact,guardian.email);
+  assert.equal(invited.messages,undefined);
+  for(const who of [registrar,guardian,y.officer,officer.beforeMfa])await denied(caseFile(who));
+  await denied(caseFile(officer,y.org));
+  const chat=(who,p_command='read',args={})=>rpc(who,'correspondence',{
+    p_authority_id:who===guardian||who===y.guardian?null:org,p_id:p_command==='list'?null:eid,p_command,
+    p_data:{assignment:0,nonce:id(),...args}});
+  await denied(chat(officer));
+  assert.deepEqual((await chat(officer,'list')).items,[]);
+  const registration=(who,p_action='read',p_expected=null,p_date=null,p_conditions=null)=>
+   rpc(who,'registration',{p_authority_id:who===guardian?null:org,p_id:eid,p_action,p_expected,
+      p_message:tag+' fictional statement',p_date,p_conditions});
+  const list=who=>rpc(who,'registration',{p_authority_id:who===guardian?null:org});
+  assert.equal((await list(registrar)).items[0].invited,true);
+  await denied(registration(registrar));
   await denied(rpc(y.guardian,'claim_invitation',claim));
   assert.equal(await rpc(guardian,'claim_invitation',claim),eid);
   await denied(rpc(guardian,'claim_invitation',claim));
+  if(process.argv.includes("--tas-browser")&&tag==="north"){
+   const {tasBrowser}=await import("./tas-browser.mjs");
+   await tasBrowser({x,db,auth,rest});
+  }else await tasCheck({x,y,db,rpc,denied});
+  pass(tag+' persistent fictional applications, independent advice, decisions and notices');
+  const future=n=>new Date(Date.now()+86400000*n).toISOString().slice(0,10);
+  for(const who of [officer.beforeMfa,y.guardian,y.officer,registrar])await denied(chat(who));
+  await denied(chat(guardian,'note',{body:'private'}));
+  const note=(await chat(officer,'note',{body:'Officer only'})).history[0];
+  assert.deepEqual((await chat(guardian)).history,[]);
+  assert.equal((await chat(guardian,'list')).items[0].latest,null);
+  await denied(chat(guardian,'send',{target:note.id,body:'Bad reply'}));
+  await denied(chat(guardian,'file',{target:note.id}));
+  await denied(chat(officer,'send',{body:'Bad PDF',file:{kind:'pdf',content:'YWJj'}}),['22023']);
+  const content=Buffer.from('%PDF-1.4\n'+' '.repeat(72)+'%%EOF').toString('base64');
+  const details={nonce:id(),body:'Request evidence',due:future(2),file:{kind:'pdf',content}};
+  const responses=await Promise.all([chat(officer,'send',details),chat(officer,'send',details)]);
+  assert.equal(responses[0].history.length,2);
+  assert.equal(responses[1].history.length,2);
+  await denied(chat(officer,'send',{...details,body:'Nonce changed'}),['PT409']);
+  const familyView=await chat(guardian);
+  assert.equal(familyView.history.length,1);
+  assert.equal(familyView.history[0].actor,undefined);
+  assert.ok(!JSON.stringify(familyView).includes('Officer only'));
+  const target=familyView.history[0].id;
+  assert.equal((await chat(guardian,'file',{target})).content.replaceAll('\n',''),content);
+  await denied(chat(y.guardian,'file',{target}));
+  await denied(chat(officer,'ack',{target}));
+  assert.equal((await chat(guardian,'list')).items[0].unacknowledged,1);
+  await chat(guardian,'ack',{target});
+  await chat(guardian,'ack',{target});
+  assert.equal((await chat(guardian)).history.length,2);
+  assert.equal((await chat(guardian,'list')).items[0].unacknowledged,0);
+  assert.equal((await chat(guardian,'list')).items[0].nextDue,future(2));
+  await chat(guardian,'send',{body:'Unrelated question'});
+  assert.equal((await chat(officer,'list')).items[0].waiting,1);
+  assert.equal((await chat(officer,'list')).items[0].nextDue,future(2));
+  await chat(guardian,'send',{target,body:'Requested response'});
+  assert.equal((await chat(officer,'list')).items[0].waiting,0);
+  assert.equal((await chat(guardian,'list')).items[0].nextDue,null);
+  await assert.rejects(db.query('delete from authority_enrolment_private.correspondence where enrolment_id=$1',[eid]),e=>e.code==='PT409');
+  pass(tag+' private notes, attachment access, duplicate delivery, acknowledgements and linked replies');
+  await denied(registration(y.registrar));
+  await denied(registration(officer.beforeMfa));
+  await denied(registration(officer,'apply',0));
+  await denied(registration(guardian,'renew',0),['PT409']);
+  await denied(registration(registrar,'approve',0,future(30)),['PT409']);
+  assert.equal((await registration(guardian,'apply',0)).history[0].framework,1);
+  await denied(registration(guardian,'approve',1,future(30)));
+  await denied(registration(officer,'approve',1,future(30)));
+  await denied(registration(registrar,'conditional',1,future(30)),['22023']);
+  await denied(registration(registrar,'approve',1,future(-1)),['22023']);
+  assert.ok(await task('apply',registrar));
+  assert.equal(await task('apply'),undefined);
+  assert.equal((await task('cycle')).target,future(21));
+  await registration(officer,'intervene',1,future(7));
+  assert.equal((await figures()).waiting,1);
+  await db.query("update authority_enrolment_private.registration_events set deadline=(now() at time zone 'UTC')::date-1 where enrolment_id=$1 and seq=2",[eid]);
+  assert.ok((await task('intervention',registrar)).escalated);
+  assert.equal(await task('apply',registrar),undefined);
+  assert.equal((await figures()).overdue,1);
+  await denied(registration(registrar,'approve',2,future(30)),['PT409']);
+  await registration(guardian,'respond',2);
+  assert.equal((await figures()).responses,1);
+  assert.equal((await figures()).overdue,0);
+  await denied(registration(guardian,'respond',3),['PT409']);
+  await registration(officer,'resolve',3);
+  await registration(registrar,'conditional',4,future(30),'Provide a term update');
+  assert.equal((await task('prepare')).checks.conditional,true);
+  assert.equal((await task('prepare',registrar)).checks,null);
+  const renewed=await registration(guardian,'renew',5);
+  assert.ok(await task('renew',registrar));
+  assert.equal(await task('prepare'),undefined);
+  assert.ok(renewed.history.every(h=>!('actor' in h)));
+  const pending=(await list(guardian)).items[0];
+  assert.equal(pending.pending,'renew');assert.equal(pending.outcome,'conditional');
+  assert.equal(pending.expiry,future(30));
+  const snapshot=await stats();
+  const all=snapshot.rows.find(r=>r.kind==='all');
+  assert.equal(all.conditional,1);
+  assert.equal(all.renewals,1);
+  assert.equal(all.first30,1);
+  assert.equal(all.next30+all.final30,0);
+  assert.equal(all.filed,1);
+  assert.equal(snapshot.trend.length,6);
+  assert.equal(snapshot.trend.at(-1).current_count,1);
+  assert.equal(snapshot.trend[0].files,0);
+  assert.ok(!JSON.stringify(snapshot).includes(eid));
+  assert.ok(!JSON.stringify(snapshot).includes('fictional statement'));
+  for(const kind of ['region','officer','cohort'])assert.equal(snapshot.rows.find(r=>r.kind===kind).files,1);
+  await denied(registration(registrar,'approve',6,future(29)),['PT409']);
+  const competing=await Promise.allSettled([registration(registrar,'approve',6,future(365)),registration(admin,'approve',6,future(365))]);
+  assert.equal(competing.filter(x=>x.status==='fulfilled').length,1);
+  const events=(await registration(registrar)).history;
+  assert.equal(events.length,7);assert.ok([admin.uid,registrar.uid].includes(events[0].actor));
+  assert.equal(events[1].action,'renew');assert.equal(events[2].conditions,'Provide a term update');
+  assert.equal((await list(officer)).items[0].outcome,'approve');
+  pass(tag+' registration, interventions, conditional decision, renewal and concurrent approval');
   const proposal=await rpc(guardian,'propose_pairing',{p_enrolment:eid,p_family:x.fam,p_child:x.child});
   const verify={p_enrolment:eid,p_proposal:proposal,p_reference:tag+' register'};
   await denied(rpc(y.registrar,'verify_pairing',verify));
@@ -113,17 +285,37 @@ try{
   assert.equal((await rpc(guardian,'review_connection',{...key,p_mode:'connect',p_child:x.child,p_family:x.fam,p_proposal:proposal})).linked,true);
   const plan=await rpc(officer,'review_planning',key);
   assert.deepEqual(plan.templates.map(t=>t.jurisdiction),[tag+' policy']);
+  const scheduled=await rpc(officer,'review_planning',{...key,p_command:'schedule',
+    p_data:{dates:[future(5)],days:9,focus:'Reading',prompt:'Fictional plan'}});
+  assert.equal((await task('planned')).target,future(14));
+  assert.equal(await task('cycle'),undefined);
+  await rpc(officer,'review_planning',{...key,p_command:'cancel',p_data:{id:scheduled.plans[0].id}});
+  assert.equal(await task('planned'),undefined);
+  assert.ok(await task('cycle'));
   const write=(user,p_action,p_version,p_data)=>rpc(user,'review_write',{...key,p_key:id(),p_action,p_version,p_data});
-  const {focus,prompt}=plan.templates[0];
-  await write(officer,'request',0,{focus,prompt,due:new Date(Date.now()+864000000).toISOString().slice(0,10)});
-  await checkMail('request',guardian.email);
+  const {focus,prompt}=requestDefaults((await framework(admin,'publish',3,policy))[0]);
+  await write(officer,'request',0,{focus,prompt,due:future(-1)});
+  assert.ok((await task('evidence',registrar)).escalated);
+  assert.equal(await task('cycle'),undefined);
+  assert.ok(!JSON.stringify(await flow(registrar)).includes(prompt));
+  await framework(admin,'publish',4,{...policy,criteria:'New criteria'});
+  const sent=(await rpc(guardian,'review_read',key)).events[0].data.prompt;
+  assert.equal(sentGuidance(sent).criteria,policy.criteria);
+  assert.ok(!sent.includes(policy.registration));
+  await checkMail('request',guardian.email,[['escalation',officer.email],['overdue',guardian.email]]);
+  assert.equal((await figures()).late,1);
   const share={...key,p_version:1,p_key:id(),p_child:x.child,p_sources:[{id:'e'+x.entry,updatedAt:x.stamp.updated_at}],p_statement:tag+' response',
     p_samples:[{title:'Place value',body:tag+' sample',observed_on:x.stamp.observed_on}],p_files:[]};
   await denied(rpc(guardian,'review_share',{...share,p_child:y.child}),['PT409','42501']);
   assert.equal((await rpc(guardian,'review_share',share)).version,2);
   assert.equal((await rpc(guardian,'review_share',share)).version,2);
+  assert.equal((await figures()).ready,1);
   await checkMail('submit',officer.email);
+  assert.equal(await task('evidence',registrar),undefined);
+  assert.equal((await task('assess')).due,future(21));
   await write(officer,'question',2,{text:'What changed?'});
+  assert.equal((await figures()).late,0);
+  assert.equal((await task('clarify')).due,future(21));
   await checkMail('question',guardian.email);
   await write(guardian,'reply',3,{text:'Independent grouping.'});
   const read=who=>rpc(who,'review_read',key);
@@ -135,20 +327,90 @@ try{
    await denied(rpc(user,'review_files',{...key,p_revision:2}));
   }
   pass(tag+' claim, pairing, review, duplicate handling and access boundaries');
+  const stamp=minutes=>new Date(Math.floor(Date.now()/60000+minutes)*60000).toISOString();
+  const booking={note:'Home review',items:['Progress','Plan'],starts:stamp(-10)};
+  const visit=(who,p_action,p_expected,details,assignment=0)=>rpc(who,'visits',{p_authority_id:org,p_id:eid,
+    p_action,p_expected,p_data:{assignment,...details}});
+  await denied(visit(y.registrar,'schedule',0,booking));
+  await denied(visit(officer,'schedule',0,{...booking,items:[]}),['22023']);
+  const concurrent=await Promise.allSettled([visit(registrar,'schedule',0,booking),visit(officer,'schedule',0,booking)]);
+  assert.equal(concurrent.filter(r=>r.status==='fulfilled').length,1);
+  const notes={observations:'Inspected plan',evidence:'Fictional sample A',answers:['Observed','Follow up']};
+  await denied(visit(officer,'record',1,notes),['22023']);
+  const full={...notes,plan:'Update sample',due:future(5)};
+  await denied(visit(registrar,'record',1,full));
+  await visit(officer,'record',1,full);
+  await denied(visit(officer,'schedule',2,booking),['PT409']);
+  await visit(officer,'follow',2,{...booking,starts:stamp(300)});
+  await visit(officer,'move',3,{note:'Changed time',starts:stamp(400)});
+  await denied(visit(officer,'record',4,full),['22023']);
+  const combined=await caseFile();
+  assert.equal(combined.visits[0].details.plan,full.plan);
+  assert.equal(combined.registration[0].action,'approve');
+  assert.equal(combined.sources[2].method,'selected');
+  assert.equal(combined.reviews[1].data.samples[0].body,tag+' sample');
+  assert.equal(combined.messages.length,5);
+  assert.ok(combined.messages.some(m=>m.operation==='note'));
+  for(const marker of ['PRIVATE JOURNAL',y.tag,x.entry,x.fam,x.child,content])assert.ok(!JSON.stringify(combined).includes(marker));
   const roster=await x.manage();
   const from=roster.staff.find(s=>s.id===officer.uid);
   const move=await x.manage('handover',{version:roster.version,user:officer.uid,to:successor.uid,count:1,batch:from.batch});
   assert.equal(move.moved,1);
+  await denied(rpc(officer,'tas_cases',{p_id:eid,p_action:'read'}));
+  assert.equal((await rpc(successor,'tas_cases',{p_id:eid,p_action:'read'})).role,'officer');
   await denied(read(officer));
+  await denied(flow());
+  assert.ok(await task('follow',successor));
+  await denied(caseFile(officer));
+  await denied(caseFile(registrar));
+  await denied(visits(officer));
+  await denied(chat(officer));
+  await denied(chat(officer,'file',{target}));
+  await denied(chat(guardian,'send',{body:'Stale'}),['PT409']);
+  assert.equal((await chat(successor)).history.length,5);
+  assert.equal((await chat(successor,'file',{target})).digest,familyView.history[0].digest);
+  assert.equal((await chat(guardian)).history.length,4);
+  const inherited=(await visits(successor)).cases[0];
+  assert.equal(inherited.history.length,4);
+  assert.equal(inherited.history[0].details.plan,full.plan);
+  assert.equal(inherited.owner,successor.email);
+  await denied(visit(registrar,'move',4,{note:'Stale',starts:stamp(500)}),['PT409']);
+  const rev=inherited.assignment;
+  await visit(successor,'cancel',4,{note:'Resolve remotely'},rev);
+  await denied(visit(successor,'schedule',5,booking,rev),['PT409']);
+  await visit(successor,'resolve',5,{note:'Updated sample reviewed'},rev);
+  await visit(successor,'schedule',6,booking,rev);
+  await visit(successor,'cancel',7,{note:'Cancelled by officer'},rev);
+  assert.equal((await visits(successor)).cases[0].history.length,8);
+  await assert.rejects(db.query('delete from authority_enrolment_private.visit_events where enrolment_id=$1',[eid]),e=>e.code==='PT409');
+  pass(tag+' visit schedule, race, checklist, evidence, corrective plan, follow-up, reassignment and preserved history');
+  await denied(registration(officer));
+  assert.equal((await registration(successor)).history.length,7);
   await checkMail('reply',successor.email);
-  const outcome={finding:tag==='north'?'sufficient':'visit',reason:tag+' review finding'};
+  const finding=tag==='north'?'sufficient':'visit';
+  const outcome={finding,reason:sentGuidance(sent)[finding]+' · '+tag+' review finding'};
   await denied(write(officer,'record',4,outcome));
   await write(successor,'record',4,outcome);
   await checkMail('record',guardian.email);
   pass(tag+' notification routing and acknowledgement before and after transfer');
+  assert.ok((await task('cycle',successor)).due>future(160));
+  assert.equal(await task('follow',successor),undefined);
+  pass(tag+' workflow rules, escalation, renewal, transfer and recurring review');
+  const finalCase=await caseFile(successor);
+  assert.equal(finalCase.state,'done');
+  assert.equal(finalCase.visits.length,8);
+  assert.equal(finalCase.assignment,rev);
+  assert.ok(finalCase.enrolment.some(e=>e.action==='reassigned'));
+  pass(tag+' single case, scoped evidence, messages, registration, visits and handover');
   const record=await read(successor);
   assert.equal(record.version,5);
   assert.equal(record.state,'done');
+  const summary=await report();
+  assert.equal(summary.total,1);
+  assert.equal(summary.counts.done,1);
+  assert.equal(summary.officers.find(o=>o.name===successor.email).files,1);
+  assert.equal(JSON.stringify(summary).includes('Robin Example'),false);
+  pass(tag+' registrar totals, transfer and restricted reporting');
   assert.equal(record.events[4].data.reason,outcome.reason);
   assert.equal(record.seals[2],before.seals[2]);
   assert.deepEqual((await read(guardian)).seals,record.seals);
@@ -158,8 +420,18 @@ try{
   x.detail={record:{...record,id:eid},receipts:{2:receipt}};
   for(const marker of ['PRIVATE JOURNAL',y.tag,x.entry,x.fam,x.child])assert.equal(JSON.stringify(x.detail).includes(marker),false);
   for(const user of [y.registrar,guardian,supervisor,officer])await denied(rpc(user,'review_audit',key));
+  for(const who of [guardian,successor,supervisor,y.registrar,registrar.beforeMfa])
+    await denied(rpc(who,'assurance',{p_authority_id:org}));
+  const checks=await assurance(x);
+  assert.equal(checks.checked,5);
+  assert.equal(checks.missing+checks.unmatched+checks.legacy+checks.uncovered,0);
+  assert.equal(checks.settings,1);
+  assert.ok(checks.threads>0&&checks.reviews>0&&checks.evidence>0);
+  assert.equal(checks.attachments,2);
+  for(const [k,v] of Object.entries(checks))if(!['at','oldest'].includes(k))assert.ok(Number.isInteger(v),k);
+  pass(tag+' registrar assurance, audit coverage and retrieval counts');
   const audit=await rpc(registrar,'review_audit',key);
-  for(const action of ['request','submit','question','reply','record','access_files','access_read'])assert.ok(audit.some(a=>a.activity===action),action);
+  for(const action of ['request','submit','question','reply','record','access_files','access_read','access_thread','access_message_file'])assert.ok(audit.some(a=>a.activity===action),action);
   assert.equal(audit.filter(a=>a.activity==='submit').length,1);
   assert.ok(record.enrolment_events.some(a=>a.action==='reassigned'));
   pass(tag+' handover, old-session denial, outcome, fingerprints and registrar audit');
@@ -178,7 +450,18 @@ try{
   await denied(rpc(user,'review_read',{p_enrolment_id:held.eid}));
   await denied(rpc(user,'review_files',{p_enrolment_id:held.eid,p_revision:2}));
  }
+ for(const who of [held.successor,held.registrar])assert.deepEqual((await rpc(who,'workflow',{p_authority_id:held.org})).tasks,[]);
+ await denied(rpc(held.successor,'case_record',{p_authority_id:held.org,p_id:held.eid}));
+ await denied(rpc(held.guardian,'correspondence',{p_authority_id:null,p_id:held.eid,p_command:'read'}));
+ await denied(rpc(held.successor,'correspondence',{p_authority_id:held.org,p_id:held.eid,p_command:'read'}));
+ assert.deepEqual((await rpc(held.registrar,'visits',{p_authority_id:held.org})).cases,[]);
+ assert.equal((await rpc(held.registrar,'reporting',{p_authority_id:held.org})).rows.find(r=>r.kind==='all').files,0);
+ await denied(rpc(held.registrar,'registration',{p_authority_id:held.org,p_id:held.eid,p_action:'read'}));
+ assert.equal((await rpc(held.guardian,'registration',{p_authority_id:null})).items.length,0);
  await denied(rpc(held.registrar,'review_audit',{p_enrolment_id:held.eid}));
+ const restricted=await assurance(held);
+ assert.equal(restricted.checked+restricted.threads+restricted.attachments+restricted.reviews,0);
+ for(const u of [held.guardian,held.registrar,held.successor,held.council])await denied(rpc(u,'tas_cases',{p_id:held.eid,p_action:'read'}));
  const current=await rpc(other.successor,'review_read',{p_enrolment_id:other.eid});
  assert.equal(current.version,process.argv.includes('--browser')?8:5);
  assert.equal(current.seals[2],other.detail.record.seals[2]);
@@ -186,8 +469,14 @@ try{
 
  // Preserve the original cluster. Restart only the restored copy.
  const manifest=async()=> (await db.query(`select e.id,e.assignment_revision,e.assigned_officer_id,
+   (select jsonb_agg(to_jsonb(t) order by seq) from authority_enrolment_private.tas_events t where t.enrolment_id=e.id) tas,
+   (select jsonb_agg(to_jsonb(r) order by seq) from authority_enrolment_private.registration_events r where r.enrolment_id=e.id) registration,
    (select count(*) from authority_enrolment_private.review_holds where enrolment_id=e.id) holds,
-   (select count(*) from authority_enrolment_private.review_audit where enrolment_id=e.id) audit_rows,
+   (select jsonb_agg(to_jsonb(a) order by sequence_id) from authority_enrolment_private.review_audit a where enrolment_id=e.id) audit_rows,
+   (select jsonb_agg(to_jsonb(w) order by revision) from authority_enrolment_private.workflow_rules w where authority_id=e.authority_id) rules,
+   (select jsonb_agg(to_jsonb(v) order by revision) from authority_enrolment_private.visit_events v where enrolment_id=e.id) visits,
+   (select encode(sha256(convert_to(jsonb_agg(to_jsonb(c) order by id)::text,'UTF8')),'hex')
+    from authority_enrolment_private.correspondence c where enrolment_id=e.id) correspondence,
    (select jsonb_agg(encode(digest,'hex') order by revision) from authority_enrolment_private.revision_seals where enrolment_id=e.id) seals
    from authority_enrolment_private.enrolments e order by e.id`)).rows;
  const original=await manifest();
@@ -196,6 +485,10 @@ try{
  await db.restoreCopy();
  assert.deepEqual(await manifest(),original);
  rest=await startRest(uri.href,auth.jwtSecret);
+ assert.equal((await assurance(other)).missing,0);
+ assert.equal((await assurance(held)).checked,0);
+ await denied(rpc(other.successor,'assurance',{p_authority_id:other.org}));
+ assert.equal((await rpc(other.guardian,'tas_cases',{p_id:other.eid,p_action:'read'})).history.at(-1).details.supplement,'Final wording');
  const recovered=await rpc(other.guardian,'review_read',{p_enrolment_id:other.eid});
  assert.deepEqual(recovered.seals,current.seals);
  assert.deepEqual(recovered.events,current.events);

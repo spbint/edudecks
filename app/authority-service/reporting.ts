@@ -1,0 +1,24 @@
+export type Counts={files:number;current_count:number;late:number;overdue:number};
+export type Summary=Counts & {
+ kind:"all"|"region"|"officer"|"cohort";label:string;ready:number;soon:number;
+ waiting:number;responses:number;initial:number;renewals:number;conditional:number;expired:number;
+ first30:number;next30:number;final30:number;filed:number;
+};
+export type Report={today:string;rows:Summary[];trend:(Counts & {cutoff:string})[]};
+
+function cell(value:string|number){
+ if(typeof value==="number")return String(value);
+ const clean=value.replace(/[\x00-\x1f]/g," ");
+ return '"'+(/^\s*[=+@-]/.test(clean)?"'":"")+clean.replaceAll('"','""')+'"';
+}
+export function executiveCSV(name:string,report:Report){
+ const headers=["Fictional authority","As at UTC","Breakdown","Group","Open files","Current incl conditional",
+  "Evidence overdue","Interventions overdue","Ready for review","Evidence due 0–7 days","Awaiting action incl overdue",
+  "Responses to review","Applications pending","Renewals pending","Current conditional","Expired",
+  "Expiry 0–30 days","Expiry 31–60 days","Expiry 61–90 days","Renewals filed within expiry bands"];
+ const rows=report.rows.filter(r=>r.kind!=="officer").map(r=>[name,report.today,r.kind,r.label,r.files,r.current_count,
+  r.late,r.overdue,r.ready,r.soon,r.waiting,r.responses,r.initial,r.renewals,r.conditional,r.expired,r.first30,r.next30,r.final30,r.filed]);
+ const trend=report.trend.map(r=>[name,r.cutoff,"History of visible open files","Authority",r.files,r.current_count,
+  r.late,r.overdue,...Array(headers.length-8).fill("")]);
+ return "\uFEFF"+[headers,...rows,...trend].map(row=>row.map(cell).join(",")).join("\r\n");
+}

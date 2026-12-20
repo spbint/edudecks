@@ -1,0 +1,22 @@
+.report {display:grid;gap:var(--gap);min-width:0;grid-template-columns:minmax(0,1fr)}
+.report > div,.report > dl {margin:0}
+.grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.list div {display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.list dd {font-weight:700}
+.scroll {overflow-x:auto}
+.scroll table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed;min-width:500px}
+.scroll :is(th,td) {padding:9px 5px;text-align:right;border-bottom:1px solid var(--line);font-size:.92rem}
+.scroll th:first-child {text-align:left;width:32%;overflow-wrap:anywhere}
+.scroll span {display:block;height:4px;margin-top:5px;border-radius:4px;background:var(--blue)}
+@media(max-width:1000px){.grid {grid-template-columns:1fr}}
+@media print {
+ .report .private,.report button,:global(main):has(> .report)>:not(.report){display:none!important}
+ .report {display:block;font-size:10pt}
+ .report > * {margin-bottom:12px!important}
+ .report section {padding:10px;break-inside:auto}
+ .report tr,.report h2 {break-inside:avoid}
+ .report h2 {break-after:avoid}
+ .scroll {overflow:visible}
+ .scroll :is(th,td){font-size:9pt;padding:4px}
+ .grid {grid-template-columns:1fr 1fr;break-inside:avoid}
+}

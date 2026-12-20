@@ -1,3 +1,7 @@
+import {summariseRoster} from "../overview";
+import {cookies} from "next/headers";
+import WorkspacePicker from "../WorkspacePicker";
+import {reviewScope,selectedAuthority,runScopedReview,type Authority} from "../workspace";
 import { notFound, redirect } from "next/navigation";
 import { authorityEnrolmentEnabled } from "@/lib/authority-enrolment/feature";
 import { getServerAuthClient } from "@/lib/auth/serverRouteAuth";
@@ -8,7 +12,7 @@ export const metadata = { title: "Evidence review | MyLearna Governance", robots
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
-export default async function Reviews() {
+export default async function Reviews({searchParams}:{searchParams:Promise<{authority?:string}>}) {
   if (!authorityEnrolmentEnabled() || !reviewBackend) notFound();
   const client = await getServerAuthClient();
   const {data:{user}} = await client.auth.getUser();
@@ -17,6 +21,102 @@ export default async function Reviews() {
   if (error || !data) return <main>Unable to check your review access. <a href="/authority-service/access">Return to sign-in</a></main>;
   if (data.staff_mfa_required) redirect("/authority-service/office");
   if (!data.authorities?.length && !data.guardian_enrolments?.length) notFound();
-  const offices=data.authorities?.length ? await client.rpc("authority_admin_offices") : null;
-  return <ReviewDesk offices={offices?.data??[]} registrar={data.authorities.some((o:{is_registrar:boolean})=>o.is_registrar)} key={user.id} userId={user.id} office={data.authorities.length > 0}/>;
+  const authorities:Authority[]=data.authorities;
+  const family=Boolean(data.guardian_enrolments?.length);
+  const requested=(await searchParams).authority;
+  const userId=user.id;
+  const saved=(await cookies()).get("governance-office-"+userId)?.value;
+  const personal=family && (requested==="family" || (!authorities.length && requested===undefined));
+  const active=personal?undefined:selectedAuthority(authorities,requested,saved);
+  if (!personal && !active) {
+    if (requested!==undefined) notFound();
+    return <main><h1>MyLearna Governance</h1>
+      <WorkspacePicker authorities={authorities} userId={userId} family={family}/>
+      <a href="/sign-out">Sign out</a></main>;
+  }
+  const authority=active?.id??null;
+  const offices=active ? await client.rpc("authority_admin_offices") : null;
+  const office=offices?.data?.find((o:{id:string})=>o.id===authority);
+  const frameworks=authority?await client.rpc("authority_framework",{p_authority_id:authority}):null;
+  const registrar=active?.is_registrar===true;
+  const role=personal?"Guardian":office?.admin?"Administrator":registrar?"Registrar":office?"Supervisor":"Officer";
+
+  // Next encrypts the captured workspace and identity. Re-check both on every request.
+  async function reviewAction(op:string,args:Record<string,unknown>) {
+    "use server";
+    const denied={data:null,error:{code:"42501"}};
+    if (!authorityEnrolmentEnabled() || !reviewBackend) return denied;
+    const db=await getServerAuthClient();
+    const actor=await db.auth.getUser();
+    if (actor.error || actor.data.user?.id!==userId) return denied;
+    const membership=await db.rpc("authority_my_workspaces");
+    if (membership.error || !membership.data) return denied;
+    if(op==="workflow"){
+      const m=membership.data;
+      const current=m.authorities?.find((o:Authority)=>o.id===authority);
+      if(!authority||!current||m.staff_mfa_required!==false||(args.settings&&!current.is_registrar))return denied;
+      const result=await db.rpc("authority_workflow",{p_authority_id:authority,
+        p_expected:args.expected??null,p_settings:args.settings??null});
+      return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
+    }
+    if(op==="case_record"){
+      if(!authority||typeof args.id!=="string"||!reviewScope(membership.data,authority)?.ids.has(args.id))return denied;
+      const result=await db.rpc("authority_case_record",{p_authority_id:authority,p_id:args.id});
+      return result.error||result.data?.id!==args.id?denied:{data:result.data,error:null};
+    }
+    if(op==="correspondence"){
+      const m=membership.data;
+      if(m.staff_mfa_required!==false || (authority
+        ? !m.authorities?.some((o:Authority)=>o.id===authority)
+        : !m.guardian_enrolments?.length))return denied;
+      const result=await db.rpc("authority_correspondence",{p_authority_id:authority,p_id:args.id??null,
+        p_command:args.command??"list",p_data:args.details??{}});
+      return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
+    }
+    if(op==="visits"){
+      if(!authority||membership.data.staff_mfa_required!==false||
+         !membership.data.authorities?.some((o:Authority)=>o.id===authority))return denied;
+      const result=await db.rpc("authority_visits",{p_authority_id:authority,p_id:args.id??null,
+        p_action:args.command??"list",p_expected:args.version??null,p_data:args.details??{}});
+      if(result.error)return {data:null,error:{code:result.error.code}};
+      return {data:result.data,error:null};
+    }
+    if(op==="registration"){
+      const m=membership.data;
+      if(m.staff_mfa_required!==false || (authority
+        ? !m.authorities?.some((o:Authority)=>o.id===authority)
+        : !m.guardian_enrolments?.length))return denied;
+      const result=await db.rpc("authority_registration",{
+        p_authority_id:authority,p_id:args.id??null,p_action:args.command,
+        p_expected:args.version??null,p_date:args.date??null,p_message:args.message??null,
+        p_conditions:args.conditions??null
+      });
+      return result.error?denied:{data:result.data,error:null};
+    }
+    if(op==="publish"||op==="retire"){
+      if(!authority || membership.data.staff_mfa_required!==false ||
+        !membership.data.authorities?.some((o:Authority)=>o.id===authority))return denied;
+      const result=await db.rpc("authority_framework",{p_authority_id:authority,p_command:op,
+        p_expected:args.version,p_policy:args.policy});
+      return result.error?denied:{data:result.data,error:null};
+    }
+    if(op==="overview"||op==="reporting"||op==="assurance"){
+      if(!authority || membership.data.staff_mfa_required!==false ||
+        !membership.data.authorities?.some((o:Authority)=>o.id===authority&&o.is_registrar===true))return denied;
+      if(op==="reporting"||op==="assurance"){
+        const report=await db.rpc(op==="assurance"?"authority_assurance":"authority_reporting",{p_authority_id:authority});
+        return report.error||!report.data?denied:{data:report.data,error:null};
+      }
+      const roster=await db.rpc("authority_review_roster",{p_authority_id:authority});
+      if(roster.error||!roster.data)return denied;
+      return {data:summariseRoster(roster.data),error:null};
+    }
+    return runScopedReview(membership.data,authority,op,args,async(name,values)=>{
+      const result=await db.rpc(name,values);
+      return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
+    });
+  }
+  return <ReviewDesk registrations key={userId+":"+authority} userId={userId} office={!!active}
+    frameworks={Array.isArray(frameworks?.data)?frameworks.data:null} authority={active} registrar={registrar} offices={office?[office]:[]} reviewAction={reviewAction}
+    picker={<WorkspacePicker authorities={authorities} selected={active?.id} userId={userId} family={family&&!!authorities.length} role={role}/>}/>;
 }
