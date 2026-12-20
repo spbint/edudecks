@@ -31,7 +31,8 @@ const migrations=[
 '20261218123000_governance_workflow',
 '20261218140000_governance_assurance',
 '20261220090000_governance_tas_cases',
-'20261220140000_tas_intake'];
+'20261220140000_tas_intake',
+'20261220160000_governance_case_routing'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -62,6 +63,7 @@ try{
   await db.exec(/^begin;/im.test(src)?src:'begin;\n'+src+'\ncommit;');
  }
  pass(migrations.length+' Governance migrations applied to disposable PostgreSQL');
+ await db.exec(sql('routing-check.sql'));pass('Routing and closure isolation');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
@@ -180,10 +182,23 @@ try{
   await denied(rpc(y.guardian,'claim_invitation',claim));
   assert.equal(await rpc(guardian,'claim_invitation',claim),eid);
   await denied(rpc(guardian,'claim_invitation',claim));
+  const pilotInvite=await rpc(officer,'open_enrolment',{...params,p_request_id:id()});
+  const pilotId=x.pilotId=await rpc(guardian,'claim_invitation',{p_token:pilotInvite.invitation_token});
+  const pilotOffice={...x,eid:pilotId};
   if(process.argv.includes("--tas-browser")&&tag==="north"){
    const {tasBrowser}=await import("./tas-browser.mjs");
-   await tasBrowser({x,db,auth,rest});
-  }else await tasCheck({x,y,db,rpc,denied});
+   await tasBrowser({x:pilotOffice,db,auth,rest});
+  }else await tasCheck({x:pilotOffice,y,db,rpc,denied});
+  const pilot=(await stats()).pilot;
+  assert.equal(pilot.total,1);
+  assert.equal(pilot.registered,tag==='north'?1:0);
+  assert.equal(pilot.refused,tag==='south'?1:0);
+  assert.equal((await figures()).files,1);
+  assert.equal((await assurance(x)).uncovered,0);
+  await denied(rpc(guardian,'registration',{p_authority_id:null,p_id:pilotId,p_action:'read'}));
+  const links=await rpc(guardian,'my_workspaces');
+  assert.deepEqual(links.guardian_enrolments.map(i=>i.id),[eid]);
+  assert.deepEqual(links.tasmania_enrolments.map(i=>i.id),[pilotId]);
   pass(tag+' persistent fictional applications, independent advice, decisions and notices');
   const future=n=>new Date(Date.now()+86400000*n).toISOString().slice(0,10);
   for(const who of [officer.beforeMfa,y.guardian,y.officer,registrar])await denied(chat(who));
@@ -357,8 +372,10 @@ try{
   const from=roster.staff.find(s=>s.id===officer.uid);
   const move=await x.manage('handover',{version:roster.version,user:officer.uid,to:successor.uid,count:1,batch:from.batch});
   assert.equal(move.moved,1);
-  await denied(rpc(officer,'tas_cases',{p_id:eid,p_action:'read'}));
-  assert.equal((await rpc(successor,'tas_cases',{p_id:eid,p_action:'read'})).role,'officer');
+  await denied(rpc(officer,'tas_cases',{p_id:pilotId,p_action:'read'}));
+  assert.equal((await stats()).pilot.blocked,1);
+  await rpc(registrar,'reassign_enrolment',{p_enrolment_id:pilotId,p_new_officer_id:successor.uid,p_expected_revision:0});
+  assert.equal((await rpc(successor,'tas_cases',{p_id:pilotId,p_action:'read'})).role,'officer');
   await denied(read(officer));
   await denied(flow());
   assert.ok(await task('follow',successor));
@@ -445,7 +462,7 @@ try{
 
  if(process.argv.includes('--browser'))await (await import('./browser.mjs')).browserCheck(offices,rpc);
  const [held,other]=offices;
- await db.query("insert into authority_enrolment_private.review_holds(enrolment_id,reason) values($1,'validation')",[held.eid]);
+ await db.query("insert into authority_enrolment_private.review_holds(enrolment_id,reason) values($1,'validation'),($2,'validation')",[held.eid,held.pilotId]);
  for(const user of [held.guardian,held.successor]){
   assert.deepEqual(await rpc(user,'review_queue'),[]);
   await denied(rpc(user,'review_read',{p_enrolment_id:held.eid}));
@@ -462,7 +479,7 @@ try{
  await denied(rpc(held.registrar,'review_audit',{p_enrolment_id:held.eid}));
  const restricted=await assurance(held);
  assert.equal(restricted.checked+restricted.threads+restricted.attachments+restricted.reviews,0);
- for(const u of [held.guardian,held.registrar,held.successor,held.council])await denied(rpc(u,'tas_cases',{p_id:held.eid,p_action:'read'}));
+ for(const u of [held.guardian,held.registrar,held.successor,held.council])await denied(rpc(u,'tas_cases',{p_id:held.pilotId,p_action:'read'}));
  const current=await rpc(other.successor,'review_read',{p_enrolment_id:other.eid});
  assert.equal(current.version,process.argv.includes('--browser')?8:5);
  assert.equal(current.seals[2],other.detail.record.seals[2]);
@@ -481,7 +498,7 @@ try{
    (select jsonb_agg(encode(digest,'hex') order by revision) from authority_enrolment_private.revision_seals where enrolment_id=e.id) seals
    from authority_enrolment_private.enrolments e order by e.id`)).rows;
  const original=await manifest();
- assert.equal(original.length,2);
+ assert.equal(original.length,4);
  await rest.close();rest=null;
  await db.restoreCopy();
  assert.deepEqual(await manifest(),original);
@@ -489,7 +506,7 @@ try{
  assert.equal((await assurance(other)).missing,0);
  assert.equal((await assurance(held)).checked,0);
  await denied(rpc(other.successor,'assurance',{p_authority_id:other.org}));
- assert.equal((await rpc(other.guardian,'tas_cases',{p_id:other.eid,p_action:'read'})).history.at(-1).details.supplement,'Final wording');
+ assert.equal((await rpc(other.guardian,'tas_cases',{p_id:other.pilotId,p_action:'read'})).history.at(-1).details.supplement,'Final wording');
  const recovered=await rpc(other.guardian,'review_read',{p_enrolment_id:other.eid});
  assert.deepEqual(recovered.seals,current.seals);
  assert.deepEqual(recovered.events,current.events);
