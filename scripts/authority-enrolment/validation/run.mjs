@@ -1,3 +1,4 @@
+import {pathwaysCheck} from "./pathways-check.mjs";
 import {configurationCheck} from "./configuration-check.mjs";
 import {tasCheck} from "./tas-check.mjs";
 import {requestDefaults,sentGuidance} from "../../../app/authority-service/framework.ts";
@@ -37,7 +38,8 @@ const migrations=[
 '20261220180000_governance_lifecycle',
 '20261220200000_governance_rules',
 '20261220220000_governance_jurisdictions',
-'20261220230000_governance_configuration'];
+'20261220230000_governance_configuration',
+'20261221000000_governance_pathways'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -73,6 +75,7 @@ try{
  await db.exec(sql('rules-check.sql'));pass('Compliance rules and snapshots');
  await db.exec(sql('jurisdictions-check.sql'));pass('Jurisdiction register and source versions');
  await db.exec(sql('configuration-check.sql'));pass('Configuration review and isolation');
+ await db.exec(sql('pathways-check.sql'));pass('Pathways and learner isolation');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
@@ -232,6 +235,7 @@ try{
   assert.deepEqual(links.tasmania_enrolments.map(i=>i.id),[pilotId]);
   pass(tag+' persistent fictional applications, independent advice, decisions and notices');
   const future=n=>new Date(Date.now()+86400000*n).toISOString().slice(0,10);
+  await pathwaysCheck({x,y,rpc,denied,future});pass(tag+' learner pathways and independent reconsideration');
   for(const who of [officer.beforeMfa,y.guardian,y.officer,registrar])await denied(chat(who));
   await denied(chat(guardian,'note',{body:'private'}));
   const note=(await chat(officer,'note',{body:'Officer only'})).history[0];

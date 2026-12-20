@@ -17,6 +17,7 @@ import {Assurance} from "./Assurance";
 import {Configuration} from "./Configuration";
 import {Workflow} from "./Workflow";
 import {CaseDesk} from "./CaseDesk";
+import {Pathways} from "./Pathways";
 import {Messages} from "./Messages";
 import {Visits} from "./Visits";
 import {Reporting} from "./Reporting";
@@ -348,7 +349,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
     ...(registrar?[["overview","Authority overview"]]:[]),
     ...(authority&&office&&registrations?[["workflow","Workflow"],["cases","Learner cases"],["configuration","Configuration"]]:[]),
     ["queue",office?"My reviews":"Evidence requests"],
-    ...(registrations?[["registrations","Registrations"],["messages","Messages"]]:[]),
+    ...(registrations?[["registrations","Registrations"],["messages","Messages"],["pathways","Exemptions & adjustments"]]:[]),
     ...(authority&&office?[["visits","Visits"]]:[]),
     ...(registrar&&authority?[["reporting","Compliance reports"],["assurance","Assurance"]]:[]),
     ...(registrar?[["assign","Assignments and connections"]]:[]),
@@ -482,6 +483,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
         {rows&&authority&&office&&view==="workflow"&&<Workflow key={authority.id} action={reviewAction}
           navigate={setView} review={id=>void open(id)}/>}
         {rows&&authority&&office&&view==="cases"&&<CaseDesk rows={rows} action={reviewAction}/>}
+        {rows&&registrations&&view==="pathways"&&<Pathways key={authority?.id??"guardian"} action={reviewAction}/>}
         {rows&&registrations&&view==="messages"&&<Messages action={reviewAction} staff={office}/>}
         {rows&&registrations&&<Registrations action={reviewAction} visible={view==="registrations"} open={()=>setView("registrations")}/>}
         {rows&&registrar&&view==="overview"&&<Overview reviewAction={reviewAction} register={home} manage={()=>setView("assign")}/>}
