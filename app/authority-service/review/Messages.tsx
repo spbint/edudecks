@@ -163,7 +163,8 @@ function Conversation({action,row,back,staff}:{action:ReviewAction;row:CaseRow;b
  </div>
 }
 
-export function Messages({action,staff}:{action:ReviewAction;staff:boolean}){
+export function Messages({action,staff,initialId}:{action:ReviewAction;staff:boolean;initialId?:string}){
+ const target=useRef(initialId);
  const [data,set]=useState<Inbox|null>(null);
  const [selected,choose]=useState<CaseRow|null>(null);
  const [failed,fail]=useState(false);
@@ -179,7 +180,12 @@ export function Messages({action,staff}:{action:ReviewAction;staff:boolean}){
     const res=await action("correspondence",{command:"list"});
     if(key!==epoch)return;
     if(res.error||!res.data)throw Error();
-    set(res.data as Inbox);fail(false);
+    const inbox=res.data as Inbox;
+    set(inbox);fail(false);
+    if(target.current){
+     choose(inbox.items.find(row=>row.id===target.current)??null);
+     target.current=undefined;
+    }
    }catch{if(key===epoch){set(null);fail(true)}}
   }
   void refresh();

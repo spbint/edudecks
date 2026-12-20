@@ -39,7 +39,8 @@ function Decision({record,op,send,cancel}:{record:RecordView;op:string;send:(for
  </form>;
 }
 
-export function Pathways({action}:{action:ReviewAction}){
+export function Pathways({action,initialId}:{action:ReviewAction;initialId?:string}){
+ const target=useRef(initialId);
  const [list,show]=useState<Learner[]>([]);
  const [record,open]=useState<RecordView>();
  const [edit,select]=useState<{op:string;id?:number}>();
@@ -72,7 +73,13 @@ export function Pathways({action}:{action:ReviewAction}){
     return;
    }
    select(undefined);
-   if(op==="list"){show((result.data as {items:Learner[]}).items);open(undefined)}
+   if(op==="list"){
+    const learners=(result.data as {items:Learner[]}).items;
+    show(learners);open(undefined);
+    const learner=learners.find(x=>x.id===target.current);
+    target.current=undefined;
+    if(learner?.profile)void run("read",learner.id);
+   }
    else open(result.data as RecordView);
    if(form)say("Saved. The learner’s preview has been recalculated.");
   }catch(err){

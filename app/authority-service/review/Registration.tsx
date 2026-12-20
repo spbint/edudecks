@@ -84,7 +84,8 @@ function FileActions({file,role,today,busy,submit}:{file:FileSummary;role:Role;t
  </form>;
 }
 
-export function Registrations({action,visible,open}:{action:ReviewAction;visible:boolean;open:()=>void}){
+export function Registrations({action,visible,open,initialId}:{action:ReviewAction;visible:boolean;open:()=>void;initialId?:string}){
+ const target=useRef(initialId);
  const [data,set]=useState<Directory|null>(null),[record,show]=useState<RecordView|null>(null);
  const [filter,choose]=useState("All"),[query,search]=useState("");
  const [note,say]=useState(""),[busy,lock]=useState(false),[revision,reload]=useState(0);
@@ -138,6 +139,14 @@ export function Registrations({action,visible,open}:{action:ReviewAction;visible
    }catch{if(n===epoch.current){show(null);say("Unable to confirm this step. Reopen the record and check the history before retrying.");reload(v=>v+1)}}
    finally{if(n===epoch.current){pending.current=false;lock(false)}}
  }
+ useEffect(()=>{
+   if(!visible||!data||!target.current)return;
+   const current=data.items.find(row=>row.id===target.current);
+   target.current=undefined;
+   if(current)void run(current,"read");
+   // Only open once on arrival from the family dashboard.
+   // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[data,visible]);
  const rows=data?.items??[];
  const alerts=data?rows.filter(f=>reminders(f,data.today).length):[];
  if(!visible)return alerts.length?<div className={a.warning}><button className={s.link} onClick={()=>{choose("Reminders");search("");show(null);open()}}>Registration reminders · {alerts.length} {alerts.length===1?"learner":"learners"} →</button></div>:null;
