@@ -1,4 +1,5 @@
 "use client";
+import {pilotStatus,type PilotStatus} from "../reporting";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -34,7 +35,7 @@ function readInvitation() {
 }
 
 type Enrolment = { id: string; authority_name: string; learner_label: string };
-type Workspace = { authorities: { id: string; name: string }[]; guardian_enrolments: Enrolment[]; staff_mfa_required: boolean };
+type Workspace = { tasmania_enrolments?: (PilotStatus & {id:string;authority_name:string;learner_label:string})[]; authorities: { id: string; name: string }[]; guardian_enrolments: Enrolment[]; staff_mfa_required: boolean };
 type Invitation = { authority_name: string; learner_label: string; expires_at: string };
 
 function SignIn({ invitationToken }: { invitationToken: string }) {
@@ -206,6 +207,11 @@ function SignedIn({ user, token, clearToken, openOffice }: {
         </section>}
         <section className={styles.card}>
           <h2>Your authority enrolments</h2>
+          {workspace.tasmania_enrolments?.map(item => <div key={item.id}>
+            <h3>{item.learner_label}</h3>
+            <p>{item.authority_name} · Tasmania pilot · v{item.version}</p>
+            <p>{pilotStatus(item)}</p>
+          </div>)}
           {reviewBackend && <p><a href="/authority-service/tasmania">Tasmania cases and THEAC referrals</a></p>}
           {workspace.guardian_enrolments.length > 0 && reviewBackend && <p><a href="/authority-service/review?authority=family">Open registrations and reviews</a></p>}
           {workspace.guardian_enrolments.length ? <ul className={styles.list}>
@@ -214,7 +220,7 @@ function SignedIn({ user, token, clearToken, openOffice }: {
               <p>Account holder · {enrolment.authority_name}</p>
               <p>Your role · Authorised respondent</p>
             </li>)}
-          </ul> : <p>No active enrolments are linked to this sign-in. Your authority can issue a personal invitation.</p>}
+          </ul> : workspace.tasmania_enrolments?.length ? null : <p>No active enrolments are linked to this sign-in. Your authority can issue a personal invitation.</p>}
           {(workspace.authorities.length > 0 || workspace.staff_mfa_required) && <a className={styles.secondary} href="/authority-service/office">Open the authority office</a>}
         </section>
       </>}

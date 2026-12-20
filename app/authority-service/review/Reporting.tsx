@@ -1,4 +1,5 @@
 "use client";
+import {PilotSummary} from "./PilotSummary";
 import {useEffect,useState} from "react";
 import type {ReviewAction} from "../workspace";
 import {executiveCSV,type Report,type Counts,type Summary} from "../reporting";
@@ -67,6 +68,7 @@ export function Reporting({name,action}:{name:string;action:ReviewAction}){
    <div><dt>Evidence overdue</dt><dd>{c.late}</dd></div>
    <div><dt>Actions overdue</dt><dd>{c.overdue}</dd></div>
   </dl>
+  <PilotSummary pilot={data.pilot}/>
   <div className={b.grid}>
    <section className={s.card}><h2>Renewal forecast</h2>
     <p>{due} expiring within 90 days · {c.filed} renewals filed · {due-c.filed} yet to file</p>

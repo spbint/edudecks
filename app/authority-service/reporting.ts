@@ -4,7 +4,7 @@ export type Summary=Counts & {
  waiting:number;responses:number;initial:number;renewals:number;conditional:number;expired:number;
  first30:number;next30:number;final30:number;filed:number;
 };
-export type Report={today:string;rows:Summary[];trend:(Counts & {cutoff:string})[]};
+export type Report={pilot?:PilotTotals;today:string;rows:Summary[];trend:(Counts & {cutoff:string})[]};
 
 function cell(value:string|number){
  if(typeof value==="number")return String(value);
@@ -21,4 +21,18 @@ export function executiveCSV(name:string,report:Report){
  const trend=report.trend.map(r=>[name,r.cutoff,"History of visible open files","Authority",r.files,r.current_count,
   r.late,r.overdue,...Array(headers.length-8).fill("")]);
  return "\uFEFF"+[headers,...rows,...trend].map(row=>row.map(cell).join(",")).join("\r\n");
+}
+
+export type PilotTotals=Record<"total"|"active"|"invited"|"expired"|"blocked"|"closed"|"pending"|"approved"|"conditional"|"refused"|"registered"|"awaiting",number>;
+export function pilotReconciles(p:PilotTotals){
+ return Object.values(p).every(n=>Number.isSafeInteger(n)&&n>=0)
+  && p.total===p.active+p.invited+p.blocked+p.closed && p.expired<=p.invited
+  && p.active===p.pending+p.approved+p.conditional+p.refused
+  && p.registered+p.awaiting===p.approved+p.conditional;
+}
+
+export type PilotStatus={version?:number;decision?:string|null;registered?:boolean};
+export function pilotStatus(p:PilotStatus){
+ const label=p.decision==="conditional"?"Approved with conditions":p.decision==="approve"?"Approved":p.decision==="refuse"?"Refused":"Awaiting decision";
+ return label+(p.registered?" · Registered":p.decision==="approve"||p.decision==="conditional"?" · Awaiting registration":"");
 }

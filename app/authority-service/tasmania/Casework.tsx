@@ -1,12 +1,13 @@
 "use client";
+import {pilotStatus,type PilotStatus} from "../reporting";
 import {useState,useEffect,useRef,type ReactNode,type FormEvent} from "react";
 import s from "../review/demo/demo.module.css";
 import a from "./cases.module.css";
 
-type Item={id:string;authority:string;role:string;label:string};
+type Item=PilotStatus & {id:string;authority:string;role:string;label:string};
 type Details=Record<string,string>;
 type Entry={seq:number;version:number;role:string;at:string;action:string;details:Details};
-type FileData={id:string;revision:number;role:string;version:number;actions:string[];history:Entry[];provisional:boolean;expiry:string|null;opens:string;closes:string};
+type FileData=PilotStatus & {id:string;revision:number;role:string;version:number;actions:string[];history:Entry[];provisional:boolean;expiry:string|null;opens:string;closes:string};
 type Run=(id:string|null,action:string,expected:number|null,details:Details)=>Promise<{data:unknown;error:string|null}>;
 const role:Details={registrar:"Registrar",family:"Family",council:"THEAC reviewer",officer:"Registration officer"};
 const labels:Details={apply:"Submit application",revise:"Submit revised program",late:"Accept late application",refer:"Refer to THEAC",
@@ -126,11 +127,12 @@ export default function Casework({run,initial,children}:{run:Run;initial:Item[]|
   {!file&&items&&<section className={s.panel}><h2>Assigned cases · {items.length}</h2>
    {!items.length&&<p>No eligible cases. Only explicitly enabled fictional enrolments appear here. Council access opens on referral and ends after advice.</p>}
    {items.map(i=><button className={s.case} disabled={busy} key={i.id} onClick={()=>void load(i.id)}>
-    <strong>{i.label}</strong><span>{i.authority}</span><b className={s.tag}>{role[i.role]}</b></button>)}
+    <strong>{i.label}</strong><span>{i.authority}</span>{i.version&&<span>v{i.version} · {pilotStatus(i)}</span>}<b className={s.tag}>{role[i.role]}</b></button>)}
   </section>}
   {active&&file&&<div className={s.grid}>
    <article className={s.panel}><small>{active.authority} · {active.id.slice(0,8)}</small>
     <h2>{active.label} · v{file.version}</h2>
+    <p>{pilotStatus(file)}</p>
     {file.expiry&&<p>Current expiry {file.expiry} · Usual window {file.opens} to {file.closes}</p>}
     {file.provisional&&<p>Provisional approval active. Assess the final program independently.</p>}
     <p className={a.next}>{handover(file)}</p>
