@@ -206,6 +206,7 @@ function SignedIn({ user, token, clearToken, openOffice }: {
         </section>}
         <section className={styles.card}>
           <h2>Your authority enrolments</h2>
+          {reviewBackend && <p><a href="/authority-service/tasmania">Tasmania cases and THEAC referrals</a></p>}
           {workspace.guardian_enrolments.length > 0 && reviewBackend && <p><a href="/authority-service/review?authority=family">Open registrations and reviews</a></p>}
           {workspace.guardian_enrolments.length ? <ul className={styles.list}>
             {workspace.guardian_enrolments.map(enrolment => <li key={enrolment.id}>
