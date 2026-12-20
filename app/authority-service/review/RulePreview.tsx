@@ -16,6 +16,7 @@ function Output({value:v}:{value:Preview}){
   <p>{v.zone} · Engine {v.engine} · {v.url?<a href={v.url} target="_blank" rel="noreferrer">{v.source}</a>:v.source}</p>
   {v.source_review&&<p>Source review outstanding. These results are illustrative only.</p>}
   {v.review&&<p className={s.alert}>Human review needed. No adverse decision has been made.</p>}
+  {v.configuration&&<p>Authority baseline #{v.configuration.version} · Internal steps enabled · {Object.keys(v.configuration.settings).filter(k=>k.startsWith("staff.")&&v.configuration?.settings[k]).map(k=>v.configuration?.options[k]).join(", ")||"None"}</p>}
   <SourceList sources={v.sources??[]}/>
   {visibleRules(v).map(r=><article className={s.sample} key={r.id}>
    <strong>{labels[r.status]??r.status} · {r.label}</strong>
@@ -118,7 +119,7 @@ export function RulePreview({action}:{action:ReviewAction}){
        <select name={k}><option value="">Unknown</option><option value="yes">Yes</option><option value="no">No</option></select>}
      </label>)}
      {fields.dates.map(k=><label key={k}>{factNames[k]??k}<input name={k} type="date"/></label>)}
-     {fields.local.map(r=><label key={r.id} className={s.check}><input type="checkbox" name={"local."+r.id}/>{r.label} · preview only</label>)}
+     {fields.local.map(r=><label key={r.id} className={s.check}><input type="checkbox" defaultChecked={p.configuration?.settings[r.id]??false} name={"local."+r.id}/>{r.label} · preview only</label>)}
      <div className={s.actions}><button className={s.primary} value="preview">Evaluate rules</button>
       <button className={s.secondary} value="save">Evaluate and save preview</button></div>
     </fieldset>

@@ -33,6 +33,7 @@ export function Legislation({directory:d,profiles,current,select,update,busy}:{
  return <section>
   <h3>Jurisdiction directory</h3>
   <p>{d.regions.length} jurisdictions · {d.regions.filter(r=>r.available).length} reference profiles · Authority default · {mapped?.name??"Unassigned"}</p>
+  {mapped&&<p>Changing or clearing the default starts a new configuration. Previous settings and officer permissions stay in history and do not carry over.</p>}
   <label>Country<select disabled={busy} value={country} onChange={e=>{setCountry(e.target.value);pick("")}}>
    <option value="">All countries</option>
    {[...new Set(d.regions.map(r=>r.country))].map(c=><option key={c}>{c}</option>)}
