@@ -1,4 +1,5 @@
 "use client";
+import {RulePreview} from "./RulePreview";
 import {PilotSummary} from "./PilotSummary";
 import {useCallback,useEffect,useRef,useState} from "react";
 import type {ReviewAction} from "../workspace";
@@ -44,6 +45,7 @@ export function Assurance({action,navigate}:{action:ReviewAction;navigate:(v:str
    !r?<p role="status">Checking this authority…</p>:<>
    <p>Snapshot taken {new Date(r.at).toLocaleString("en-AU",{timeZone:"UTC"})} UTC. Case totals exclude records on hold and cases where you have a conflict of interest.</p>
    <PilotSummary pilot={r.pilot}/>
+   <RulePreview action={action}/>
    <Counts values={{"Active staff":r.staff,"Registrars":r.registrars,"Review revisions checked":r.checked,"Workflow versions":r.settings}}/>
    <article className={s.card}>
     <h3>Access and audit coverage</h3>
