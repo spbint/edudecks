@@ -101,6 +101,19 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
         p_profile:args.profile??null,p_revision:args.revision??null,p_day:args.day??null,p_inputs:args.inputs??{}});
       return result.error?denied:{data:result.data,error:null};
     }
+    if(op==="executive"){
+      const m=membership.data;
+      const authorised=(id:string)=>m.authorities?.some((o:Authority)=>o.id===id&&o.is_registrar===true);
+      if(!authority||m.staff_mfa_required!==false||!authorised(authority))return denied;
+      const format=args.format??"view";
+      const peer=args.compare;
+      if(!["view","csv","print"].includes(String(format))||
+        (peer!==undefined&&(format!=="view"||typeof peer!=="string"||peer===authority||!authorised(peer))))return denied;
+      const result=await db.rpc("authority_executive",{p_authority_id:peer??authority,p_format:format});
+      if(result.error||!result.data)return denied;
+      const {authority:name,jurisdiction,summary,today}=result.data;
+      return {data:peer?{authority:name,jurisdiction,summary,today}:result.data,error:null};
+    }
     if(op==="monitoring"){
       const m=membership.data;
       const current=m.authorities?.find((o:Authority)=>o.id===authority);
@@ -175,7 +188,7 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
       return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
     });
   }
-  return <ReviewDesk registrations key={userId+":"+authority} userId={userId} office={!!active}
+  return <ReviewDesk peers={authorities.filter(o=>o.is_registrar&&o.id!==authority)} registrations key={userId+":"+authority} userId={userId} office={!!active}
     frameworks={Array.isArray(frameworks?.data)?frameworks.data:null} authority={active} registrar={registrar} offices={office?[office]:[]} reviewAction={reviewAction}
     picker={<WorkspacePicker authorities={authorities} selected={active?.id} userId={userId} family={family&&!!authorities.length} role={role}/>}/>;
 }
