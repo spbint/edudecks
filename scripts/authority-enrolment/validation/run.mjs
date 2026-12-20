@@ -34,7 +34,8 @@ const migrations=[
 '20261220140000_tas_intake',
 '20261220160000_governance_case_routing',
 '20261220180000_governance_lifecycle',
-'20261220200000_governance_rules'];
+'20261220200000_governance_rules',
+'20261220220000_governance_jurisdictions'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -68,6 +69,7 @@ try{
  await db.exec(sql('routing-check.sql'));pass('Routing and closure isolation');
  await db.exec(sql('lifecycle-check.sql'));pass('Lifecycle history and transitions');
  await db.exec(sql('rules-check.sql'));pass('Compliance rules and snapshots');
+ await db.exec(sql('jurisdictions-check.sql'));pass('Jurisdiction register and source versions');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
@@ -107,6 +109,27 @@ try{
   return {tag,org,child,fam,entry,stamp,manage,...users};
  }
  const offices=[await createOffice('north'),await createOffice('south')];
+ {
+  const [a,b]=offices;
+  const catalogue=x=>rpc(x.registrar,'rule_preview',{p_authority_id:x.org});
+  const change=(who,seq,op,region=null,key=null)=>rpc(who,'legislative_change',{
+   p_authority_id:a.org,p_expected:seq,p_operation:op,p_jurisdiction:region,p_source_id:key,p_version:key?1:null});
+  for(const who of [a.guardian,a.officer,b.registrar,a.registrar.beforeMfa])await denied(change(who,0,'map','AU-TAS'));
+  await denied(change(a.registrar,0,'map','AU-NSW'),['22023']);
+  await change(a.registrar,0,'map','AU-TAS');
+  await denied(change(a.registrar,0,'clear'),['PT409']);
+  assert.equal((await catalogue(a)).directory.mapped,'AU-TAS');
+  assert.equal((await catalogue(b)).directory.mapped,null);
+  await denied(change(a.registrar,1,'checked','GB-ENG','GB-ENG-7'),['22023']);
+  await change(a.registrar,1,'flag','AU-TAS','AU-TAS-1');
+  const saved=await rpc(a.registrar,'rule_preview',{p_authority_id:a.org,p_command:'save',p_profile:'AU-TAS',p_revision:1,p_day:'2027-01-01'});
+  assert.equal(saved.result.enforceable,false);
+  assert.equal(saved.result.sources[0].operation,'flag');
+  assert.equal((await catalogue(b)).history.length,0);
+  await change(a.registrar,2,'clear');
+  assert.equal((await catalogue(a)).directory.mapped,null);
+  pass('Registrar mapping, version conflicts, watch items and isolated snapshots');
+ }
 
  const workerKey=randomBytes(32).toString('hex');
  await db.query("insert into authority_enrolment_private.notification_worker(verifier) values(sha256(convert_to($1,'UTF8')))",[workerKey]);
