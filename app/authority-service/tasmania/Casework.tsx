@@ -24,12 +24,45 @@ const names:Details={educators:"All fictional home educators and their responsib
  other:"Other relevant information, or none",recommendation:"Recommendation on approval, amendments and conditions",
  advice:"Council advice on this program version and any proposed conditions",conditions:"Conditions, or none for unconditional provisional approval",
  supplement:"Replacement supplementary wording",notice:"Notice",template:"Notice template",status:"Delivery",learner:"Learner",decision:"Outcome"};
+const outcomes:Details={approve:"Approved",conditional:"Approved with conditions",refuse:"Refused",provisional:"Provisionally approved",revoke:"Provisional approval revoked",request:"Amendment requested"};
+function handover(file:FileData){
+ const last=file.history.at(-1);
+ const stage=file.history.filter(e=>e.action!=="revoke").at(-1);
+ if(file.role==="family"){
+  if(last?.action==="release")return (outcomes[last.details.decision]??"Decision issued")+". Open the latest notice in your pilot inbox for the reasons and any conditions.";
+  if(file.actions.includes("revise"))return "Amendment requested. Read the request below and update your existing program.";
+  if(file.actions.includes("apply"))return "Submit the proposed program and a summary of prior learning.";
+  if(!last)return "The application window has not opened yet.";
+  if(last.action==="revoke")return "Provisional approval was revoked. Assessment continues. See your pilot inbox.";
+  return "Program received. Assessment is in progress. Check your pilot inbox for updates.";
+ }
+ if(file.role==="council")return "Review this version before submitting advice. The referral will then leave your queue.";
+ if(file.role==="officer"&&file.actions.includes("report"))return "Review the current program and record your visit. Submitting sends the report to the registrar and THEAC reviewer.";
+ if(file.actions.includes("release"))return "The decision is recorded. Check the draft before releasing it to the family.";
+ if(file.actions.includes("register"))return "Notice released. Record the approval in the pilot register.";
+ switch(stage?.action){
+  case "register":return "Approval recorded in the pilot register. No further action is due.";
+  case "release":return "Notice released to the family’s pilot inbox.";
+  case "report":case "refer":return "Waiting for THEAC advice on this program version.";
+  case "request":return "Waiting for the family to submit a revised program.";
+  case "direct":case "provisional":case "revise":return "Waiting for the assigned officer’s report.";
+  case undefined:return "Waiting for the family’s application.";
+  default:return file.actions.length?"Review the latest entry and select the next action.":"Waiting for the registrar to review the case.";
+ }
+}
+function confirmation(op:string){
+ if(["apply","revise"].includes(op))return "I have checked this fictional program and am ready to submit it.";
+ if(op==="release")return "I have checked the notice and am ready to share it with the fictional family.";
+ if(op==="report")return "I have checked the report for both the registrar and the THEAC reviewer.";
+ if(["approve","conditional","refuse","request"].includes(op))return "I have considered the current program, officer report and council advice.";
+ return "I have checked this fictional action and the relevant history.";
+}
 function wording(e:Entry){
  const d=e.details;
  return [d.template?"FICTIONAL PILOT · NO LEGAL EFFECT · "+d.template:"",
   "#"+e.seq+" · "+role[e.role]+" · "+labels[e.action]+" · Program v"+e.version,
   new Date(e.at).toLocaleString("en-AU",{timeZone:"Australia/Hobart"})+" Hobart",
-  ...Object.entries(d).map(([k,v])=>(names[k]??k)+" — "+(k==="decision"?labels[v]??v:v)),
+  ...Object.entries(d).map(([k,v])=>(names[k]??k)+" — "+(k==="decision"?outcomes[v]??v:v)),
   ["conditional","refuse"].includes(d.decision)?"Review information · Verify section 79, Tribunal instructions and applicable time limits before any operational use.":""].filter(Boolean).join("\n");
 }
 export default function Casework({run,initial}:{run:Run;initial:Item[]|null}){
@@ -99,8 +132,8 @@ export default function Casework({run,initial}:{run:Run;initial:Item[]|null}){
     <h2>{active.label} · v{file.version}</h2>
     {file.expiry&&<p>Current expiry {file.expiry} · Usual window {file.opens} to {file.closes}</p>}
     {file.provisional&&<p>Provisional approval active. Assess the final program independently.</p>}
-    <h3>Available actions</h3>
-    {!file.actions.length&&<p>No action is due from your role. Check the latest entry or refresh the queue.</p>}
+    <p className={a.next}>{handover(file)}</p>
+    {file.actions.length>0&&<h3>Available actions</h3>}
     {file.actions.map(k=><button className={a.option} key={k} disabled={busy} aria-pressed={op===k} onClick={()=>choose(k)}>{labels[k]}</button>)}
     {op&&<form key={op} onSubmit={submit} className={a.form}>
      <h3>{labels[op]}</h3>
@@ -108,7 +141,7 @@ export default function Casework({run,initial}:{run:Run;initial:Item[]|null}){
      {op==="release"&&<pre>{wording(file.history[file.history.length-1])}</pre>}
      {fields[op].map(k=><label key={k}>{names[k]}<textarea name={k} required maxLength={5000} rows={k==="program"?7:4}
       defaultValue={op==="revise"?file.history.filter(e=>e.details.program).at(-1)?.details[k]:""}/></label>)}
-     <label><input type="checkbox" required/> I have checked this fictional action and the relevant history. All required advice and reports have been considered.</label>
+     <label><input type="checkbox" required/> {confirmation(op)}</label>
      <p>Refresh or switching tabs clears unsaved text.</p>
      <button disabled={busy} className={s.primary}>Confirm and save</button>
     </form>}
@@ -116,7 +149,7 @@ export default function Casework({run,initial}:{run:Run;initial:Item[]|null}){
    <aside className={s.panel}><h2>{file.role==="family"?"Pilot inbox and submissions":"Case history"}</h2>
     {file.history.length===0&&<p>No visible entries yet.</p>}
     {[...file.history].reverse().map((e,i)=><details className={a.entry} key={e.seq} open={i===0}>
-     <summary>{labels[e.action]} · v{e.version}</summary><pre>{wording(e)}</pre>
+     <summary>{e.action==="release"?"Decision notice · "+(outcomes[e.details.decision]??"Released"):labels[e.action]} · v{e.version}</summary><pre>{wording(e)}</pre>
     </details>)}
     <p>Illustrative correspondence only. No legal effect.</p>
    </aside>

@@ -179,7 +179,10 @@ try{
   await denied(rpc(y.guardian,'claim_invitation',claim));
   assert.equal(await rpc(guardian,'claim_invitation',claim),eid);
   await denied(rpc(guardian,'claim_invitation',claim));
-  await tasCheck({x,y,db,rpc,denied});
+  if(process.argv.includes("--tas-browser")&&tag==="north"){
+   const {tasBrowser}=await import("./tas-browser.mjs");
+   await tasBrowser({x,db,auth,rest});
+  }else await tasCheck({x,y,db,rpc,denied});
   pass(tag+' persistent fictional applications, independent advice, decisions and notices');
   const future=n=>new Date(Date.now()+86400000*n).toISOString().slice(0,10);
   for(const who of [officer.beforeMfa,y.guardian,y.officer,registrar])await denied(chat(who));

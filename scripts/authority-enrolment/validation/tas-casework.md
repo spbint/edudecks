@@ -13,3 +13,15 @@ After approval, the operator records the enrolment ID and council user ID in aut
 5. Record approved outcomes in the pilot history. Refusals have no registration step. There is no write to the general registration register.
 
 Run node scripts/authority-enrolment/validation/run.mjs using the disposable validation environment. Before operational use, independently review access, retention, notice wording, statutory time limits and review rights. Reconcile hosted migration timestamps against the release commit before future schema pushes.
+
+## 4.4 browser acceptance rehearsal
+
+Run `node scripts/authority-enrolment/validation/run.mjs --tas-browser` in the disposable Linux validation environment with Next 16, React, TypeScript, playwright-core and @sparticuz/chromium available. Run the default command separately for the original competing-write and revocation checks. No hosted credentials are needed.
+
+The browser variant uses the north fixture for four authenticated actors in separate Chromium contexts. It exercises the actual Tasmania page, server action and components against local Auth, PostgREST and PostgreSQL. Local test mailboxes and TOTP establish the sessions. A loopback adapter replaces the hosted cookie integration, feature configuration, root layout and MFA screen. The test does not exercise hosted email, enrolment screens, Vercel middleware or browser MFA entry.
+
+Check for 14 attributed events, two versions, a hidden draft, a released family notice and a completed pilot register entry. The south fixture runs the refusal path through the API. The final cold restore compares saved histories. The local fixtures expire with the run.
+
+### Hosted acceptance still required
+
+Use an approved staging deployment matching the release and verify its database target and outbound mail controls. Confirm four separate authorised test inboxes. Have the officer, council reviewer and registrar enrol MFA independently. Follow the steps above with fictional content only, checking each handover in a fresh session. Record the release, date, role, outcome and exceptions without credentials or case text. Compare the event count and version, disable the pilot mapping and recheck access. Obtain operator sign-off separately.
