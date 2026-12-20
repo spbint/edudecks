@@ -17,6 +17,7 @@ import {Assurance} from "./Assurance";
 import {Configuration} from "./Configuration";
 import {Workflow} from "./Workflow";
 import {CaseDesk} from "./CaseDesk";
+import {OfficerAssessment} from "./OfficerAssessment";
 import {EvidenceMap} from "./EvidenceMap";
 import {FamilyDashboard} from "./FamilyDashboard";
 import {Pathways} from "./Pathways";
@@ -164,7 +165,8 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
   </section>
 }
 
-function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string;due?:string};r:Review;busy:boolean;send:Send}){
+function Decision({r,busy,send,template,suggestions=[],references=[]}:{references?:string[];suggestions?:string[];template?:{focus:string;prompt:string;due?:string};r:Review;busy:boolean;send:Send}){
+  const [question,editQuestion]=useState("");
   const [number,setNumber]=useState("");
   const [problem,setProblem]=useState("");
   const [mode,setMode]=useState<"question"|"record"|null>(null);
@@ -178,7 +180,8 @@ function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string;
     try{if(action==="request")prompt=makeRequest(f)}catch(e){setProblem((e as Error).message);return}
     setProblem("");
     const label=t("finding")==="sufficient"?guidance?.sufficient:guidance?.visit;
-    const reason=(label?label+" · ":"")+t("reason");
+    const cited=f.getAll("cite").filter(v=>references.includes(String(v)));
+    const reason=(label?label+" · ":"")+t("reason")+(cited.length?"\nEvidence reviewed · "+cited.join(", "):"");
     if(action==="record"&&(!t("reason")||reason.length>1500)){setProblem("Enter a reason and keep the complete finding within 1,500 characters.");return}
     void send(action,action==="request"?{focus:t("focus"),due:t("due"),prompt}:action==="record"?{finding:t("finding"),reason}:{text:t("text")});
   }}>
@@ -196,8 +199,16 @@ function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string;
      {guidance&&<p className={s.note}>Criteria from the request · {guidance.criteria}</p>}
      {problem&&<p role="alert">{problem}</p>}
      <label>Finding<select name="finding" required defaultValue=""><option value="">Choose a finding</option><option value="sufficient">Evidence sufficient{guidance?" · "+guidance.sufficient:""}</option><option value="visit">Discuss at next visit{guidance?" · "+guidance.visit:""}</option></select></label>
+     {!!references.length&&<details><summary>Cite examples in the shared finding</summary>
+      {references.map(ref=><label key={ref} className={s.check}><input type="checkbox" name="cite" value={ref}/>{ref}</label>)}
+     </details>}
      <label>Reason and next step<textarea name="reason" required rows={3} maxLength={1500}/></label><label className={s.check}><input name="confirm" type="checkbox" required/>I have reviewed the evidence and replies.</label></>:
-     <label>Your question<textarea name="text" required rows={3} maxLength={1200}/></label>}
+     <>
+      {!!suggestions.length&&<div className={s.stack}><h3>Suggested follow-up</h3>
+        <small>Choose a draft and edit before sending. Clear the field to choose a different draft.</small>
+        {suggestions.map(q=><button type="button" className={s.secondary} key={q} disabled={!!question} onClick={()=>editQuestion(q)}>{q}</button>)}
+      </div>}
+      <label>Your question<textarea name="text" value={question} onChange={e=>editQuestion(e.target.value)} required maxLength={1200} rows={4}/></label></>}
     <div className={s.actions}>{mode&&<button type="button" className={s.secondary} disabled={busy} onClick={()=>setMode(null)}>Cancel</button>}
     <button type="submit" className={s.primary} disabled={busy}>{({record:"Save outcome",question:"Send question",request:"Request evidence",reply:"Send reply"})[action]}</button></div>
   </form>
@@ -263,7 +274,7 @@ function Current({detail,send,busy,reviewAction,framework}:{framework?:Framework
       {!officer&&r.state==="asked"&&<button className={s.primary} onClick={()=>document.getElementById("reply-options")?.scrollIntoView()} type="button">Go to question and reply ↓</button>}
       {display.map(({action,role,at,version,data})=><section tabIndex={-1} className={s.card} id={officer&&version===latest?.version?"latest-response":action==="request"?"original-request":officer&&version===replies[0]?.version?"previous-response":action==="question"&&version===r.version?"reply-options":undefined} key={version}>
         {officer&&version===latest?.version&&<strong className={s.next}>Latest response · Revision {version}</strong>}
-        {action==="request"?<><h2>{data.focus} review</h2><p style={{whiteSpace:"pre-line"}}>{data.prompt}</p><small>Due {date(data.due)}</small><Checklist review={r}/></>:
+        {action==="request"?<><h2>{data.focus} review</h2><p style={{whiteSpace:"pre-line"}}>{data.prompt}</p><small>Due {date(data.due)}</small>{!officer&&<Checklist review={r}/>}</>:
         action==="submit"||(action==="reply"&&data.samples)?<><h2>{action==="reply"?"Guardian reply with evidence":""}{action==="submit"&&(officer?"Submitted evidence":"Your submitted copy")}</h2>
           <small>{sourceLabel(receipts[version]?.integrity)} · {activityTime(at)}</small>
           <h3>{action==="reply"?"Reply":"Guardian statement"}</h3><p>{data.statement||data.text}</p>{data.samples.map((x,i)=><Work key={i} sample={x}/>)}
@@ -273,7 +284,11 @@ function Current({detail,send,busy,reviewAction,framework}:{framework?:Framework
          <div className={s.message} data-role={role}><strong>{role==="officer"?"Question from the officer":"Guardian reply"}</strong><p>{data.text}</p><small>{activityTime(at)}</small></div>}
         {integrity(version)}
       </section>)}
-      {(r.state==="waiting"||r.state==="asked")&&!officer?<Respond review={r} busy={busy} send={send}/>:officer&&r.state==="done"&&!another?<button className={s.secondary} onClick={()=>start(true)}>Start another review</button>:<div id="decision" tabIndex={-1}><Decision key={JSON.stringify(template)} template={template} r={r} busy={busy} send={send}/></div>}
+      {officer&&lastRequest>0&&r.state!=="closed"&&!another&&<OfficerAssessment detail={detail} action={reviewAction}>
+        {(token,suggestions,references)=><div id="decision" tabIndex={-1}><Decision r={r} busy={busy} suggestions={suggestions} references={references}
+          send={(kind,data)=>send("assessment",{p_action:kind,p_data:data,p_token:token})}/></div>}
+      </OfficerAssessment>}
+      {officer&&lastRequest>0&&!another&&r.state!=="done"?null:(r.state==="waiting"||r.state==="asked")&&!officer?<Respond review={r} busy={busy} send={send}/>:officer&&r.state==="done"&&!another?<button className={s.secondary} onClick={()=>start(true)}>Start another review</button>:<div id="decision" tabIndex={-1}><Decision key={JSON.stringify(template)} template={template} r={r} busy={busy} send={send}/></div>}
     </div><aside className={s.stack}>
       {!officer&&r.events.some(e=>["submit","reply"].includes(e.action))&&<section className={s.card}><h2>Submission receipts</h2>
         {r.events.filter(e=>["submit","reply"].includes(e.action)).reverse().map(e=><p key={e.version}><strong>{e.action==="reply"?"Reply":"Evidence"} received · Revision {e.version}</strong><br/>{activityTime(e.at)}<br/>
@@ -449,6 +464,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
     try{
       const args={p_enrolment_id:r.id,p_version:r.version,p_key:retry.current.key};
       if(kind==="submit")await rpc("bundle",{...args,...values});
+      else if(kind==="assessment")await rpc("assessment",{...args,...values},reviewAction);
       else await rpc("write",{...args,p_action:kind,p_data:values},reviewAction);
       if(liveBackend)void fetch("/api/authority-service/notifications",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:args.p_key}),keepalive:true}).catch(()=>{});
       if(n===epoch.current){

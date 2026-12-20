@@ -41,7 +41,8 @@ const migrations=[
 '20261220230000_governance_configuration',
 '20261221000000_governance_pathways',
 '20261221010000_governance_family',
-'20261221020000_governance_evidence_map'];
+'20261221020000_governance_evidence_map',
+'20261221030000_governance_assessment'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -80,6 +81,7 @@ try{
  await db.exec(sql('pathways-check.sql'));pass('Pathways and learner isolation');
  await db.exec(sql('family-check.sql'));pass('Family guidance and dashboard access');
  await db.exec(sql('evidence-map-check.sql'));pass('Evidence mapping grants and anonymous denial');
+ await db.exec(sql('assessment-check.sql'));pass('Assessment access and action boundary');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
@@ -397,13 +399,22 @@ try{
   await checkMail('submit',officer.email);
   assert.equal(await task('evidence',registrar),undefined);
   assert.equal((await task('assess')).due,future(21));
-  await write(officer,'question',2,{text:'What changed?'});
+  const assess=(who,p_version,opts={})=>rpc(who,'review_assessment',{p_authority_id:org,p_enrolment_id:eid,p_version,...opts});
+  for(const user of [guardian,officer.beforeMfa,y.officer,registrar,successor])await denied(assess(user,2));
+  const assessment=await assess(officer,2);
+  assert.equal(assessment.projection,null);
+  assert.ok(!JSON.stringify(assessment).includes('PRIVATE JOURNAL'));
+  const question={p_action:'question',p_key:id(),p_data:{text:'What changed?'},p_token:assessment.token};
+  await denied(assess(officer,2,{...question,p_token:{}}),['PT409']);
+  assert.equal((await assess(officer,2,question)).version,3);
+  assert.equal((await assess(officer,2,question)).version,3);
   assert.equal((await figures()).late,0);
   assert.equal((await task('clarify')).due,future(21));
   await checkMail('question',guardian.email);
   await write(guardian,'reply',3,{text:'Independent grouping.'});
   const read=who=>rpc(who,'review_read',key);
   const before=await read(officer);
+  const beforeTransfer=await assess(officer,4);
   assert.equal(before.version,4);
   assert.equal((await x.manage('read',{},supervisor)).open,1);
   for(const user of [y.officer,y.guardian,y.registrar,y.admin,admin,registrar,supervisor,successor,officer.beforeMfa]){
@@ -476,7 +487,11 @@ try{
   const finding=tag==='north'?'sufficient':'visit';
   const outcome={finding,reason:sentGuidance(sent)[finding]+' · '+tag+' review finding'};
   await denied(write(officer,'record',4,outcome));
-  await write(successor,'record',4,outcome);
+  const decision={p_action:'record',p_data:outcome,p_key:id(),p_token:beforeTransfer.token};
+  await denied(assess(officer,4,decision));
+  await denied(assess(successor,4,decision),['PT409']);
+  const currentAssessment=await assess(successor,4);
+  assert.equal((await assess(successor,4,{...decision,p_token:currentAssessment.token})).version,5);
   await checkMail('record',guardian.email);
   pass(tag+' notification routing and acknowledgement before and after transfer');
   assert.ok((await task('cycle',successor)).due>future(160));
