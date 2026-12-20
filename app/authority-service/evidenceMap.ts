@@ -13,7 +13,7 @@ export type Sample={title:string;body:string;observed_on:string};
 export type Source=Sample&{id:string;updated_at:string};
 export type Period={start?:string;end?:string};
 export type Topic={area:string;status:string};
-export type Picked=Source&{areas:string[]};
+export type Picked=Source&{areas:string[];purposes?:string[]};
 const vocabulary=disciplines.map(([area,terms])=>({area,re:new RegExp("\\b(?:"+terms+")\\b","gi")}));
 export function matches(text:string){
  return vocabulary.flatMap(({area,re})=>{
@@ -56,10 +56,14 @@ export function coverageByArea(areas:Topic[],chosen:Picked[],sent:Sample[],avail
   return {area,state,count,suggested,idea:disciplines.find(d=>d[0]===area)?.[2]};
  });
 }
-export function packet(chosen:Picked[],note:string,includeAreas:boolean){
+export function packet(chosen:Picked[],note:string,includeAreas:boolean,allowed:string[]=[],includePurposes=false){
+ const purposes=includePurposes?chosen.map((x,i)=>{
+  const selected=[...new Set(x.purposes?.filter(v=>allowed.includes(v))??[])];
+  return selected.length?"Example "+(i+1)+" supports · "+selected.join(", "):"";
+ }):[];
  return {
   sources:chosen.map(x=>({id:"e"+x.id,updatedAt:x.updated_at})),
-  statement:[note.trim(),...(includeAreas?chosen.map((x,i)=>x.areas.length?"Example "+(i+1)+" · "+x.areas.join(", "):""):[])].filter(Boolean).join("\n"),
+  statement:[note.trim(),...purposes,...(includeAreas?chosen.map((x,i)=>x.areas.length?"Example "+(i+1)+" · "+x.areas.join(", "):""):[])].filter(Boolean).join("\n"),
   samples:chosen.map(x=>({title:x.title.trim(),body:x.body.trim(),observed_on:x.observed_on}))
  };
 }

@@ -1,0 +1,137 @@
+"use client";
+import {useEffect,useState} from "react";
+import type {ReviewAction} from "../workspace";
+import type {Baseline} from "../configuration";
+import {factNames,type Rule} from "../rules";
+import s from "./review.module.css";
+import c from "./harmonisation.module.css";
+
+type Row=Rule&{topic:string;profile:string;status:string;reason:string;opens:string|null;due:string|null;missing:string[]};
+type Region={code:string;name:string;topic:string;summary:string;confidence:string;health:string;url:string};
+type Report={preview:true;enforceable:false;local:Baseline|null;rows:Row[];regions:Region[];
+ profiles:{code:string;revision:number;day:string;sources:{title:string;state:string;url:string;version:number}[]}[];
+ benchmarks:{topic:string;unit:string;maximum:number;contributors:Record<string,number>}[];
+ alerts:{origin:string;destination:string;originLabel:string;destinationLabel:string;kind:string;topic:string}[]};
+const topics:Record<string,string>={privacy:"Record access",entry:"Registration and notice",withdrawal:"School withdrawal",
+ renewal:"Renewal windows",planning:"Program planning",provision:"Educational provision",curriculum:"Curriculum coverage",
+ hours:"Instruction time",reports:"Progress reporting",assessment:"Assessment",review:"Program review",
+ coordination:"Staff coordination",templates:"Reporting templates",unclassified:"Needs classification"};
+const statuses:Record<string,string>={safeguard:"Protected",required:"Mandatory",optional:"Family choice",local:"Staff option on",
+ disabled:"Staff option off",review:"Check facts",in_window:"Window open",upcoming:"Upcoming",blocked:"Prohibited"};
+const labels:Record<string,string>={required:"Mandatory",safeguard:"Safeguard",prohibited:"Prohibited",local:"Discretionary",optional:"Optional"};
+const questions=["continuing","selected","approved_exemption","special_school"];
+function Cell({rows}:{rows:Row[]}){
+ if(!rows.length)return <span className={c.muted}>No matching rule</span>;
+ if(rows.length>1&&rows.every(x=>x.topic==="hours"&&x.status==="review"))
+  return <p>Confirm grade and full-year status. Grade bands are alternatives.</p>;
+ return <>{rows.map(r=><details key={r.id}>
+  <summary><strong data-status={r.status}>{statuses[r.status]??r.status}</strong> {r.label}</summary>
+  <p>{labels[r.mode]} · {r.owner}{r.handling?" · "+r.handling:""}</p>
+  <p>{r.reason}</p>
+  {!!r.missing.length&&<p>Confirm · {r.missing.map(v=>factNames[v]??v).join(", ")}</p>}
+  {r.opens&&<p>{r.opens} – {r.due}</p>}
+  <small>{r.basis}</small>
+ </details>)}</>;
+}
+export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(key:string)=>void}){
+ const [data,set]=useState<Report>(),[busy,wait]=useState(true),[error,warn]=useState("");
+ const [scope,save]=useState<string[]>([]),[mode,filter]=useState(""),[dirty,mark]=useState(false);
+ useEffect(()=>{
+  let live=true;
+  action("harmonise",{data:{}}).then(r=>{if(live&&!r.error&&r.data)set(r.data as Report)})
+   .catch(()=>{}).finally(()=>{if(live)wait(false)});
+  return ()=>{live=false};
+ },[action]);
+ async function run(form:FormData){
+  const facts:Record<string,number|boolean>={};
+  for(const name of questions)if(form.get(name))facts[name]=form.get(name)==="yes";
+  if(form.get("grade"))facts.grade=Number(form.get("grade"));
+  const profiles=[...new Set(["primary","secondary"].map(k=>String(form.get(k)??"")).filter(Boolean))];
+  wait(true);warn("");
+  try{
+   const response=await action("harmonise",{data:{profiles,facts,fullYear:form.has("fullYear"),...(form.get("expiry")?{expiry:form.get("expiry")}:{})}});
+   if(response.error||!response.data)throw Error();
+   set(response.data as Report);save(profiles);filter("");mark(false);
+  }catch{warn("Unable to verify this scenario. Check access, dates and facts, then retry.");mark(true)}
+  finally{wait(false)}
+ }
+ if(!data)return <section className={s.card}><p role="status">{busy?"Reading rule packs…":"Baseline unavailable. Reopen the panel to retry."}</p></section>;
+ const {local,regions,profiles,rows,benchmarks,alerts}=data;
+ const codes=scope.length?scope:profiles.map(p=>p.code);
+ const columns=codes.map(key=>regions.find(r=>r.code===key)).filter((x):x is Region=>!!x);
+ const visible=rows.filter(r=>!mode||r.mode===mode);
+ const available=(code:string)=>profiles.some(p=>p.code===code);
+ return <div className={s.stack}>
+  <section className={s.card}>
+   <small>Product planning · Preview only</small>
+   <h2>Universal compliance baseline</h2>
+   <p>Compare {profiles.length} rule packs and {regions.length} research briefs. The matrix shows the capabilities MyLearna needs across the selected profiles. Each family keeps its own authority’s scope.</p>
+   <p><strong>{local?local.profile+" · configuration #"+local.version:"No authority framework mapped"}</strong> · Scenario facts are temporary. No notices, tasks or case decisions are created.</p>
+   <form onChange={()=>mark(true)} onSubmit={e=>{e.preventDefault();void run(new FormData(e.currentTarget))}}>
+    <fieldset disabled={busy} className={c.grid}>
+     <legend>Choose one or two jurisdictions, or leave both blank for all rule packs</legend>
+     {["primary","secondary"].map((k,i)=><label key={k}>{i?"Compare with":"Jurisdiction"}<select name={k}>
+      <option value="">No selection</option>{regions.map(r=><option key={r.code} value={r.code}>{r.name} · {available(r.code)?"Preview":"Brief only"}</option>)}
+     </select></label>)}
+     <label>Grade<select name="grade"><option value="">Unknown</option>{Array.from({length:12},(_,i)=><option key={i}>{i+1}</option>)}</select></label>
+     <label>Program expiry<input type="date" name="expiry" min="1100-01-01" max="9900-12-31"/></label>
+     {questions.map(k=><label key={k}>{factNames[k]}<select name={k}>
+      <option value="">Unknown</option><option value="yes">Yes</option><option value="no">No</option></select></label>)}
+     <label className={s.check}><input type="checkbox" name="fullYear"/>Full year of provision</label>
+    </fieldset>
+    <button className={s.primary} disabled={busy}>Compare requirements</button>
+   </form>
+   <p role="status">{busy?"Comparing…":error||(dirty?"Run the comparison to apply these facts.":"Current comparison · "+codes.join(" · "))}</p>
+  </section>
+  {!dirty&&!busy&&<>
+   {!!scope.length&&<div className={c.grid}>{columns.map(x=><section className={s.card} key={x.code}>
+    <h2>{x.name}</h2><small>{x.confidence} · Monitor {x.health}</small>
+    <p>{x.summary}</p>{!available(x.code)&&<p><strong>Research only.</strong> Excluded from numeric benchmarks and rule checks.</p>}
+    <a href={x.url} target="_blank" rel="noreferrer">Open official reference</a>
+   </section>)}</div>}
+   <section className={s.card}>
+    <h2>Capacity benchmark</h2>
+    <p>Use the highest comparable figure for planning. Never add competing requirements or use another jurisdiction’s figure as a family target. Source checks and local exceptions still apply.</p>
+    {local?.settings["staff.skip_benchmark"]?<p>Omitted by authority configuration.</p>:
+     benchmarks.length?<div className={c.grid}>{benchmarks.map(b=><div className={c.metric} key={b.topic}>
+      <strong>{b.maximum}</strong> {b.unit}
+      <p>{Object.entries(b.contributors).map(([k,v])=>k+" · "+v).join(" / ")}</p>
+      <small>{Object.keys(b.contributors).length===1?"Single profile only":"Highest of the contributing profiles"}</small>
+     </div>)}</div>:<p>No comparable figures. Check the selected packs, full-year status and grade.</p>}
+    <h3>Conflicts and transfer limits</h3>
+    {!alerts.length&&<p>No transfer conflicts detected among the evaluated rules. Unresolved facts and research gaps still need review.</p>}
+    {alerts.map(x=><p key={x.origin+x.destination+x.topic}><strong>{x.origin} → {x.destination} · {x.kind}</strong><br/>
+     {x.originLabel}. {x.kind==="blocked transfer"?"Do not impose this related request":"Keep this optional"} in {x.destination} — {x.destinationLabel}.</p>)}
+   </section>
+   <section className={s.card}>
+    <div className={s.title}><h2>Requirement matrix</h2><label>Rule type<select value={mode} onChange={e=>filter(e.target.value)}>
+     <option value="">All types</option>{Object.entries(labels).map(([key,label])=><option value={key} key={key}>{label}</option>)}</select></label></div>
+    <p>Open a rule for its basis and conditions. An empty cell indicates a gap in this comparison. It cannot establish that a legal duty is absent.</p>
+    {visible.length?<div className={c.scroll} tabIndex={0} role="region" aria-label="Requirement matrix">
+     <table><thead><tr><th scope="col">Capability</th>{columns.map(x=><th key={x.code} scope="col">{x.name}{x.code===local?.profile?" · Local":""}</th>)}</tr></thead>
+      <tbody>{Object.entries(topics).filter(([k])=>visible.some(r=>r.topic===k)).map(([key,label])=>
+       <tr key={key}><th scope="row">{label}</th>{columns.map(x=><td key={x.code}>
+        {available(x.code)?<Cell rows={visible.filter(r=>r.profile===x.code&&r.topic===key)}/>:"Brief only"}
+       </td>)}</tr>)}</tbody></table>
+    </div>:<p>No evaluated rules in this selection.</p>}
+    {profiles.filter(p=>codes.includes(p.code)).map(p=><details key={p.code}>
+     <summary>{p.code} · v{p.revision} · {p.day} · Source register</summary>
+     {p.sources.map(x=><p key={x.url}><a href={x.url} target="_blank" rel="noreferrer">{x.title}</a> · v{x.version} · {x.state}</p>)}
+    </details>)}
+   </section>
+   {!local?.settings["staff.skip_reuse"]&&<section className={s.card}>
+    <h2>Evidence reuse</h2>
+    <p>Families can link a dated work sample to multiple learning areas or supporting purposes in their own evidence map. Count the sample once. Confirm the reporting period, exemptions and accepted form of evidence before relying on it.</p>
+   </section>}
+  </>}
+  <section className={s.card}>
+   <h2>Authority options</h2>
+   <p>Only internal controls can be changed through independent approval. Family choices, mandatory rules, prohibitions and safeguards remain locked.</p>
+   {local&&Object.entries(local.options).map(([key,label])=><p key={key}>{label} · {local.settings[key]?"On":"Off"}</p>)}
+   <div className={s.actions}>
+    <button className={s.secondary} onClick={()=>navigate(local?"configuration":"assurance")}>{local?"Manage local options":"Open authority mapping"}</button>
+    <button className={s.secondary} onClick={()=>navigate("knowledge")}>Legislative library</button>
+   </div>
+  </section>
+ </div>;
+}

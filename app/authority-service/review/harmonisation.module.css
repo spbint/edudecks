@@ -1,0 +1,17 @@
+.grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;min-width:0;border:0;padding:0;margin:14px 0}
+.grid legend {margin-bottom:16px}
+.grid label,.grid select {min-width:0;max-width:100%}
+.metric {padding:16px;background:#e7f3f1;border-radius:12px;color:#17464c}
+.metric strong {display:block;font-size:2rem}
+.scroll {max-width:100%;overflow:auto;margin:16px 0;border:1px solid #cedce3;border-radius:12px}
+.scroll table {width:100%;border-collapse:separate;border-spacing:0;font-size:.91rem}
+.scroll th,.scroll td {padding:12px;text-align:left;vertical-align:top;min-width:205px;border-bottom:1px solid #d6e1e7}
+.scroll th {background:#eef4f7;color:#19384c}
+.scroll th:first-child {min-width:120px;position:sticky;left:0;max-width:140px}
+.scroll thead th {background:#194756;color:white}
+.scroll details+details {margin-top:10px}
+.scroll summary {cursor:pointer}
+.scroll strong {display:block;color:#17645b}
+.scroll strong[data-status=blocked] {color:#992b26}
+.scroll strong[data-status=review] {color:#865306}
+.muted {color:#63717e}
