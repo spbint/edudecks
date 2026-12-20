@@ -6,7 +6,7 @@ declare org uuid:=gen_random_uuid(); other uuid:=gen_random_uuid(); rows jsonb; 
 begin
  if (select count(*) from jurisdictions where country='AU')<>8 or
  (select count(*) from jurisdictions where country='GB')<>4 or
- (select count(*) from jurisdictions where country='US')<>50 or
+ (select count(*) from jurisdictions where country='US' and kind='state')<>50 or
  (select count(distinct jurisdiction) from framework_sources)<>6 or
  exists(select from framework_sources where jurisdiction='AU-NSW')
  then raise exception 'Coverage mismatch';end if;

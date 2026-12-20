@@ -47,7 +47,9 @@ const migrations=[
 '20261221050000_governance_executive',
 '20261221060000_governance_changes',
 '20261221070000_governance_surveillance',
-'20261221071000_governance_watch_targets'];
+'20261221071000_governance_watch_targets',
+'20261221080000_governance_knowledge',
+'20261221081000_governance_manual_checks'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -91,6 +93,7 @@ try{
  await db.exec(sql('executive-check.sql'));pass('Executive suppression, outcomes and forecasts');
  await db.exec(sql('changes-check.sql'));pass('Legislative change checks');
  await db.exec(sql('watch-check.sql'));pass('Surveillance checks');
+ await db.exec(sql('knowledge-check.sql'));pass('Coverage checks');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
