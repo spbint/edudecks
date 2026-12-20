@@ -89,9 +89,13 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
       const result=await db.rpc("authority_configuration",{p_authority_id:authority,p_command:args.command,p_data:args.data??{}});
       return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
     }
-    if(op==="rules"||op==="legislation"){
+    if(op==="rules"||op==="legislation"||op==="changes"){
       const m=membership.data;
       if(!authority||m.staff_mfa_required!==false||!m.authorities?.some((o:Authority)=>o.id===authority&&o.is_registrar===true))return denied;
+      if(op==="changes"){
+        const result=await db.rpc("authority_changes",{p_authority_id:authority,p_command:args.command??"list",p_data:args.data??{}});
+        return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
+      }
       if(op==="legislation"){
         const result=await db.rpc("authority_legislative_change",{p_authority_id:authority,p_expected:args.expected,
           p_operation:args.operation,p_jurisdiction:args.code??null,p_source_id:args.source??null,p_version:args.version??null});
