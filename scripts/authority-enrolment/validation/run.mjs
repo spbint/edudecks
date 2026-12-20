@@ -33,7 +33,8 @@ const migrations=[
 '20261220090000_governance_tas_cases',
 '20261220140000_tas_intake',
 '20261220160000_governance_case_routing',
-'20261220180000_governance_lifecycle'];
+'20261220180000_governance_lifecycle',
+'20261220200000_governance_rules'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -66,6 +67,7 @@ try{
  pass(migrations.length+' Governance migrations applied to disposable PostgreSQL');
  await db.exec(sql('routing-check.sql'));pass('Routing and closure isolation');
  await db.exec(sql('lifecycle-check.sql'));pass('Lifecycle history and transitions');
+ await db.exec(sql('rules-check.sql'));pass('Compliance rules and snapshots');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
