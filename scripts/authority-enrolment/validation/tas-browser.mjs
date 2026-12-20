@@ -24,7 +24,7 @@ export async function getServerAuthClient(){
    return {data:{user:r.ok?await r.json():null},error:!r.ok};
   }},
   rpc:async(name,args)=>{
-   if(name!=="authority_tas_cases")throw Error();
+   if(!["authority_tas_cases","authority_tas_intake"].includes(name))throw Error();
    const r=await fetch(process.env.LOCAL_REST+"/rpc/"+name,{method:"POST",headers,body:JSON.stringify(args),cache:"no-store"});
    const body=await r.json();
    return r.ok?{data:body}:{error:body};

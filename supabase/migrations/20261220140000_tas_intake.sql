@@ -194,8 +194,8 @@ create function public.authority_tas_intake(p_command text default 'status',p_ex
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  u uuid:=auth.uid(); seat authority_enrolment_private.tas_seats; run authority_enrolment_private.tas_intake;
- org uuid; title text; isreg boolean; actions text[]:='{}'; summary jsonb; invitation jsonb; stage text;
- folder authority_enrolment_private.enrolments; rev int; eligible int; last_step text; total int;
+ org uuid; title text; isreg boolean; actions text[]:=array[]::text[]; summary jsonb; invitation jsonb; stage text;
+ folder authority_enrolment_private.enrolments; rev int; eligible bigint; last_step text; total bigint;
 begin
  if not authority_enrolment_private.session_live(false) or p_command is null then raise insufficient_privilege;end if;
  select s.authority_id into org from authority_enrolment_private.tas_seats s join auth.users a on lower(btrim(a.email))=s.email

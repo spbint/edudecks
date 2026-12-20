@@ -30,7 +30,8 @@ const migrations=[
 '20261218110000_governance_case_record',
 '20261218123000_governance_workflow',
 '20261218140000_governance_assurance',
-'20261220090000_governance_tas_cases'];
+'20261220090000_governance_tas_cases',
+'20261220140000_tas_intake'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
