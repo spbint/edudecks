@@ -1,20 +1,23 @@
 "use client";
 import {useEffect,useRef,useState,type FormEvent} from "react";
-import {factNames,fieldsFor,scenario,type Profile,type Preview} from "../rules";
+import {Legislation,SourceList} from "./Legislation";
+import {availableRevision,visibleRules,type Change,type Directory,type Source,factNames,fieldsFor,scenario,type Profile,type Preview} from "../rules";
 import type {ReviewAction} from "../workspace";
 import s from "./review.module.css";
 
 type Saved={id:string;recorded_at:string;result:Preview;inputs:ReturnType<typeof scenario>};
-type Catalogue={profiles:Profile[];history:Saved[]};
-const labels:Record<string,string>={required:"Required",safeguard:"Protected",optional:"Family choice",local:"Staff option",
+type Catalogue={directory:Directory;profiles:Profile[];history:Saved[]};
+const labels:Record<string,string>={required:"Required in scenario",safeguard:"Protected",optional:"Family choice",local:"Staff option",
  disabled:"Off",blocked:"Prohibited",outside:"Does not apply",review:"Needs review",upcoming:"Upcoming",in_window:"Window open"};
 const handling:Record<string,string>={private:"Keep privately",inspect:"Available for inspection",submit:"Submit",attest:"Confirm only"};
 function Output({value:v}:{value:Preview}){
  return <section aria-label="Scenario result">
   <h3>{v.profile} · revision {v.revision} · {v.day}</h3>
   <p>{v.zone} · Engine {v.engine} · {v.url?<a href={v.url} target="_blank" rel="noreferrer">{v.source}</a>:v.source}</p>
+  {v.source_review&&<p>Source review outstanding. These results are illustrative only.</p>}
   {v.review&&<p className={s.alert}>Human review needed. No adverse decision has been made.</p>}
-  {v.items.map(r=><article className={s.sample} key={r.id}>
+  <SourceList sources={v.sources??[]}/>
+  {visibleRules(v).map(r=><article className={s.sample} key={r.id}>
    <strong>{labels[r.status]??r.status} · {r.label}</strong>
    <small>{r.owner} · {r.module} · {r.mode}</small>
    <p>{r.reason} {r.missing.map(k=>factNames[k]??k).join(", ")}</p>
@@ -42,6 +45,8 @@ export function RulePreview({action}:{action:ReviewAction}){
     if(token!==epoch.current)return;
     const c=r.data as Catalogue;
     if(r.error||!c?.profiles?.length)throw Error();
+    const initial=availableRevision(c.profiles,c.directory.mapped??"EXAMPLE");
+    pick(initial<0?c.profiles.findIndex(q=>q.profile==="EXAMPLE"):initial);
     set(c);
    }catch{if(token===epoch.current)say("Rules unavailable. Check registrar access and refresh.")}
   }
@@ -51,6 +56,26 @@ export function RulePreview({action}:{action:ReviewAction}){
  },[action,reload]);
  const p=catalogue?.profiles[index];
  const fields=fieldsFor(p?.rules??[]);
+ function choose(i:number){pick(i);show(null);say("")}
+ async function update(operation:Change,code:string|null,source?:Source){
+  if(busy||!catalogue)return;
+  const token=++epoch.current;
+  lock(true);show(null);say("");
+  try{
+   const change=await action("legislation",{operation,code,expected:catalogue.directory.seq,
+    source:source?.source_id,version:source?.version});
+   if(token!==epoch.current)return;
+   if(change.error)throw Error();
+   const fresh=await action("rules",{command:"catalogue"});
+   if(token!==epoch.current)return;
+   const c=fresh.data as Catalogue;
+   if(fresh.error||!c?.directory)throw Error();
+   const next=availableRevision(c.profiles,operation==="map"?code!:operation==="clear"?"EXAMPLE":p?.profile??"EXAMPLE");
+   pick(next<0?c.profiles.findIndex(q=>q.profile==="EXAMPLE"):next);
+   set(c);say("Authority preview settings refreshed. No case was changed.");
+  }catch{if(token===epoch.current){set(null);say("Change unconfirmed. Refresh profiles and check recent changes before retrying.")}}
+  finally{if(token===epoch.current)lock(false)}
+ }
  async function run(e:FormEvent<HTMLFormElement>){
   e.preventDefault();
   if(!p||busy)return;
@@ -77,9 +102,10 @@ export function RulePreview({action}:{action:ReviewAction}){
   <div className={s.title}><h3>Compliance rules · preview</h3>
    <button className={s.link} disabled={busy} onClick={()=>retry(x=>x+1)}>Refresh profiles</button></div>
   <p>Use fictional dates and facts only. This preview covers selected rules. It cannot change a case, approve an exemption or send a notice.</p>
-  <p role="status">{busy?"Evaluating…":note||(!catalogue?"Loading rules…":"")}</p>
+  <p role="status">{busy?"Updating preview…":note||(!catalogue?"Loading rules…":"")}</p>
   {p&&catalogue&&<>
-   <label>Reference profile<select disabled={busy} value={index} onChange={e=>{pick(Number(e.target.value));show(null);say("")}}>
+   <Legislation directory={catalogue.directory} profiles={catalogue.profiles} current={p} select={choose} update={update} busy={busy}/>
+   <label>Reference profile<select disabled={busy} value={index} onChange={e=>{choose(Number(e.target.value))}}>
     {catalogue.profiles.map((q,i)=><option key={i} value={i}>{q.jurisdiction} · {q.pathway} · v{q.revision}</option>)}
    </select></label>
    <small>Preview coverage · {p.valid_from} to {p.valid_until??"open ended"}</small>

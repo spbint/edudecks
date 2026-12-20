@@ -6,15 +6,15 @@ export type Rule={
 };
 export type Profile={
  profile:string;revision:number;zone:string;today:string;valid_from:string;valid_until:string|null;
- jurisdiction:string;pathway:string;rules:Rule[];
+ jurisdiction:string;pathway:string;rules:Rule[];sources?:Source[];
 };
 export type Preview={
  profile:string;revision:number;day:string;zone:string;source:string;url:string|null;
- engine:number;review:boolean;preview:true;
+ engine:number;review:boolean;preview:true;sources?:Source[];source_review?:boolean;enforceable?:false;
  items:(Rule&{status:string;reason:string;missing:string[];opens:string|null;due:string|null})[];
 };
 export const factNames:Record<string,string>={
- continuing:"Continuing an existing program",selected:"Selected for review",
+ special_school:"Withdrawing from a special school (SEN placement)",continuing:"Continuing an existing program",selected:"Selected for review",
  approved_exemption:"Exemption already approved for this review",previous_school:"Previously enrolled",
  district_service:"Participating in a district service",grade:"Grade",age:"Age",
  expiry:"Current program expiry",registration:"Registration date",request:"Request date",term_end:"End of term"
@@ -42,4 +42,35 @@ export function scenario(rules:Rule[],form:FormData){
  }
  for(const r of fields.local)local[r.id]=form.has("local."+r.id);
  return {facts,dates,local};
+}
+
+export type Source={
+ jurisdiction:string;source_id:string;version:number;title:string;url:string;kind:string;scope_note:string;
+ status:"reference"|"watch"|"retired";review_state:string;review_due:string;researched_on:string;
+ operation:"flag"|"checked"|null;effective_from:string|null;effective_to:string|null;amendment:string|null;
+};
+export type Region={name:string;country:string;code:string;kind:string;available:boolean};
+export type Change="map"|"clear"|"checked"|"flag";
+export type Directory={
+ regions:Region[];seq:number;mapped:string|null;
+ changes:{seq:number;operation:Change;recorded_at:string;jurisdiction:string|null;source_id:string|null;version:number|null}[];
+};
+export function availableRevision(profiles:Profile[],code:string){
+ return profiles.findIndex(p=>p.profile===code&&p.valid_from<=p.today&&(!p.valid_until||p.today<=p.valid_until));
+}
+export function sourceActions(source:Source):Change[]{
+ const actions:Change[]=[];
+ if(source.status==="reference"&&["unchecked","flagged"].includes(source.review_state))actions.push("checked");
+ if(source.operation!=="flag")actions.push("flag");
+ return actions;
+}
+export function visibleRules(v:Preview){
+ if(v.profile!=="US-NY")return v.items;
+ // Group the grade alternatives in the display. Preserve the full snapshot.
+ const rows=v.items.filter(r=>r.module!=="hours");
+ const hours=v.items.filter(r=>r.module==="hours"&&r.status!=="outside");
+ if(hours.length===1)return [...rows,...hours];
+ const first=v.items.find(r=>r.module==="hours");
+ return first?[...rows,{...first,label:"Annual instructional hours",status:"review",missing:[],
+  reason:"Choose a grade from 1 to 12 to see the applicable hours."}]:rows;
 }
