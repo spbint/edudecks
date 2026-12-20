@@ -27,6 +27,7 @@ function Guidance({guide:g}:{guide:Guide}){
   {g.question==="grade"&&choice==="default"&&<p>Select a grade to include the corresponding hours guidance.</p>}
   <div aria-live="polite">{rules.map((r,i)=><div key={i} className={c.line}>
    <strong>{r.label}</strong><small>{labels[r.status]??r.status} · {r.basis}</small>
+   {r.edition&&<p><strong>Authority guidance · v{r.edition.version} · from {r.edition.from}</strong><br/>{r.edition.wording}<br/><small>{r.edition.citation}</small></p>}
    {r.missing.includes("expiry")&&<p>No registration expiry on file to calculate this window.</p>}
    {r.opens&&r.due&&<p>{dateLabel(r.opens)} – {dateLabel(r.due)}{g.day>r.due?" · Window passed. Ask the authority for advice.":""}</p>}
   </div>)}</div>

@@ -44,7 +44,8 @@ const migrations=[
 '20261221020000_governance_evidence_map',
 '20261221030000_governance_assessment',
 '20261221040000_governance_monitoring',
-'20261221050000_governance_executive'];
+'20261221050000_governance_executive',
+'20261221060000_governance_changes'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -86,6 +87,7 @@ try{
  await db.exec(sql('assessment-check.sql'));pass('Assessment access and action boundary');
  await db.exec(sql('monitoring-check.sql'));pass('Monitoring signals and support boundaries');
  await db.exec(sql('executive-check.sql'));pass('Executive suppression, outcomes and forecasts');
+ await db.exec(sql('changes-check.sql'));pass('Legislative change checks');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
