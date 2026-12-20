@@ -17,6 +17,7 @@ import {Assurance} from "./Assurance";
 import {Configuration} from "./Configuration";
 import {Workflow} from "./Workflow";
 import {CaseDesk} from "./CaseDesk";
+import {FamilyDashboard} from "./FamilyDashboard";
 import {Pathways} from "./Pathways";
 import {Messages} from "./Messages";
 import {Visits} from "./Visits";
@@ -344,8 +345,12 @@ function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boole
 export default function ReviewDesk({office,userId,registrar=false,offices=[],authority,picker,reviewAction,frameworks,registrations=false}:{registrations?:boolean;frameworks?:Framework[]|null;
   authority?:Authority;picker?:React.ReactNode;reviewAction:ReviewAction;offices?:Office[];registrar?:boolean;office:boolean;userId:string}){
   const [versions,saveVersions]=useState(frameworks);
-  const [view,setView]=useState(registrar?"overview":"queue");
+  const landing=registrar?"overview":!office&&registrations?"family":"queue";
+  const [view,setView]=useState(landing);
+  const [targetId,targetCase]=useState<string>();
+  const [familyId,rememberFamily]=useState<string>();
   const sections=[
+    ...(landing==="family"?[["family","Family dashboard"]]:[]),
     ...(registrar?[["overview","Authority overview"]]:[]),
     ...(authority&&office&&registrations?[["workflow","Workflow"],["cases","Learner cases"],["configuration","Configuration"]]:[]),
     ["queue",office?"My reviews":"Evidence requests"],
@@ -460,7 +465,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
     if(error)setError("Unable to sign out. Return to your account and try again.");else location.replace("/authority-service/access")};
   return <div className={s.wrap}>
     <aside className={s.rail}><div><MyLearnaIdentity descriptor={false}/><strong>Governance</strong></div>
-      <nav><button className={s.active} onClick={()=>{setView(registrar?"overview":"queue");dashboard()}}>{registrar?"Authority dashboard":"Review dashboard"}</button>
+      <nav><button className={s.active} onClick={()=>{targetCase(undefined);setView(landing);dashboard()}}>{registrar?"Authority dashboard":landing==="family"?"Family dashboard":"Review dashboard"}</button>
         <a href={home}>{office?"Learner register":"My enrolments"}</a></nav>
       {!office&&<a href="/my-day">Back to My Day</a>}
       <small>Private pilot · Fictional records</small><button onClick={()=>void leave()}>Sign out</button></aside>
@@ -478,14 +483,16 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
           {registrar&&authority&&<a className={s.link} href="/authority-service/review/demo">Guided demonstration</a>}
           {registrar&&authority&&<a className={s.link} href="/authority-service/review/demo/tasmania">Tasmania pilot</a>}
           <a className={s.link} href="/authority-service/tasmania">Tasmania cases</a>
-          {sections.map(([key,label])=><button key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}
+          {sections.map(([key,label])=><button key={key} aria-pressed={view===key} onClick={()=>{targetCase(undefined);setView(key)}}>{label}</button>)}
         </nav>}
         {rows&&authority&&office&&view==="workflow"&&<Workflow key={authority.id} action={reviewAction}
           navigate={setView} review={id=>void open(id)}/>}
         {rows&&authority&&office&&view==="cases"&&<CaseDesk rows={rows} action={reviewAction}/>}
-        {rows&&registrations&&view==="pathways"&&<Pathways key={authority?.id??"guardian"} action={reviewAction}/>}
-        {rows&&registrations&&view==="messages"&&<Messages action={reviewAction} staff={office}/>}
-        {rows&&registrations&&<Registrations action={reviewAction} visible={view==="registrations"} open={()=>setView("registrations")}/>}
+        {rows&&landing==="family"&&view==="family"&&<FamilyDashboard action={reviewAction} selected={familyId} select={rememberFamily}
+          navigate={(to,id)=>{rememberFamily(id);targetCase(id);if(to==="queue")void open(id);else setView(to)}}/>}
+        {rows&&registrations&&view==="pathways"&&<Pathways initialId={targetId} key={authority?.id??"guardian"} action={reviewAction}/>}
+        {rows&&registrations&&view==="messages"&&<Messages initialId={targetId} action={reviewAction} staff={office}/>}
+        {rows&&registrations&&view!=="family"&&<Registrations key={targetId??"all"} initialId={view==="registrations"?targetId:undefined} action={reviewAction} visible={view==="registrations"} open={()=>{targetCase(undefined);setView("registrations")}}/>}
         {rows&&registrar&&view==="overview"&&<Overview reviewAction={reviewAction} register={home} manage={()=>setView("assign")}/>}
         {rows&&authority&&office&&view==="visits"&&<Visits name={authority.name} action={reviewAction}
           guidance={versions?.[0]?.policy?.visit} allocate={registrar?()=>setView("assign"):undefined}/>}

@@ -12,6 +12,16 @@ export async function pathwaysCheck({x,y,rpc,denied,future}){
   await rpc(registrar,"legislative_change",{p_authority_id:org,p_expected:directory.seq,
    p_operation:region?"map":"clear",p_jurisdiction:region,p_source_id:null,p_version:null});
  };
+ const dashboard=async()=>{
+  const data=await rpc(guardian,"family_dashboard",{});
+  assert.equal(data.role,"guardian");
+  assert.deepEqual(data.items.map(i=>i.file.id),[eid]);
+  assert.ok(!JSON.stringify(data).includes("PRIVATE JOURNAL"));
+  return data.items[0];
+ };
+ await denied(rpc(officer,"family_dashboard",{}));
+ await denied(rpc(registrar,"family_dashboard",{}));
+ assert.equal((await dashboard()).guide,null);
  await map("AU-VIC");
  for(const user of [officer.beforeMfa,y.guardian,y.registrar,x.successor])await denied(call(user));
  await denied(call(guardian,"read",{},x.pilotId));
@@ -32,8 +42,13 @@ export async function pathwaysCheck({x,y,rpc,denied,future}){
  await act(officer,"decline",{request});
  await act(guardian,"appeal",{request});
  await denied(act(registrar,"overturn",{request,...period}));
+ assert.equal((await dashboard()).guide.pending,1);
  const changed=await act(admin,"overturn",{request,...period});
  assert.deepEqual(changed.projection.coverage.filter(i=>i.status==="outside").map(i=>i.area),["Science"]);
+ const summary=await dashboard();
+ assert.deepEqual(summary.guide.projection,changed.projection);
+ assert.equal(summary.guide.pending,0);
+ assert.ok(!JSON.stringify(summary).includes("Local learning arrangements"));
  assert.ok((await call(guardian)).items[0].history.every(e=>!e.actor&&!e.delegate));
  await act(registrar,"renew",{request,review:future(30),ongoing:true});
  assert.equal((await act(registrar,"end",{request})).projection.arrangements.length,0);
@@ -44,6 +59,8 @@ export async function pathwaysCheck({x,y,rpc,denied,future}){
  const approved=await act(registrar,"approve",{request:alt.items[0].id,...period});
  assert.equal(approved.projection.arrangements[0].method,"oral");
  assert.equal(approved.projection.enforceable,false);
+ assert.deepEqual((await dashboard()).guide.projection,approved.projection);
  await map(null);
+ assert.equal((await dashboard()).guide,null);
  await denied(call(guardian),["PT409"]);
 }
