@@ -37,7 +37,7 @@ export function Changes({action,open}:{action:ReviewAction;open:()=>void}){
   try{
    const response=await action("changes",{command,data:{...fields,expected:data?.expected,register:data?.register,cohort:data?.cohort}});
    if(response.error){
-    say(response.error.code==="PT409"?"Sources, files or revisions changed. Refresh before continuing.":
+    say(response.error.code==="PT409"?"Check Regulatory watch for pending edits, then refresh sources, files and revisions.":
      "Unable to save. Check access, dates, source checks and pending changes for this rule.");
     return;
    }
