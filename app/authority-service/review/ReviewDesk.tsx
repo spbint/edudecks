@@ -15,6 +15,7 @@ import {sentGuidance,type Framework} from "../framework";
 import {Overview} from "./Overview";
 import {Assurance} from "./Assurance";
 import {Configuration} from "./Configuration";
+import {Monitoring} from "./Monitoring";
 import {Workflow} from "./Workflow";
 import {CaseDesk} from "./CaseDesk";
 import {OfficerAssessment} from "./OfficerAssessment";
@@ -368,7 +369,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
   const sections=[
     ...(landing==="family"?[["family","Family dashboard"]]:[]),
     ...(registrar?[["overview","Authority overview"]]:[]),
-    ...(authority&&office&&registrations?[["workflow","Workflow"],["cases","Learner cases"],["configuration","Configuration"]]:[]),
+    ...(authority&&office&&registrations?[["monitoring","Monitoring & support"],["workflow","Workflow"],["cases","Learner cases"],["configuration","Configuration"]]:[]),
     ["queue",office?"My reviews":"Evidence requests"],
     ...(registrations?[["registrations","Registrations"],["messages","Messages"],["pathways","Exemptions & adjustments"]]:[]),
     ...(authority&&office?[["visits","Visits"]]:[]),
@@ -502,6 +503,8 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
           <a className={s.link} href="/authority-service/tasmania">Tasmania cases</a>
           {sections.map(([key,label])=><button key={key} aria-pressed={view===key} onClick={()=>{targetCase(undefined);setView(key)}}>{label}</button>)}
         </nav>}
+        {rows&&authority&&office&&registrations&&view==="monitoring"&&<Monitoring key={authority.id} action={reviewAction}
+          navigate={(to,id)=>{targetCase(id);if(to==="queue"&&id)void open(id);else setView(to)}}/>}
         {rows&&authority&&office&&view==="workflow"&&<Workflow key={authority.id} action={reviewAction}
           navigate={setView} review={id=>void open(id)}/>}
         {rows&&authority&&office&&view==="cases"&&<CaseDesk rows={rows} action={reviewAction}/>}
@@ -511,7 +514,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
           navigate={(to,id)=>{rememberFamily(id);targetCase(id);if(to==="queue")void open(id);else setView(to)}}/>}
         {rows&&registrations&&view==="pathways"&&<Pathways initialId={targetId} key={authority?.id??"guardian"} action={reviewAction}/>}
         {rows&&registrations&&view==="messages"&&<Messages initialId={targetId} action={reviewAction} staff={office}/>}
-        {rows&&registrations&&view!=="family"&&view!=="mapping"&&<Registrations key={targetId??"all"} initialId={view==="registrations"?targetId:undefined} action={reviewAction} visible={view==="registrations"} open={()=>{targetCase(undefined);setView("registrations")}}/>}
+        {rows&&registrations&&view!=="family"&&view!=="mapping"&&view!=="monitoring"&&<Registrations key={targetId??"all"} initialId={view==="registrations"?targetId:undefined} action={reviewAction} visible={view==="registrations"} open={()=>{targetCase(undefined);setView("registrations")}}/>}
         {rows&&registrar&&view==="overview"&&<Overview reviewAction={reviewAction} register={home} manage={()=>setView("assign")}/>}
         {rows&&authority&&office&&view==="visits"&&<Visits name={authority.name} action={reviewAction}
           guidance={versions?.[0]?.policy?.visit} allocate={registrar?()=>setView("assign"):undefined}/>}

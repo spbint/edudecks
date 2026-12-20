@@ -101,6 +101,15 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
         p_profile:args.profile??null,p_revision:args.revision??null,p_day:args.day??null,p_inputs:args.inputs??{}});
       return result.error?denied:{data:result.data,error:null};
     }
+    if(op==="monitoring"){
+      const m=membership.data;
+      const current=m.authorities?.find((o:Authority)=>o.id===authority);
+      if(!authority||!current||m.staff_mfa_required!==false||
+        (["settings","allocate"].includes(String(args.command))&&!current.is_registrar))return denied;
+      const result=await db.rpc("authority_monitoring",{p_authority_id:authority,
+        p_command:args.command??"list",p_id:args.id??null,p_data:args.data??{}});
+      return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
+    }
     if(op==="workflow"){
       const m=membership.data;
       const current=m.authorities?.find((o:Authority)=>o.id===authority);
