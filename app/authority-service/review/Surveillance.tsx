@@ -72,7 +72,7 @@ export function Surveillance({action,navigate}:{action:ReviewAction;navigate:(vi
  return <div className={s.stack}>
   <section className={s.card}>
    {bar}
-   <p>Daily source checks · 18:17 UTC · {region??"No jurisdiction mapped"}</p>
+   <p>Daily checks in six groups · 18:17–23:17 UTC · {region??"No jurisdiction mapped"}</p>
    <div className={c.metrics}>
     <div><strong>{sources.length-failed.length} / {sources.length}</strong>Current checks</div>
     <div><strong>{failed.length}</strong>Access or freshness issues</div>
@@ -91,9 +91,9 @@ export function Surveillance({action,navigate}:{action:ReviewAction;navigate:(vi
   {!!failed.length&&<section className={s.card}>
    <h2>Manual checks needed</h2>
    <p>A failed check or a gap of over 30 hours needs attention. The last successful baseline is retained.</p>
-   {failed.map(x=><p key={x.source_id}><strong>{x.jurisdiction} · </strong>
+   <details><summary>Show affected sources</summary>{failed.map(x=><p key={x.source_id}><strong>{x.jurisdiction} · </strong>
     <a href={x.url} target="_blank" rel="noreferrer">{x.title}</a> · {x.outcome==="failed"?x.detail:"Stale or missing check"}
-    <br/><small>Last success · {time(x.last_success)}</small></p>)}
+    <br/><small>Last success · {time(x.last_success)}</small></p>)}</details>
   </section>}
   <section className={s.card}>
    <h2>Jurisdiction comparison</h2>
