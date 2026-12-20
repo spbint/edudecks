@@ -24,6 +24,7 @@ import {FamilyDashboard} from "./FamilyDashboard";
 import {Pathways} from "./Pathways";
 import {Messages} from "./Messages";
 import {Visits} from "./Visits";
+import {Executive} from "./Executive";
 import {Reporting} from "./Reporting";
 import a from "./overview.module.css";
 import {Administration,type Office} from "./Administration";
@@ -359,7 +360,7 @@ function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boole
     </div></>;
 }
 
-export default function ReviewDesk({office,userId,registrar=false,offices=[],authority,picker,reviewAction,frameworks,registrations=false}:{registrations?:boolean;frameworks?:Framework[]|null;
+export default function ReviewDesk({office,userId,peers=[],registrar=false,offices=[],authority,picker,reviewAction,frameworks,registrations=false}:{peers?:Authority[];registrations?:boolean;frameworks?:Framework[]|null;
   authority?:Authority;picker?:React.ReactNode;reviewAction:ReviewAction;offices?:Office[];registrar?:boolean;office:boolean;userId:string}){
   const [versions,saveVersions]=useState(frameworks);
   const landing=registrar?"overview":!office&&registrations?"family":"queue";
@@ -373,7 +374,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
     ["queue",office?"My reviews":"Evidence requests"],
     ...(registrations?[["registrations","Registrations"],["messages","Messages"],["pathways","Exemptions & adjustments"]]:[]),
     ...(authority&&office?[["visits","Visits"]]:[]),
-    ...(registrar&&authority?[["reporting","Compliance reports"],["assurance","Assurance"]]:[]),
+    ...(registrar&&authority?[["executive","Executive intelligence"],["reporting","Compliance reports"],["assurance","Assurance"]]:[]),
     ...(registrar?[["assign","Assignments and connections"]]:[]),
     ...(offices[0]?.admin?[["framework","Framework"]]:[]),
     ...(offices.length?[[ "staff",offices[0].admin?"Administration":"Team totals" ]]:[])
@@ -514,10 +515,11 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
           navigate={(to,id)=>{rememberFamily(id);targetCase(id);if(to==="queue")void open(id);else setView(to)}}/>}
         {rows&&registrations&&view==="pathways"&&<Pathways initialId={targetId} key={authority?.id??"guardian"} action={reviewAction}/>}
         {rows&&registrations&&view==="messages"&&<Messages initialId={targetId} action={reviewAction} staff={office}/>}
-        {rows&&registrations&&view!=="family"&&view!=="mapping"&&view!=="monitoring"&&<Registrations key={targetId??"all"} initialId={view==="registrations"?targetId:undefined} action={reviewAction} visible={view==="registrations"} open={()=>{targetCase(undefined);setView("registrations")}}/>}
+        {rows&&registrations&&view!=="family"&&view!=="mapping"&&view!=="monitoring"&&view!=="executive"&&<Registrations key={targetId??"all"} initialId={view==="registrations"?targetId:undefined} action={reviewAction} visible={view==="registrations"} open={()=>{targetCase(undefined);setView("registrations")}}/>}
         {rows&&registrar&&view==="overview"&&<Overview reviewAction={reviewAction} register={home} manage={()=>setView("assign")}/>}
         {rows&&authority&&office&&view==="visits"&&<Visits name={authority.name} action={reviewAction}
           guidance={versions?.[0]?.policy?.visit} allocate={registrar?()=>setView("assign"):undefined}/>}
+        {rows&&registrar&&authority&&view==="executive"&&<Executive key={authority.id} action={reviewAction} peers={peers} navigate={setView}/>}
         {rows&&registrar&&authority&&view==="reporting"&&<Reporting name={authority.name} action={reviewAction}/> }
         {rows&&registrar&&authority&&view==="assurance"&&<Assurance key={authority.id} action={reviewAction} navigate={setView}/>}
         {rows&&authority&&office&&registrations&&view==="configuration"&&<Configuration key={authority.id} action={reviewAction} open={()=>setView("assurance")}/>}

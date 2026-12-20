@@ -43,7 +43,8 @@ const migrations=[
 '20261221010000_governance_family',
 '20261221020000_governance_evidence_map',
 '20261221030000_governance_assessment',
-'20261221040000_governance_monitoring'];
+'20261221040000_governance_monitoring',
+'20261221050000_governance_executive'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -84,6 +85,7 @@ try{
  await db.exec(sql('evidence-map-check.sql'));pass('Evidence mapping grants and anonymous denial');
  await db.exec(sql('assessment-check.sql'));pass('Assessment access and action boundary');
  await db.exec(sql('monitoring-check.sql'));pass('Monitoring signals and support boundaries');
+ await db.exec(sql('executive-check.sql'));pass('Executive suppression, outcomes and forecasts');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
@@ -345,6 +347,19 @@ try{
   pass(tag+' monitoring thresholds, referral control and separate support history');
   assert.equal(pending.pending,'renew');assert.equal(pending.outcome,'conditional');
   assert.equal(pending.expiry,future(30));
+  const briefing=(who=registrar,p_format='view')=>rpc(who,'executive',{p_authority_id:org,p_format});
+  for(const who of [y.registrar,officer,guardian,registrar.beforeMfa])await denied(briefing(who));
+  const masked=await briefing();
+  assert.equal(masked.summary.files,null);
+  assert.equal(masked.regions,null);
+  assert.equal(masked.trend.length,6);
+  assert.equal(masked.forecast.length,3);
+  for(const marker of [eid,guardian.email,officer.email,'fictional statement'])assert.ok(!JSON.stringify(masked).includes(marker));
+  const printed=await briefing(registrar,'print');
+  assert.ok(printed.reference);
+  assert.deepEqual(printed.summary,masked.summary);
+  await denied(db.exec('delete from authority_enrolment_private.executive_exports'),['PT409']);
+  pass(tag+' executive access, suppression and export record');
   const snapshot=await stats();
   const all=snapshot.rows.find(r=>r.kind==='all');
   assert.equal(all.conditional,1);
