@@ -50,6 +50,9 @@ function Builder({data,action,id,record}:Props&{data:Context}){
  const {review:r,entries,guide,prior,today}=data;
  const [chosen,pick]=useState<Picked[]>([]);
  const [preview,show]=useState<ReturnType<typeof packet>>();
+ const [continuing,setContinuing]=useState(false);
+ const purposes=(guide?.variants[continuing&&guide.profile==="AU-QLD"?"true":"default"]??[])
+  .flatMap(v=>v.status==="required"&&v.reuse?[v.reuse]:[]);
  const [notes,setNotes]=useState("");
  const [query,search]=useState("");
  const [problem,warn]=useState("");
@@ -75,7 +78,7 @@ function Builder({data,action,id,record}:Props&{data:Context}){
  }
  function prepare(form:FormData){
   const note=String(form.get("statement")??"").trim();
-  const draft=packet(chosen,withNotes(form,note),form.has("labels"));
+  const draft=packet(chosen,withNotes(form,note),form.has("labels"),purposes,form.has("purposes"));
   if(!note||draft.samples.some(x=>!x.body||!x.title))return warn("Include a statement, title and observation for each example.");
   if(draft.samples.some(x=>periodIssue(x,today,req??{})))return warn("Use an observation from the requested period.");
  const unique=new Set([...sent,...draft.samples].map(fingerprint));
@@ -164,17 +167,25 @@ function Builder({data,action,id,record}:Props&{data:Context}){
      }} onSubmit={e=>{e.preventDefault();prepare(new FormData(e.currentTarget))}}>
       <h2>Selected work · {chosen.length} of 4</h2>
       <p>Edit the copies to remove identifying or unrelated details. Your originals stay unchanged.</p>
+      {guide?.profile==="AU-QLD"&&<label className={s.check}>
+       <input type="checkbox" checked={continuing} onChange={e=>{setContinuing(e.target.checked);pick(chosen.map(x=>({...x,purposes:[]})))}}/>
+       Continuing the program next year · updates draft choices only</label>}
+      {!!purposes.length&&<p>Link one example to several purposes. This is supporting context only. Check the period and permitted assessment method separately. A linked example still counts once.</p>}
       {chosen.map((x,i)=><div key={x.id} className={c.row}>
        <strong>Example {i+1} · {x.observed_on}</strong>
        <label>Title<input required maxLength={150} value={x.title} onChange={e=>change(x,{title:e.target.value})}/></label>
        <label>Observation<textarea rows={5} required maxLength={1800} value={x.body} onChange={e=>change(x,{body:e.target.value})}/></label>
        <div className={c.areas}>{disciplines.filter(([area])=>!exempt.includes(area)).map(([area])=>
         <label key={area}><input type="checkbox" checked={x.areas.includes(area)} onChange={e=>change(x,{areas:e.target.checked?[...x.areas,area]:x.areas.filter(a=>a!==area)})}/>{area}</label>)}</div>
+       {!!purposes.length&&<fieldset><legend>Supporting purposes</legend>{purposes.map(label=>
+        <label key={label} className={s.check}><input type="checkbox" checked={x.purposes?.includes(label)??false}
+         onChange={e=>change(x,{purposes:e.target.checked?[...(x.purposes??[]),label]:x.purposes?.filter(v=>v!==label)})}/>{label}</label>)}</fieldset>}
        <button className={s.link} type="button" onClick={()=>pick(chosen.filter(y=>y.id!==x.id))}>Remove example</button>
       </div>)}
       <label>What does the work demonstrate?<textarea rows={4} name="statement" required maxLength={limit}/></label>
       <Reflections review={r}/>
       <label className={s.check}><input type="checkbox" name="labels"/>Include selected learning area labels in the statement</label>
+      {!!purposes.length&&<label className={s.check}><input type="checkbox" name="purposes"/>Include selected purposes in the statement. Otherwise they stay in this draft.</label>}
       {problem&&<p role="alert">{problem}</p>}
       <button className={s.primary} disabled={!chosen.length}>Preview portfolio</button>
      </form>
