@@ -67,7 +67,7 @@ export function Knowledge({action,watch}:{action:ReviewAction;watch:()=>void}){
    const data=audit?{audit}:r?{jurisdiction:r.jurisdiction,edition:r.edition,seq:r.seq,baseline:r.baseline,finding,reason}:{};
    const response=await action("knowledge",{data});
    if(response.error||!Array.isArray(response.data)){say("Review unavailable. Refresh and verify the source before continuing.");return}
-   set(response.data);say(audit?"Framework assessment recorded.":r?r.name+" assessment recorded.":"Register refreshed.");
+   set(response.data);say(audit?.decision==="attest"?"Rule evidence recorded. Review the updated holds.":audit?"Framework assessment recorded.":r?r.name+" assessment recorded.":"Register refreshed.");
   }catch{say("Connection interrupted. Refresh before retrying.")}
   finally{wait(false)}
  }
@@ -80,6 +80,11 @@ export function Knowledge({action,watch}:{action:ReviewAction;watch:()=>void}){
   <section className={s.card}>
    <div className={s.title}><h2>International regulatory assurance</h2><button className={s.secondary} onClick={()=>update()} disabled={busy}>Refresh</button></div>
    <p>Check every linked source, then review the framework with another registrar. A current monitor result only confirms retrieval. All profiles remain advisory.</p>
+   {rows.some(x=>x.audit?.dossier)&&<div className={c.pills}>
+    <span>Current rule records · {rows.reduce((n,x)=>n+(x.audit?.ready??0),0)} / {rows.reduce((n,x)=>n+Object.keys(x.audit?.dossier??{}).length,0)}</span>
+    <span>Independent approvals · {rows.filter(x=>x.audit?.signed).length} / {rows.length}</span>
+    <span>Earlier findings awaiting sign-off · {rows.filter(x=>x.audit?.checkpoint?.evidence?.recheck&&!x.audit?.signed).length}</span>
+   </div>}
    {rows.length>0&&<div className={c.pills}>{stages.map(stage=><span key={stage}>{stage} · {rows.filter(x=>x.audit?.stage===stage).length}</span>)}</div>}
    <div className={c.countries}>{countries.map(([code,label])=>{
     const group=rows.filter(x=>x.country===code),refs=group.flatMap(x=>x.audit?.refs??[]),current=refs.filter(x=>x.health==="Current").length;

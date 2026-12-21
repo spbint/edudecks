@@ -1,4 +1,5 @@
 "use client";
+import {useState} from "react";
 import c from "./knowledge.module.css";
 import s from "./review.module.css";
 
@@ -7,6 +8,7 @@ type Citation={
  due:string;observed:string|null;detail:string|null;health:string;changed:boolean;anchor:number|null;
 };
 export type Audit={
+ dossier?:Record<string,DocumentRecord>;contributed?:boolean;ready?:number;signed?:boolean;firstSigned?:string|null;
  checkpoint?:{evidence?:{
   provisions?:Record<string,{kind:string;cite:string;url:string|null}>;
   recheck?:{cite:string;summary:string;remaining:string;url:string}|null;
@@ -15,7 +17,7 @@ export type Audit={
  local:number;conditional:number;alternatives:number;unmapped:number;violations:number;holds:string[];
  stamp:string;seq:number;decision:string|null;note:string|null;prior:string|null;recorded:string|null;own:boolean;fresh:boolean
 };
-export type Assessment={region:string;seq:number;stamp:string;decision:string;note:string;checks:Record<string,boolean>};
+export type Assessment={entry?:Record<string,unknown>;region:string;seq:number;stamp:string;decision:string;note:string;checks:Record<string,boolean>};
 export const stages=["Investigate","Manual review","Review due","Recheck","Second review","Peer reviewed"];
 const checks={
  sources:"I read all linked sources, including those the monitor could not retrieve.",
@@ -32,11 +34,64 @@ function instruction(ref:Citation){
  if(ref.detail?.startsWith("HTTP 4"))return "Open the official publication directly and record a dated citation.";
  return "Check the official publication manually and verify the next scheduled result.";
 }
+type DocumentRecord={
+ label:string;mode:string;basis:string;policy:boolean;ready:boolean;recorded:string|null;mine:boolean|null;current:boolean;
+ entry:null|{kind:string;url?:string;citation:string;edition:string;starts?:string;ends?:string;dateProof:string;exceptions:string;scope:string}
+};
+type ReviewProps={region:string;a:Audit;busy:boolean;submit:(v:Assessment)=>void};
+function Provision({region,a,busy,submit,id,item,guidance}:ReviewProps&{id:string;item:DocumentRecord;guidance:boolean}){
+ const [kind,setKind]=useState(item.policy?"policy":guidance?"guidance":"primary");
+ const policy=kind==="policy",doc=item.entry;
+ return <details>
+  <summary>{item.ready?"Evidence current":doc?"Recheck required":"Evidence pending"} · {item.label}</summary>
+  <p>{item.mode} · {item.basis}</p>
+  {region==="US-AL"&&["private","church","report_1","report_3","church_report"].includes(id)&&
+   <a href="https://alison.legislature.state.al.us/files/pdf/SearchableInstruments/2014RS/PrintFiles/SB38-Enr.pdf#page=4" target="_blank" rel="noreferrer">2014 enrolled bill §§4, 10 · check subsequent amendments and effective date ↗</a>}
+  {region==="US-GA"&&["term","progress","test"].includes(id)&&<a href="https://gadoe.org/parent-family-resources/home-school/" target="_blank" rel="noreferrer">Georgia agency guidance · verify current §20-2-690(c) separately ↗</a>}
+  {doc&&<div className={c.reference}>
+   <strong>{doc.kind} · {doc.citation} · {doc.edition}</strong>
+   {doc.url&&<a href={doc.url} target="_blank" rel="noreferrer">{doc.url} ↗</a>}
+   {doc.starts&&<span>{doc.starts} through {doc.ends??"open end"}</span>}
+   <span>Date basis · {doc.dateProof}</span><span>Scope · {doc.scope}</span><span>Exceptions · {doc.exceptions}</span>
+   <small>{item.mine?"Your submission":"Registrar submission"} · {item.recorded?.slice(0,16)} UTC</small>
+   {!item.ready&&<strong>{item.current?"Check the date window and review age.":"The underlying framework or sources changed."}</strong>}
+  </div>}
+  <form onSubmit={event=>{
+   event.preventDefault();
+   const form=new FormData(event.currentTarget);
+   const value=(name:string)=>String(form.get(name)??"").trim();
+   submit({region,seq:a.seq,stamp:a.stamp,decision:"attest",note:value("scope"),checks:{},
+    entry:{id,kind,citation:value("citation"),edition:value("edition"),dateProof:value("dateProof"),exceptions:value("exceptions"),read:form.has("read"),
+     ...(!policy?{url:value("url"),starts:value("starts"),...(value("ends")?{ends:value("ends")}:{})}:{})}});
+  }}>
+   <fieldset disabled={busy}>
+    <legend>{doc?"Replace evidence and reopen review":"Record evidence"}</legend>
+    <label>Authority type<select value={kind} onChange={e=>setKind(e.target.value)}>
+     <option value="primary">Primary legal text</option>
+     {guidance&&<option value="guidance">Agency guidance</option>}
+     {item.policy&&<option value="policy">Product or local choice</option>}
+    </select></label>
+    {!policy&&<label>Official source URL<input type="url" name="url" placeholder="https://…" required maxLength={1200}/></label>}
+    <label>{policy?"Policy reference":"Instrument and exact provision"}<input name="citation" required minLength={4} maxLength={800}/></label>
+    <label>Version or consolidation checked<input name="edition" required minLength={4} maxLength={800}/></label>
+    {!policy&&<>
+     <label>{kind==="primary"?"Commencement date":"Guidance applies from"}<input name="starts" type="date" required/></label>
+     <label>Last applicable day, if known<input name="ends" type="date"/></label>
+    </>}
+    <label>{policy?"Why statutory commencement does not apply":"Cite the commencement clause, order or date authority and explain transitions"}<textarea required name="dateProof" minLength={16} maxLength={800}/></label>
+    <label>Scope, responsible parties and applicable routes<textarea name="scope" required minLength={24} maxLength={1200}/></label>
+    <label>Exceptions, exclusions and alternatives, or basis for finding none<textarea name="exceptions" required minLength={16} maxLength={800}/></label>
+    <label className={c.tick}><input type="checkbox" name="read" required/>I read the cited material and checked this rule, its dates and exceptions.</label>
+    <button className={s.secondary}>Record evidence</button>
+   </fieldset>
+  </form>
+ </details>;
+}
 export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;busy:boolean;submit:(v:Assessment)=>void}){
  const point=a.checkpoint,source=a.refs.find(x=>x.id===point?.source);
  const confirm=a.stage==="Second review";
  const held=a.holds.length>0;
- const evidence=confirm&&a.own;
+ const evidence=confirm&&(a.own||a.contributed);
  return <section className={c.audit} aria-label={region+" regulatory assurance"}>
   <h3>Regulatory assurance · {a.stage}</h3>
   {point&&<div className={c.reference}>
@@ -46,7 +101,7 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
    <span>{point.locator}</span>
    {point.evidence&&<>
     {point.evidence.recheck?<div>
-     <strong>Independent review pending</strong>
+     <strong>{a.signed?"Independent review recorded":"Independent review pending"}</strong>
      <p>{point.evidence.recheck.remaining}</p>
      <a href={point.evidence.recheck.url} target="_blank" rel="noreferrer">Review source · 21 December 2026 ↗</a>
     </div>:<small>{point.evidence.type} · {point.evidence.effective?"Cited provision or edition from "+point.evidence.effective:"Commencement not established here"}</small>}
@@ -55,11 +110,11 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
    {source&&<a href={source.url} target="_blank" rel="noreferrer">{source.title} · {source.health} ↗</a>}
    {point.evidence?.extra.map(link=><a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.title} · manual reference ↗</a>)}
    {!point.evidence&&point.supplement&&<a href={point.supplement} target="_blank" rel="noreferrer">Additional research source · outside automated checks ↗</a>}
-   <small>One comparison in a preview with {point.applicable} required or prohibited entries and {point.windows} calculated windows. Full legal verification remains open.</small>
+   <small>One comparison in a preview with {point.applicable} required or prohibited entries and {point.windows} calculated windows. This comparison alone cannot establish legal compliance.</small>
   </div>}
   {point?.evidence&&<details>
-   <summary>Rule evidence · {Object.keys(point.evidence.locators).length} of {Object.keys(point.evidence.routes).length} with evidence notes</summary>
-   <p>Evidence notes identify legislation, agency guidance and product choices. Earlier pointers still need provision checks. Verify the operative edition, scope and exceptions before approval. Access controls come from platform policy.</p>
+   <summary>Rule evidence · {a.ready??0} current · {Object.keys(point.evidence.locators).length} of {Object.keys(point.evidence.routes).length} with evidence notes</summary>
+   <p>Evidence notes identify legislation, agency guidance and product choices. Use the current official text for legal duties. Source addresses and legal conclusions require human verification. Verify the operative edition, scope and exceptions before approval. Access controls come from platform policy.</p>
    {Object.entries(point.evidence.routes).map(([id,ref])=>{
     const target=a.refs.find(row=>row.id===ref);
     const provision=point.evidence?.provisions?.[id];
@@ -69,6 +124,7 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
      <span>{point.evidence?.locators[id]??"Provision still to locate"}</span>
      {provision?.url&&provision.url!==target?.url&&<a href={provision.url} target="_blank" rel="noreferrer">Provision review source ↗</a>}
      {target?<a href={target.url} target="_blank" rel="noreferrer">{target.title} · {target.health} ↗</a>:<span>Source unavailable</span>}
+     {a.dossier?.[id]&&<Provision key={id+(a.dossier[id].recorded??"")} item={a.dossier[id]} id={id} region={region} a={a} busy={busy} submit={submit} guidance={provision?.kind==="Guidance"}/>}
     </div>;
    })}
   </details>}
@@ -89,6 +145,7 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
     {instruction(ref)&&<strong>{instruction(ref)}</strong>}
    </div>)}
   </details>
+  {a.signed&&<p>Signed by two registrars · {a.firstSigned?.slice(0,16)} and {a.recorded?.slice(0,16)} UTC · advisory only</p>}
   {a.note&&<div className={c.reference}>
    <strong>{a.decision==="gap"?"Gap raised":a.decision==="confirm"?"Second review":"First review"} · {a.recorded?.slice(0,10)}{!a.fresh?" · Recheck needed":""}</strong>
    {a.prior&&<span>First review · {a.prior}</span>}<span>{a.note}</span>
@@ -102,7 +159,7 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
     if(decision)submit({region,seq:a.seq,stamp:a.stamp,decision,note:String(form.get("note")??""),
      checks:Object.fromEntries(Object.keys(checks).map(k=>[k,form.has(k)]))});
    }}>
-    {held?<p>Resolve the listed issues before confirming a review.</p>:evidence?<p>Another registrar must complete the second review.</p>:
+    {held?<p>Resolve the listed issues before confirming a review.</p>:evidence?<p>The second registrar must be independent of the first reviewer and all current evidence submissions.</p>:
      <fieldset disabled={busy}><legend>Confirm each check to complete the review</legend>
       {Object.entries(checks).map(([k,label])=><label className={c.tick} key={k}><input type="checkbox" name={k} required/>{label}</label>)}
      </fieldset>}
