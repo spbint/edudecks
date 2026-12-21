@@ -211,7 +211,7 @@ export const factNames:Record<string,string>={
  nsw_prior:"NSW · Same applicant previously registered this child",wa_leaver:"WA · Leaving a WA school",
  wa_new_year:"WA · Registering for the start of a school year",nt_request:"NT · Additional information requested",
  nt_change:"NT · Application details changed, child enrolled at school or home education ceased",nt_senior:"NT · Year 11 or 12",act_request:"ACT · Materials requested",
- departure:"WA · Date of leaving school",school_year:"WA · Any date in the intended school year",
+ departure:"WA · Last recorded attendance, participation or other s 23 compliance",school_year:"WA · Any date in the intended school year",
  change_date:"NT change, enrolment or cessation / Nevada name or address change",expiry:"Current program expiry",registration:"Registration date",request:"Request date",term_end:"End of term"
 };
 export function fieldsFor(rules:Rule[]){

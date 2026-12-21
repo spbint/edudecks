@@ -7,7 +7,10 @@ type Citation={
  due:string;observed:string|null;detail:string|null;health:string;changed:boolean;anchor:number|null;
 };
 export type Audit={
- checkpoint?:{evidence?:{routes:Record<string,string>;locators:Record<string,string>;prior:"Gap"|"Verify"|"Match";type:string;effective:string|null;extra:{title:string;url:string}[]};asOf:string;rule:string;label:string;finding:"Gap"|"Verify"|"Match";source:string;locator:string;analysis:string;supplement:string|null;windows:number;applicable:number};
+ checkpoint?:{evidence?:{
+  provisions?:Record<string,{kind:string;cite:string;url:string|null}>;
+  recheck?:{cite:string;summary:string;remaining:string;url:string}|null;
+  routes:Record<string,string>;locators:Record<string,string>;prior:"Gap"|"Verify"|"Match";type:string;effective:string|null;extra:{title:string;url:string}[]};asOf:string;rule:string;label:string;finding:"Gap"|"Verify"|"Match";source:string;locator:string;analysis:string;supplement:string|null;windows:number;applicable:number};
  milestones:{date:string;label:string;active:boolean}[];stage:string;focus:string;revision:number;refs:Citation[];failures:number;undated:number;total:number;
  local:number;conditional:number;alternatives:number;unmapped:number;violations:number;holds:string[];
  stamp:string;seq:number;decision:string|null;note:string|null;prior:string|null;recorded:string|null;own:boolean;fresh:boolean
@@ -42,8 +45,12 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
    <p>{point.analysis}</p>
    <span>{point.locator}</span>
    {point.evidence&&<>
-    <small>{point.evidence.type} · {point.evidence.effective?"Cited provision or edition from "+point.evidence.effective:"Commencement not established here"}</small>
-    {point.evidence.prior==="Gap"&&<strong>Preview revised · independent verification pending</strong>}
+    {point.evidence.recheck?<div>
+     <strong>Independent review pending</strong>
+     <p>{point.evidence.recheck.remaining}</p>
+     <a href={point.evidence.recheck.url} target="_blank" rel="noreferrer">Review source · 21 December 2026 ↗</a>
+    </div>:<small>{point.evidence.type} · {point.evidence.effective?"Cited provision or edition from "+point.evidence.effective:"Commencement not established here"}</small>}
+    {point.evidence.prior==="Gap"&&<strong>Original gap revised in preview</strong>}
    </>}
    {source&&<a href={source.url} target="_blank" rel="noreferrer">{source.title} · {source.health} ↗</a>}
    {point.evidence?.extra.map(link=><a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.title} · manual reference ↗</a>)}
@@ -51,13 +58,16 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
    <small>One comparison in a preview with {point.applicable} required or prohibited entries and {point.windows} calculated windows. Full legal verification remains open.</small>
   </div>}
   {point?.evidence&&<details>
-   <summary>Rule evidence · {Object.keys(point.evidence.locators).length} of {Object.keys(point.evidence.routes).length} with research pointers</summary>
-   <p>Use each link to start checking the rule. A pointer may cover only one part of the rule. Check the applicable edition, exceptions and deadlines before recording a review. Access controls come from platform policy.</p>
+   <summary>Rule evidence · {Object.keys(point.evidence.locators).length} of {Object.keys(point.evidence.routes).length} with evidence notes</summary>
+   <p>Evidence notes identify legislation, agency guidance and product choices. Earlier pointers still need provision checks. Verify the operative edition, scope and exceptions before approval. Access controls come from platform policy.</p>
    {Object.entries(point.evidence.routes).map(([id,ref])=>{
     const target=a.refs.find(row=>row.id===ref);
+    const provision=point.evidence?.provisions?.[id];
     return <div key={id} className={c.reference}>
      <strong>{id.replace(/_/g," ")}</strong>
+     <small>{provision?.kind??"Earlier research pointer"}</small>
      <span>{point.evidence?.locators[id]??"Provision still to locate"}</span>
+     {provision?.url&&provision.url!==target?.url&&<a href={provision.url} target="_blank" rel="noreferrer">Provision review source ↗</a>}
      {target?<a href={target.url} target="_blank" rel="noreferrer">{target.title} · {target.health} ↗</a>:<span>Source unavailable</span>}
     </div>;
    })}

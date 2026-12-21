@@ -3,6 +3,24 @@ set local search_path=authority_enrolment_private,pg_catalog;
 do $$
 declare report jsonb:=regulatory_register(gen_random_uuid());
 begin
+ if (select count(distinct region) from provision_review())<>63
+  or has_function_privilege('authenticated','provision_review()','execute')
+  or has_function_privilege('anon','provision_review()','execute')
+  or (select count(*) from provision_review() v cross join lateral jsonb_each(entries))<>213
+  or exists(select from provision_review() v join legislative_points() e using(region)
+   cross join lateral jsonb_each(v.entries) t(k,x)
+   where not e.routes ? k or e.locators ? k or nullif(x->>'cite','') is null
+    or x->>'kind' not in ('Legislation','Guidance','Product or local choice','Secondary text')
+    or (x->>'kind'<>'Product or local choice' and coalesce(x->>'url','') not like 'https://%'))
+  or exists(select from jsonb_array_elements(report) j cross join lateral
+    jsonb_object_keys(j#>'{audit,checkpoint,evidence,routes}') k
+    where nullif(j#>>array['audit','checkpoint','evidence','locators',k],'') is null)
+  or exists(select from jsonb_array_elements(report) j where
+   (j#>>'{audit,checkpoint,finding}'='Verify') is distinct from
+   (j#>>'{audit,checkpoint,evidence,recheck,remaining}' is not null))
+  or not exists(select from preview_packs p cross join lateral jsonb_array_elements(p.rules) r
+   where p.profile='AU-QLD' and r->>'id'='surrender' and r->>'basis' like '%certificate within 14 days%provisional registration%')
+  then raise exception 'Provision scope, route, hold or permissions regression';end if;
  if (select sum((select count(*) from jsonb_object_keys(routes))) from legislative_points())<>460
   or exists(select from legislative_points() e join preview_packs p on p.profile=e.region and revision=1
     cross join lateral jsonb_array_elements(p.rules) r
