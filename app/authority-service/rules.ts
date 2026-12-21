@@ -15,7 +15,25 @@ export type Preview={
  engine:number;review:boolean;preview:true;sources?:Source[];source_review?:boolean;enforceable?:false;
  items:(Rule&{status:string;reason:string;missing:string[];opens:string|null;due:string|null})[];
 };
+export const scOptions=["District approval","SCAIHS","Qualifying association"];
 export const factNames:Record<string,string>={
+ sc_route:"South Carolina · Oversight option",
+ fl_notice:"Florida · Written progress deficiency notice received?",
+ fl_end:"Florida · Ending the home education program?",
+ nc_request:"North Carolina · DNPE requested test results?",
+ va_scope:"Virginia · At least six on September 30 of the school year?",
+ va_probation:"Virginia · Probation confirmed by the division?",
+ wa_transfer:"Washington · Transferring to a public or private school?",
+ wa_progress:"Washington · Assessment indicates insufficient progress?",
+ or_standard:"Oregon · Standard testing applies after grace period and individual plan review?",
+ or_activity:"Oregon · Interscholastic participation?",
+ or_request:"Oregon · ESD requested scores?",
+ mn_scope:"Minnesota · Within statutory testing ages and without recognised accreditation exemption?",
+ mn_low:"Minnesota · Additional evaluation threshold met?",
+ nh_trigger:"New Hampshire · Withdrawing from public school or accessing RSA 193:1-c programs?",
+ wv_notice:"West Virginia · Using the notice route under §18-8-1(c)(2)?",
+ wv_low:"West Virginia · Annual assessment shows inadequate progress?",
+ wv_repeat:"West Virginia · Second consecutive year of inadequate progress?",
  ma_evaluation:"Massachusetts · Suspected disability or re-evaluation due?",
  ri_home_test:"Rhode Island · Has the committee agreed to testing at home?",
  ri_online:"Rhode Island · Does the proposed plan use online instruction?",
@@ -52,7 +70,7 @@ export function scenario(rules:Rule[],form:FormData){
  for(const k of fields.facts){
   const value=form.get(k);
   if(typeof value!=="string"||!value)continue;
-  if(k==="grade"||k==="age")facts[k]=Number(value);
+  if(k==="grade"||k==="age"||k==="sc_route")facts[k]=Number(value);
   else if(value==="yes"||value==="no")facts[k]=value==="yes";
  }
  for(const k of fields.dates){

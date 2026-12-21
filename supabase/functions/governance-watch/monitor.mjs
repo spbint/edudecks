@@ -9,6 +9,8 @@ for(const host of [
  "service.nt.gov.au","nt.gov.au","www.sa.gov.au",
  "www.gov.wales",
  "www.gov.scot",
+ "www.flsenate.gov","www.scstatehouse.gov","law.lis.virginia.gov",
+ "www.revisor.mn.gov","legislature.maine.gov","gc.nh.gov",
  "www.doe.mass.edu",
  "www.legis.state.pa.us",
  "webserver.rilegislature.gov",

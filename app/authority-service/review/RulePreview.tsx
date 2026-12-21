@@ -1,4 +1,5 @@
 "use client";
+import {scOptions} from "../rules";
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {Legislation,SourceList} from "./Legislation";
 import {availableRevision,visibleRules,type Change,type Directory,type Source,factNames,fieldsFor,scenario,type Profile,type Preview} from "../rules";
@@ -116,7 +117,8 @@ export function RulePreview({action}:{action:ReviewAction}){
      <label>Scenario date · {p.zone}<input type="date" name="day" required min={p.valid_from} max={p.valid_until??undefined}
       defaultValue={p.today<p.valid_from?p.valid_from:p.valid_until&&p.today>p.valid_until?p.valid_until:p.today}/></label>
      {fields.facts.map(k=><label key={k}>{factNames[k]??k}
-      {k==="grade"||k==="age"?<input type="number" name={k} min={0} max={k==="age"?25:13}/>:
+      {k==="sc_route"?<select name={k}><option value="">Unknown</option>
+       {scOptions.map((name,i)=><option key={name} value={i+1}>{name}</option>)}</select>:k==="grade"||k==="age"?<input type="number" name={k} min={0} max={k==="age"?25:13}/>:
        <select name={k}><option value="">Unknown</option><option value="yes">Yes</option><option value="no">No</option></select>}
      </label>)}
      {fields.dates.map(k=><label key={k}>{factNames[k]??k}<input name={k} type="date"/></label>)}

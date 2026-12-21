@@ -1,4 +1,5 @@
 "use client";
+import {scOptions} from "../rules";
 import {useEffect,useState} from "react";
 import type {ReviewAction} from "../workspace";
 import type {Baseline} from "../configuration";
@@ -19,6 +20,8 @@ const topics:Record<string,string>={records:"Learning records",weekly:"Weekly in
 const statuses:Record<string,string>={safeguard:"Protected",required:"Mandatory",optional:"Family choice",local:"Staff option on",
  disabled:"Staff option off",review:"Check facts",in_window:"Window open",upcoming:"Upcoming",blocked:"Prohibited"};
 const labels:Record<string,string>={required:"Mandatory",safeguard:"Safeguard",prohibited:"Prohibited",local:"Discretionary",optional:"Optional"};
+const assessment=["US-FL", "US-NC", "US-SC", "US-VA", "US-WA", "US-OR", "US-MN", "US-ME", "US-NH", "US-WV"];
+const assessmentFacts=["fl_notice", "fl_end", "nc_request", "va_scope", "va_probation", "wa_transfer", "wa_progress", "or_standard", "or_activity", "or_request", "mn_scope", "mn_low", "nh_trigger", "wv_notice", "wv_low", "wv_repeat"];
 const oversight=["US-MA","US-NY","US-PA","US-RI"];
 const usFacts=["ma_evaluation", "ri_home_test", "ri_online", "pa_idea", "ny_deficiency", "ny_probation"];
 const uk=["special_school","attendance_order","sc_withdrawal","welsh_roll","welsh_placement","welsh_aln","ni_on_roll","ni_statement"];
@@ -36,6 +39,7 @@ function Cell({rows}:{rows:Row[]}){
   {!!r.missing.length&&<p>Confirm · {r.missing.map(v=>factNames[v]??v).join(", ")}</p>}
   {!r.opens&&r.due&&<p>Due by {r.due}</p>}
   {r.opens&&<p>{r.opens} – {r.due}</p>}
+  {r.choices&&<p>{r.choices.join(" · ")}</p>}
   <small>{r.basis}</small>
  </details>)}</>;
 }
@@ -51,9 +55,10 @@ export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(k
  },[action]);
  async function run(form:FormData){
   const facts:Record<string,number|boolean>={};
-  for(const name of [...questions,...usFacts,...uk,...australia])if(form.get(name))facts[name]=form.get(name)==="yes";
+  for(const name of [...questions,...assessmentFacts,...usFacts,...uk,...australia])if(form.get(name))facts[name]=form.get(name)==="yes";
   if(form.get("grade"))facts.grade=Number(form.get("grade"));
-  const profiles=form.get("region")==="oversight"?oversight:form.get("region")?(data?.regions.filter(r=>r.code.startsWith(String(form.get("region"))+"-")).map(r=>r.code)??[]):[...new Set(["primary","secondary"].map(k=>String(form.get(k)??"")).filter(Boolean))];
+  if(form.get("sc_route"))facts.sc_route=Number(form.get("sc_route"));
+  const profiles=form.get("region")==="assessment"?assessment:form.get("region")==="oversight"?oversight:form.get("region")?(data?.regions.filter(r=>r.code.startsWith(String(form.get("region"))+"-")).map(r=>r.code)??[]):[...new Set(["primary","secondary"].map(k=>String(form.get(k)??"")).filter(Boolean))];
   wait(true);warn("");
   try{
    const response=await action("harmonise",{data:{profiles,facts,...Object.fromEntries(dates.filter(k=>form.get(k)).map(k=>[k,form.get(k)])),fullYear:form.has("fullYear"),...(form.get("expiry")?{expiry:form.get("expiry")}:{})}});
@@ -80,6 +85,7 @@ export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(k
      <label>Comparison group<select name="region" value={region} onChange={e=>restrict(e.target.value)}>
       <option value="">Individual selection or all profiles</option>
       <option value="AU">All Australian states and territories</option>
+      <option value="assessment">US · Assessment and reporting (10 states)</option>
       <option value="oversight">US · Massachusetts, New York, Pennsylvania and Rhode Island</option>
       <option value="GB">All four UK nations</option>
      </select></label>
@@ -92,6 +98,15 @@ export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(k
       <option value="">Unknown</option><option value="yes">Yes</option><option value="no">No</option></select></label>)}
      <label className={s.check}><input type="checkbox" name="fullYear"/>Full year of provision</label>
     </fieldset>
+    <details><summary>US assessment and reporting circumstances</summary>
+     <p>Set grade above for Oregon and West Virginia. Use the continuing program question for Maine. Check local dates before scheduling.</p>
+     <fieldset className={c.grid} disabled={busy}>
+      <label>{factNames.sc_route}<select name="sc_route"><option value="">Unknown</option>
+       {scOptions.map((name,i)=><option key={name} value={i+1}>{name}</option>)}</select></label>
+      {assessmentFacts.map(k=><label key={k}>{factNames[k]}<select name={k}><option value="">Unknown</option>
+       <option value="yes">Yes</option><option value="no">No</option></select></label>)}
+     </fieldset>
+    </details>
     <details><summary>United States approval, testing and review</summary>
      <p>Set the grade above for Pennsylvania testing and New York hours. Confirm district calendars and individual plan dates before scheduling any filings.</p>
      <fieldset className={c.grid} disabled={busy}>
