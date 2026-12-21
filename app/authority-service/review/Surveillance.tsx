@@ -1,4 +1,5 @@
 "use client";
+import {leadFor,changeNote} from "./sourceRecovery";
 import {useEffect,useState} from "react";
 import type {ReviewAction} from "../workspace";
 import s from "./review.module.css";
@@ -118,6 +119,7 @@ export function Surveillance({action,navigate}:{action:ReviewAction;navigate:(vi
      <small>{x.jurisdiction} · {x.priority} · {time(x.observed)} · Check #{x.run_id}</small>
      <h3><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a></h3>
      <p>{x.detail} · {source.status==="watch"?"Watch only":"Reference"} · v{x.version}</p>
+     {changeNote(x)&&<p>{changeNote(x)}</p>}
      {x.previous_excerpt&&<div className={c.diff}>
       <div><strong>Previous</strong><p>{x.previous_excerpt}</p></div>
       <div><strong>Revised</strong><p>{x.revised_excerpt}</p></div>
@@ -175,6 +177,7 @@ function RecoveryQueue({report,filter,busy,refresh}:{report:Report;filter:string
     <p>{x.detail??"No result"} · {r.streak} consecutive failures in window · Last success · {time(x.last_success)}</p>
     {r.operation&&<p>Last action · {r.operation} {r.alternate} · {time(r.recorded)}<br/>{r.reason}
      {r.expiry&&<><br/>Review by {time(r.expiry)}</>}</p>}
+    {issue(x)&&<RecoveryLead source={x}/>}
     {issue(x)&&<>
      <p>Check the exact provision and effective date. Related publications may cover only part of the requirement. A second registrar must confirm a proposed fallback.</p>
      {!r.options.length&&<p>No other registered reference. Check directly with the publisher.</p>}
@@ -209,3 +212,15 @@ function RecoveryQueue({report,filter,busy,refresh}:{report:Report;filter:string
   })}
  </section>;
 }
+
+function RecoveryLead({source}:{source:Source}){
+ const lead=leadFor(source);
+ if(!lead)return null;
+ const [,,,kind,url,note]=lead;
+ return <aside><strong>22 December 2026 · {kind}</strong>
+  <p>{note}</p>
+  {url!==source.url&&<a href={url} target="_blank" rel="noreferrer">Compare supporting publication ↗</a>}
+  <p>This research lead does not close the monitoring failure or count as a registrar decision.</p>
+ </aside>;
+}
+

@@ -50,3 +50,38 @@ test("Do not retry TLS failures or expose the destination",async()=>{
  const row=await inspect(source,async()=>{attempts++;throw new TypeError("TLS certificate invalid at private endpoint")});
  assert.equal(attempts,1);assert.equal(row.detail,"TLS connection failed");
 });
+
+test("Virginia navigation changes remain observable and substantive edits stay urgent",()=>{
+ const s="22.1-254.1. requirements for home instruction. A parent shall file by August 15.";
+ const old=s+" Virginia Law Library The Code of Virginia, Constitution of Virginia, Charters, Authorities, Compacts and Uncodified Acts are available in both PDF and CSV formats. Helpful Resources Virginia Code Commission Virginia Register of Regulations U.S. Constitution For Developers The Virginia Law website data is available via a web service.";
+ assert.equal(compare(old,s,"US-VA-KB").urgent,false);
+ assert.match(compare(old,s,"US-VA-KB").detail,/Registrar review/);
+ assert.equal(compare(old,s.replace("15","16"),"US-VA-KB").urgent,true);
+ assert.doesNotMatch(compare(old,s,"US-VA-OTHER").detail,/footer/);
+});
+test("Arizona script shells use only the mapped official section and fail closed",async()=>{
+ for(const [id,num] of [["US-AZ-KB","00802"],["US-AZ-ROUTE-KB","00828"]]){
+ const az={jurisdiction:"US-AZ",source_id:id,version:1,url:"https://www.azleg.gov/viewdocument/?docName=http%3A%2F%2Fwww.azleg.gov%2Fars%2F15%2F"+num+".htm"};
+ const html=s=>new Response(s,{headers:{"content-type":"text/html"}});
+ let calls=0;
+ const result=await inspect(az,async u=>{
+  calls++;if(u.search)return html("<script>viewer()</script>");
+  assert.equal(u.href,"https://www.azleg.gov/ars/15/"+num+".htm");
+  return html("15-"+Number(num)+". "+"School instruction ".repeat(22));
+ });
+ assert.ok(result.digest);assert.equal(calls,num==="00802"?1:2);
+ const wrong=await inspect(az,async u=>html(u.search?"<iframe></iframe>":"15-999. "+"Education ".repeat(44)));
+ assert.equal(wrong.digest,undefined);
+ calls=0;
+ const blocked=await inspect(az,async()=>{calls++;return html("<script>captcha</script>Access denied")});
+ assert.equal(calls,1);assert.equal(blocked.digest,undefined);
+ }
+});
+
+test("South Australia print date does not hide simultaneous legal text edits",()=>{
+ const a="Education shall begin this term. home-education Last Updated: 10/03/26 Printed on: 21/12/26 Copyright statement: SA.GOV.AU";
+ const b=a.replace("21/12/26","22/12/26");
+ assert.match(compare(a,b,"AU-SA-PLAN-KB").detail,/print date only/);
+ assert.equal(compare(a,b.replace("shall","must"),"AU-SA-PLAN-KB").urgent,true);
+});
+

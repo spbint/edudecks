@@ -80,7 +80,19 @@ export function visible(raw){
   .replace(/<[^>]*>/g," ").replace(/&(?:nbsp|#160);/gi," ").replace(/&amp;/gi,"&")
   .replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim();
 }
-export function compare(old,body){
+// Match only the exact navigation delta observed on Virginia's section page.
+// Keep the original hashes and the independent review requirement on every change.
+const virginiaFooter=" Virginia Law Library The Code of Virginia, Constitution of Virginia, Charters, Authorities, Compacts and Uncodified Acts are available in both PDF and CSV formats. Helpful Resources Virginia Code Commission Virginia Register of Regulations U.S. Constitution For Developers The Virginia Law website data is available via a web service.";
+export function compare(old,body,sourceId=""){
+ if(sourceId==="US-VA-KB" && [old,body].every(x=>x.includes("22.1-254.1.")&&x.includes("home instruction")) &&
+    (old===body+virginiaFooter||body===old+virginiaFooter)){
+  return {urgent:false,before_text:old.slice(-430),after_text:body.slice(-430),detail:"Virginia library footer only. Registrar review required"};
+ }
+ if(sourceId==="AU-SA-PLAN-KB" && old!==body && old.includes("home-education Last Updated:")){
+  const printDate=/Printed on: \d{2}\/\d{2}\/\d{2} Copyright statement: SA\.GOV\.AU/;
+  if(old.replace(printDate,"")===body.replace(printDate,"")&&printDate.test(old)&&printDate.test(body))
+   return {urgent:false,before_text:old.slice(-250),after_text:body.slice(-250),detail:"SA print date only. Registrar review required"};
+ }
  let start=0,end=0;
  while(start<Math.min(old.length,body.length)&&old[start]===body[start])start++;
  while(end<Math.min(old.length,body.length)-start&&old[old.length-1-end]===body[body.length-1-end])end++;
@@ -115,17 +127,36 @@ export async function inspect(s,request=fetch){
  const row={source_id:s.source_id,jurisdiction:s.jurisdiction,version:s.version};
  try{
   // Keep both attempts inside the original budget. Never retry a policy rejection.
-  const deadline=AbortSignal.timeout(18000);
+  const deadline=AbortSignal.timeout(26000);
+  // This viewer encodes the official document path itself. Pin the equivalent
+  // HTTPS document and validate the printed section number before hashing it.
+  const canonical=s.source_id==="US-AZ-KB" && s.jurisdiction==="US-AZ" &&
+   s.url==="https://www.azleg.gov/viewdocument/?docName=http%3A%2F%2Fwww.azleg.gov%2Fars%2F15%2F00802.htm";
+  const target=canonical?"https://www.azleg.gov/ars/15/00802.htm":s.url;
   let response;
   try{
-   response=await download(s.url,request,deadline);
+   response=await download(target,request,deadline);
   }catch(error){
    if(deadline.aborted||/certificate|tls/i.test(error.message)||!(error instanceof TypeError||/^HTTP (502|504)$/.test(error.message)))throw error;
    await new Promise(done=>setTimeout(done,250));
-   response=await download(s.url,request,deadline);
+   response=await download(target,request,deadline);
+  }
+  // The Arizona viewer can return an empty script shell. Only try its own
+  // exact published section, never a URL provided by a page or redirect.
+  const az={"US-AZ-KB":"00802","US-AZ-ROUTE-KB":"00828"}[s.source_id];
+  let direct=canonical;
+  if(!canonical && az && s.jurisdiction==="US-AZ" && s.url==="https://www.azleg.gov/viewdocument/?docName=http%3A%2F%2Fwww.azleg.gov%2Fars%2F15%2F"+az+".htm"
+    && response.type.toLowerCase().includes("html")){
+   const shell=new TextDecoder().decode(response.bytes);
+   if(visible(shell).length<250 && /<(?:iframe|script)\b/i.test(shell)
+     && !/captcha|access denied|just a moment|verify you are human|request rejected|not found|challenge/i.test(shell)){
+    response=await download("https://www.azleg.gov/ars/15/"+az+".htm",request,deadline);
+    direct=true;
+   }
   }
   const {bytes,type}=response;
   const pdf=new TextDecoder().decode(bytes.slice(0,5))==="%PDF-";
+  if(direct&&pdf)throw Error("Unexpected document type");
   if(pdf){
    if(!new TextDecoder().decode(bytes.slice(-2048)).includes("%%EOF"))throw Error("Incomplete PDF");
    const hash=await digest(bytes);
@@ -138,10 +169,11 @@ export async function inspect(s,request=fetch){
     ||/page not found|this publication has moved/i.test(text.slice(0,250)))throw Error("Publication moved or missing");
   if(text.length<250||/captcha|access denied|just a moment|page not found|verify you are human|request rejected|enable javascript to continue/i.test(text.slice(0,600))
     ||!/educat|school|instruct|learning|legislation/i.test(text))throw Error("Content needs manual verification");
+  if(direct&&!text.includes("15-"+Number(az)+"."))throw Error("Content needs manual verification");
   const hash=await digest(encoder.encode(text)),body=Array.from(text).slice(0,145000).join("");
-  let change={detail:"Page text"};
+  let change={detail:direct?"Arizona direct section 15-"+Number(az):"Page text"};
   if(s.prior&&hash!==s.prior){
-   change=body===s.sample?{urgent:true,detail:"Change beyond excerpt limit. Review full document."}:compare(s.sample,body);
+   change=body===s.sample?{urgent:true,detail:"Change beyond excerpt limit. Review full document."}:compare(s.sample,body,s.source_id);
   }
   return {...row,digest:hash,body,...change};
  }catch(e){
@@ -153,3 +185,4 @@ export async function inspect(s,request=fetch){
   return {...row,detail};
  }
 }
+
