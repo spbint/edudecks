@@ -17,8 +17,8 @@ Deno.serve(async(req:Request)=>{
  const job=await rpc("claim",{p_ticket:ticket}).catch(()=>null);
  if(!job)return new Response(null,{status:403});
  const rows=[];
- for(let i=0;i<job.sources.length;i+=5){
-  rows.push(...await Promise.all(job.sources.slice(i,i+5).map((source:unknown)=>inspect(source))));
+ for(let i=0;i<job.sources.length;i+=6){
+  rows.push(...await Promise.all(job.sources.slice(i,i+6).map((source:unknown)=>inspect(source))));
  }
  const saved=await rpc("record",{p_run:job.run,p_rows:rows});
  return Response.json({saved},{status:saved===rows.length?200:500});

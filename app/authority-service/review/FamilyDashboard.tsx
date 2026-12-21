@@ -37,7 +37,7 @@ function Guidance({guide:g}:{guide:Guide}){
   {westVirginia&&<label>West Virginia filing grade<select value={grade} onChange={e=>setGrade(e.target.value)}>
    <option value="">Unknown</option>{Array.from({length:12},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}
   </select></label>}
-  {g.question==="grade"&&choice==="default"&&<p>{g.profile==="US-OR"?"Select a grade to check the Oregon testing milestones.":g.profile==="US-PA"?"Select a grade to check portfolio testing requirements.":"Select a grade to include the corresponding hours guidance."}</p>}
+  {g.question==="grade"&&choice==="default"&&<p>{["US-CO","US-HI","US-ND"].includes(g.profile)?"Choose a grade to review assessment requirements.":g.profile==="US-OR"?"Select a grade to check the Oregon testing milestones.":g.profile==="US-PA"?"Select a grade to check portfolio testing requirements.":"Select a grade to include the corresponding hours guidance."}</p>}
   <div aria-live="polite">{rules.map((r,i)=><div key={i} className={c.line}>
    <strong>{r.label}</strong><small>{labels[r.status]??r.status} · {r.basis}</small>
    {r.routes?.length?<p>Available routes · {r.routes.join(" · ")}</p>:null}
