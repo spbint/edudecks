@@ -7,9 +7,11 @@ type Citation={
  id:string;version:number;title:string;url:string;role:string;state:string;starts:string|null;ends:string|null;
  due:string;observed:string|null;detail:string|null;health:string;changed:boolean;anchor:number|null;
 };
+export const currencyLabels={"D":"Dated instrument or amendment","T":"Provision checked · commencement unresolved","G":"Agency guidance · verify legal basis","V":"Current official text needed","P":"Phased or limited commencement"} as const;
+type Currency={status:keyof typeof currencyLabels;citation:string;review:string;date:string|null;sources:string[];manual:{ids:string[];url:string|null}[]};
 export type Audit={
  dossier?:Record<string,DocumentRecord>;contributed?:boolean;ready?:number;signed?:boolean;firstSigned?:string|null;
- checkpoint?:{evidence?:{
+ checkpoint?:{currency?:Currency;evidence?:{
   provisions?:Record<string,{kind:string;cite:string;url:string|null;scope?:string;edition?:string;dateUrl?:string}>;
   recheck?:{cite:string;summary:string;remaining:string;url:string;timing?:string;action?:string;source?:string;title?:string}|null;
   routes:Record<string,string>;locators:Record<string,string>;prior:"Gap"|"Verify"|"Match";type:string;effective:string|null;extra:{title:string;url:string}[]};asOf:string;rule:string;label:string;finding:"Gap"|"Verify"|"Match";source:string;locator:string;analysis:string;supplement:string|null;windows:number;applicable:number};
@@ -36,7 +38,7 @@ function instruction(ref:Citation){
 }
 type DocumentRecord={
  label:string;mode:string;basis:string;policy:boolean;ready:boolean;recorded:string|null;mine:boolean|null;current:boolean;
- entry:null|{kind:string;url?:string;citation:string;edition:string;starts?:string;ends?:string;dateProof:string;exceptions:string;scope:string}
+ entry:null|{historyUrl?:string;amendment?:string;kind:string;url?:string;citation:string;edition:string;starts?:string;ends?:string;dateProof:string;exceptions:string;scope:string}
 };
 type ReviewProps={region:string;a:Audit;busy:boolean;submit:(v:Assessment)=>void};
 function Provision({region,a,busy,submit,id,item,guidance}:ReviewProps&{id:string;item:DocumentRecord;guidance:boolean}){
@@ -49,6 +51,8 @@ function Provision({region,a,busy,submit,id,item,guidance}:ReviewProps&{id:strin
    <strong>{doc.kind} · {doc.citation} · {doc.edition}</strong>
    {doc.url&&<a href={doc.url} target="_blank" rel="noreferrer">{doc.url} ↗</a>}
    {doc.starts&&<span>{doc.starts} through {doc.ends??"open end"}</span>}
+   {doc.historyUrl&&<a href={doc.historyUrl} target="_blank" rel="noreferrer">Amendment history ↗</a>}
+   {doc.amendment&&<span>Amendments and transitions · {doc.amendment}</span>}
    <span>Date basis · {doc.dateProof}</span><span>Scope · {doc.scope}</span><span>Exceptions · {doc.exceptions}</span>
    <small>{item.mine?"Your submission":"Registrar submission"} · {item.recorded?.slice(0,16)} UTC</small>
    {!item.ready&&<strong>{item.current?"Check the date window and review age.":"The underlying framework or sources changed."}</strong>}
@@ -59,7 +63,7 @@ function Provision({region,a,busy,submit,id,item,guidance}:ReviewProps&{id:strin
    const value=(name:string)=>String(form.get(name)??"").trim();
    submit({region,seq:a.seq,stamp:a.stamp,decision:"attest",note:value("scope"),checks:{},
     entry:{id,kind,citation:value("citation"),edition:value("edition"),dateProof:value("dateProof"),exceptions:value("exceptions"),read:form.has("read"),
-     ...(!policy?{url:value("url"),starts:value("starts"),...(value("ends")?{ends:value("ends")}:{})}:{})}});
+     ...(!policy?{historyUrl:value("historyUrl"),amendment:value("amendment"),url:value("url"),starts:value("starts"),...(value("ends")?{ends:value("ends")}:{})}:{})}});
   }}>
    <fieldset disabled={busy}>
     <legend>{doc?"Replace evidence and reopen review":"Record evidence"}</legend>
@@ -72,6 +76,8 @@ function Provision({region,a,busy,submit,id,item,guidance}:ReviewProps&{id:strin
     <label>{policy?"Policy reference":"Instrument and exact provision"}<input name="citation" required minLength={4} maxLength={800}/></label>
     <label>Version or consolidation checked<input name="edition" required minLength={4} maxLength={800}/></label>
     {!policy&&<>
+     <label>Official amendment history, commencement order or guidance revision URL<input type="url" name="historyUrl" placeholder="https://…" required maxLength={1200}/></label>
+     <label>Identify amendments, savings and affected cohorts, or explain how you checked that none apply<textarea name="amendment" required minLength={24} maxLength={800}/></label>
      <label>{kind==="primary"?"Commencement date":"Guidance applies from"}<input name="starts" type="date" required/></label>
      <label>Last applicable day, if known<input name="ends" type="date"/></label>
     </>}
@@ -87,6 +93,7 @@ function Provision({region,a,busy,submit,id,item,guidance}:ReviewProps&{id:strin
 export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;busy:boolean;submit:(v:Assessment)=>void}){
  const point=a.checkpoint,source=a.refs.find(x=>x.id===point?.source);
  const confirm=a.stage==="Second review";
+ const current=point?.currency;
  const flagged=point?.finding==="Verify"&&!!point.evidence?.recheck?.action;
  const requiredChecks=flagged?{...checks,finding:"I resolved the flagged issue against the operative text and explained the result below."}:checks;
  const held=a.holds.length>0;
@@ -95,6 +102,12 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
   <h3>Regulatory assurance · {a.stage}</h3>
   {point&&<div className={c.reference}>
    <strong>{a.signed?"Assessment signed":point.finding==="Match"?"Selected point aligned":point.finding==="Gap"?"Coverage gap":"Verification needed"} · {point.asOf}</strong>
+   {current&&<div className={c.reference}>
+    <strong>{currencyLabels[current.status]}{current.date?" · "+current.date:""}</strong>
+    <span>{current.citation}</span><p>{current.review}</p>
+    {current.sources.map((url,i)=><a key={url} href={url} target="_blank" rel="noreferrer">{i+1} · {new URL(url).hostname} ↗</a>)}
+    <small>Only the selected rule is compared here. Confirm the applicable version for every rule. Dates refer to the cited instrument or phase.</small>
+   </div>}
    <span>{point.label} · {point.rule}</span>
    <p>{point.analysis}</p>
    <span>{point.locator}</span>
@@ -102,7 +115,7 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
     {point.evidence.recheck?<div>
      <strong>{a.signed?"Independent review recorded":"Independent review pending"}</strong>
      <p>{point.evidence.recheck.action??point.evidence.recheck.remaining}</p>
-     {point.evidence.recheck.timing&&<p>Timing · {point.evidence.recheck.timing}</p>}
+     {!current&&point.evidence.recheck.timing&&<p>Timing · {point.evidence.recheck.timing}</p>}
      {point.evidence.recheck.source&&<a href={point.evidence.recheck.source} target="_blank" rel="noreferrer">{point.evidence.recheck.title} ↗</a>}
      <a href={point.evidence.recheck.url} target="_blank" rel="noreferrer">Review source · 21 December 2026 ↗</a>
     </div>:<small>{point.evidence.type} · {point.evidence.effective?"Cited provision or edition from "+point.evidence.effective:"Commencement not established here"}</small>}
@@ -117,6 +130,7 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
    <summary>Rule evidence · {a.ready??0} current · {Object.keys(point.evidence.locators).length} of {Object.keys(point.evidence.routes).length} with evidence notes</summary>
    <p>Evidence notes identify legislation, agency guidance and product choices. Use the current official text for legal duties. Source addresses and legal conclusions require human verification. Verify the operative edition, scope and exceptions before approval. Access controls come from platform policy.</p>
    {Object.entries(point.evidence.routes).map(([id,ref])=>{
+    const manual=current?.manual.find(m=>m.ids.includes(id));
     const target=a.refs.find(row=>row.id===ref);
     const provision=point.evidence?.provisions?.[id];
     return <div key={id} className={c.reference}>
@@ -127,6 +141,7 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
      <span>{point.evidence?.locators[id]??"Provision still to locate"}</span>
      {provision?.url&&provision.url!==target?.url&&<a href={provision.url} target="_blank" rel="noreferrer">Provision review source ↗</a>}
      {target?<a href={target.url} target="_blank" rel="noreferrer">{target.title} · {target.health} ↗</a>:<span>Source unavailable</span>}
+     {manual&&<p>Direct retrieval was inconclusive on 21 December. Verify this provision manually. {manual.url&&<a href={manual.url} target="_blank" rel="noreferrer">Additional research lead ↗</a>}</p>}
      {a.dossier?.[id]&&<Provision key={id+(a.dossier[id].recorded??"")} item={a.dossier[id]} id={id} region={region} a={a} busy={busy} submit={submit} guidance={provision?.kind==="Guidance"}/>}
     </div>;
    })}

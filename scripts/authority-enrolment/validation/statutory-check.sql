@@ -3,6 +3,23 @@ set local search_path=authority_enrolment_private,pg_catalog;
 do $$
 declare report jsonb:=regulatory_register(gen_random_uuid());
 begin
+ if (select count(distinct x->>'region') from currency_review() x)<>63
+ or has_function_privilege('authenticated','currency_review()','execute')
+ or has_function_privilege('anon','currency_review()','execute')
+ or exists(select from jsonb_array_elements(report) x
+   cross join lateral (select x#>'{audit,checkpoint,currency}' c) v
+   where c->>'region' is distinct from x->>'jurisdiction'
+    or c->>'rule' is distinct from x#>>'{audit,checkpoint,rule}'
+    or coalesce(c->>'status','') not in ('G','T','P','V','D')
+    or ((c->>'status' in ('P','D')) is distinct from (c->>'date' is not null))
+    or coalesce(c#>>'{sources,0}','') not like 'https://%'
+    or length(coalesce(c->>'review',''))<40
+    or exists(select from jsonb_array_elements(c->'manual') m,jsonb_array_elements_text(m->'ids') i
+       where not (x#>'{audit,dossier}' ? i)))
+ or (select count(*) from currency_review() x where x->>'date' is not null)<>17
+ or not exists(select from currency_review() x where x->>'region'='US-NH' and x->>'date'='2026-07-01')
+ or not exists(select from currency_review() x where x->>'region'='AU-VIC' and x->>'date'='2017-06-25')
+ then raise exception 'Currency, permissions or transition evidence';end if;
  if (select count(*) from provision_review() v, jsonb_each(v.entries) e where e.value ? 'dateUrl')<>8
  or (select count(*) from provision_review() v where v.finding ?& array['timing','action','source','title'])<>17
  or exists(select from provision_review_p5() p join provision_review() v using(region),jsonb_each(p.entries) e

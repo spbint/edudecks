@@ -42,10 +42,14 @@ begin
  begin perform record_regulatory(org,first_actor,payload||jsonb_build_object('region','AU-TAS','stamp',a->'stamp'));
  raise exception 'Scope hold bypass';exception when insufficient_privilege then null;end;
  begin perform record_regulatory(org,first_actor,payload);raise exception 'No evidence';exception when insufficient_privilege then null;end;
- doc:='{"kind":"primary","url":"https://example.invalid/test","citation":"Fixture section","edition":"Test edition","starts":"2000-01-01","dateProof":"Synthetic commencement fixture","exceptions":"Synthetic exception fixture","read":true}';
+ doc:='{"kind":"primary","url":"https://example.invalid/test","citation":"Fixture section","edition":"Test edition","starts":"2000-01-01","historyUrl":"https://example.invalid/versions","amendment":"Test only transition and amendments reviewed","dateProof":"Synthetic commencement fixture","exceptions":"Synthetic exception fixture","read":true}';
  select x->'audit' into a from jsonb_array_elements(regulatory_register(org)) x where x->>'jurisdiction'='US-IN';
  begin perform record_regulatory(org,contributor,payload||jsonb_build_object('decision','attest','entry',(doc-array['starts','url'])||'{"id":"term","kind":"policy"}'));
  raise exception 'Policy bypass';exception when insufficient_privilege then null;end;
+ begin perform record_regulatory(org,contributor,payload||jsonb_build_object('decision','attest','entry',(doc-'historyUrl')||'{"id":"term"}'::jsonb));
+ raise exception 'No history citation';exception when invalid_parameter_value then null;end;
+ begin perform record_regulatory(org,contributor,payload||jsonb_build_object('decision','attest','entry',(doc-'amendment')||'{"id":"term"}'::jsonb));
+ raise exception 'No transition explanation';exception when invalid_parameter_value then null;end;
  for key_id in select unnest(array['2000-01-01','2999-01-01']) loop
   perform record_regulatory(org,contributor,payload||jsonb_build_object('decision','attest','entry',doc||jsonb_build_object('id','term','starts',key_id,'ends',key_id)));
   select x->'audit' into a from jsonb_array_elements(regulatory_register(org)) x where x->>'jurisdiction'='US-IN';
@@ -83,7 +87,7 @@ begin
  payload:=payload||'{"seq":1,"decision":"confirm"}';
  begin perform record_regulatory(org,second_actor,payload||'{"note":"Insufficient finding explanation."}');raise exception 'Short finding';exception when insufficient_privilege then null;end;
  perform record_regulatory(org,second_actor,payload);
- if not exists(select from regulatory_reviews where region='US-GA' and authority_id=org and decision='confirm' and evidence#>>'{finding,action}' is not null)
+ if not exists(select from regulatory_reviews where region='US-GA' and authority_id=org and decision='confirm' and evidence#>>'{finding,action}' is not null and evidence#>>'{currency,date}'='2019-07-01')
  then raise exception 'Missing finding snapshot';end if;
  insert into watch_runs(receipt) values(sha256(uuid_send(org))) returning id into n;
  insert into watch_log(run_id,jurisdiction,source_id,version,outcome) values(n,'US-IN','US-IN-ROUTE-KB',1,'changed');
