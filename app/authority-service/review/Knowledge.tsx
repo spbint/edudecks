@@ -4,20 +4,24 @@ import type {ReviewAction} from "../workspace";
 import s from "./review.module.css";
 import c from "./knowledge.module.css";
 
+import {RegulatoryReview,stages,type Audit,type Assessment} from "./RegulatoryReview";
+
 type Brief={
+ audit?:Audit;
  country:string;kind:string;name:string;jurisdiction:string;title:string;topic:string;summary:string;
  transition_note:string;commencement:string|null;researched:string;revisit:string;url:string;source_kind:string;
  status:string;preview:boolean;observed:string|null;health:string;confidence:string;detail:string|null;
  edition:number;version:number;seq:number;baseline:number|null;finding:string|null;reason:string|null;recorded:string|null
 };
 const countries=[["AU","Australia"],["GB","United Kingdom"],["US","United States"]];
-function Entry({row:r,busy,submit}:{row:Brief;busy:boolean;submit:(r:Brief,finding:string,reason:string)=>void}){
+function Entry({row:r,busy,submit,assess}:{assess:(v:Assessment)=>void;row:Brief;busy:boolean;submit:(r:Brief,finding:string,reason:string)=>void}){
  const manual=r.health!=="Current";
  const expired=new Date().toISOString().slice(0,10)>=r.revisit;
  return <section className={s.card}>
   <small>{r.jurisdiction} · {r.kind} · Research edition {r.edition}</small>
   <h2>{r.name}</h2>
   <div className={c.pills}><span>{r.topic}</span><span>{r.confidence}</span><span>{r.preview?"Framework preview":"Research only"}</span></div>
+  {r.audit&&<RegulatoryReview region={r.jurisdiction} a={r.audit} busy={busy} submit={assess}/>}
   <h3>What to check</h3><p>{r.summary}</p>
   <h3>Timing and transitions</h3><p>{r.transition_note}</p>
   <p>Commencement · {r.commencement??"Date unverified"}</p>
@@ -30,7 +34,7 @@ function Entry({row:r,busy,submit}:{row:Brief;busy:boolean;submit:(r:Brief,findi
    <dt>Last attempt</dt><dd>{r.observed?new Date(r.observed).toISOString().slice(0,16).replace("T"," ")+" UTC":"Pending"}</dd>
   </dl>
   {r.finding&&<p>Last local assessment · {r.finding==="checked"?"Checked":r.finding==="manual"?"Manually checked":"Question raised"} · {r.recorded?.slice(0,10)}<br/>{r.reason}</p>}
-  <details key={r.seq}><summary>Record an authority review</summary>
+  <details key={r.seq}><summary>Record a primary reference check</summary>
    <form onSubmit={e=>{
     e.preventDefault();const finding=((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement|null)?.value;
     if(finding)submit(r,finding,String(new FormData(e.currentTarget).get("reason")??""));
@@ -56,32 +60,34 @@ export function Knowledge({action,watch}:{action:ReviewAction;watch:()=>void}){
    .catch(()=>{}).finally(()=>{if(live)wait(false)});
   return ()=>{live=false};
  },[action]);
- async function update(r?:Brief,finding?:string,reason?:string){
+ async function update(r?:Brief,finding?:string,reason?:string,audit?:Assessment){
   wait(true);say("");
   try{
-   const data=r?{jurisdiction:r.jurisdiction,edition:r.edition,seq:r.seq,baseline:r.baseline,finding,reason}:{};
+   if(audit&&audit.note.trim().replace(/\s+/g," ").length<24){say("Add at least 24 characters of evidence or describe the gap.");return}
+   const data=audit?{audit}:r?{jurisdiction:r.jurisdiction,edition:r.edition,seq:r.seq,baseline:r.baseline,finding,reason}:{};
    const response=await action("knowledge",{data});
    if(response.error||!Array.isArray(response.data)){say("Review unavailable. Refresh and verify the source before continuing.");return}
-   set(response.data);say(r?r.name+" assessment recorded.":"Register refreshed.");
+   set(response.data);say(audit?"Framework assessment recorded.":r?r.name+" assessment recorded.":"Register refreshed.");
   }catch{say("Connection interrupted. Refresh before retrying.")}
   finally{wait(false)}
  }
  const visible=rows.filter(r=>(!country||r.country===country)&&
   [r.name,r.jurisdiction,r.title,r.topic,r.summary,r.transition_note].join(" ").toLowerCase().includes(term.trim().toLowerCase())&&
-  (!filter||(filter==="issue"?r.health!=="Current":filter==="preview"?r.preview:filter==="research"?!r.preview:r.confidence===filter)));
+  (!filter||(filter.startsWith("audit/")?r.audit?.stage===filter.slice(6):filter==="issue"?(r.audit?r.audit.failures>0:r.health!=="Current"):filter==="preview"?r.preview:filter==="research"?!r.preview:r.confidence===filter)));
  const selected=visible.find(x=>x.jurisdiction===picked)??visible[0];
  const other=rows.find(x=>x.jurisdiction===compare&&x!==selected);
  return <div className={s.stack}>
   <section className={s.card}>
-   <div className={s.title}><h2>Legislative library</h2><button className={s.secondary} onClick={()=>update()} disabled={busy}>Refresh</button></div>
-   <p>One priority topic per jurisdiction. A current source check means the monitor could read the reference. Only an authority review can confirm the research. Neither changes family obligations.</p>
+   <div className={s.title}><h2>International regulatory assurance</h2><button className={s.secondary} onClick={()=>update()} disabled={busy}>Refresh</button></div>
+   <p>Check every linked source, then review the framework with another registrar. A current monitor result only confirms retrieval. All profiles remain advisory.</p>
+   {rows.length>0&&<div className={c.pills}>{stages.map(stage=><span key={stage}>{stage} · {rows.filter(x=>x.audit?.stage===stage).length}</span>)}</div>}
    <div className={c.countries}>{countries.map(([code,label])=>{
-    const group=rows.filter(x=>x.country===code),current=group.filter(x=>x.health==="Current").length;
+    const group=rows.filter(x=>x.country===code),refs=group.flatMap(x=>x.audit?.refs??[]),current=refs.filter(x=>x.health==="Current").length;
     return <button key={code} aria-pressed={country===code} onClick={()=>{choose(country===code?"":code);pick("")}}>
      <strong>{label}</strong>
      <span>{group.length} briefs · {group.filter(x=>x.preview).length} previews</span>
-     <progress aria-label={label+" primary checks"} value={current} max={group.length||1}/>
-     <span>{current} current · {group.filter(x=>["Registrar checked","Manually checked"].includes(x.confidence)).length} confirmed</span>
+     <progress aria-label={label+" linked sources"} value={current} max={refs.length||1}/>
+     <span>{current}/{refs.length} sources current · {group.filter(x=>x.audit?.stage==="Peer reviewed").length} peer reviewed</span>
     </button>;
    })}</div>
    <div className={s.actions}><button className={s.secondary} onClick={watch}>All monitored sources</button>
@@ -90,18 +96,19 @@ export function Knowledge({action,watch}:{action:ReviewAction;watch:()=>void}){
    <div className={c.filters}>
     <label>Search the register<input type="search" placeholder="Place, topic or requirement" value={term} onChange={e=>search(e.target.value)}/></label>
     <label>Coverage<select value={filter} onChange={e=>limit(e.target.value)}>
-     <option value="">All briefs</option><option value="issue">Monitoring issues</option><option value="preview">Framework preview</option><option value="research">No framework</option>
+     <option value="">All briefs</option><option value="issue">Any monitoring issue</option>
+     <optgroup label="Framework assurance">{stages.map(x=><option key={x} value={"audit/"+x}>{x}</option>)}</optgroup><option value="preview">Framework preview</option><option value="research">No framework</option>
      {["Question raised","Registrar checked","Manually checked","Review due","Recheck edit"].map(x=><option key={x}>{x}</option>)}
     </select></label>
     <label>Jurisdiction<select disabled={!selected} value={selected?.jurisdiction??""} onChange={e=>pick(e.target.value)}>
-     {visible.map(x=><option key={x.jurisdiction} value={x.jurisdiction}>{x.name} · {x.health}</option>)}
+     {visible.map(x=><option key={x.jurisdiction} value={x.jurisdiction}>{x.name} · {x.audit?.stage??x.health}</option>)}
     </select></label>
     <label>Compare with<select value={other?.jurisdiction??""} disabled={!selected} onChange={e=>pair(e.target.value)}>
      <option value="">Single brief</option>{rows.filter(x=>x!==selected).map(x=><option key={x.jurisdiction} value={x.jurisdiction}>{x.name}</option>)}
     </select></label>
    </div>
   </section>
-  {selected?<div className={c.briefs}>{[selected,other].map(x=>x&&<Entry key={x.jurisdiction} row={x} submit={update} busy={busy}/>)}</div>:
+  {selected?<div className={c.briefs}>{[selected,other].map(x=>x&&<Entry key={x.jurisdiction} row={x} assess={audit=>void update(undefined,undefined,undefined,audit)} submit={update} busy={busy}/>)}</div>:
    !busy&&!!rows.length&&<p>No matching jurisdictions. Clear filters to return to the full register.</p>}
  </div>;
 }

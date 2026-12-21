@@ -4,7 +4,7 @@ do $$
 declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); rec jsonb; n bigint;
 begin
  insert into organisations(id,name) values(a,'Research A'),(b,'Research B');
- if jsonb_array_length(coverage(a))<>63 or (select count(*) from watch_groups)<>108
+ if jsonb_array_length(coverage(a))<>63 or (select count(*) from watch_groups)<>112
  or (select count(*) from jurisdictions where country='US' and kind='district' and code='US-DC')<>1
  or (select count(*) from jsonb_array_elements(coverage(a)) j where j->>'preview'='true')<>63
  or exists(select from framework_sources f join legal_sources l using(jurisdiction,source_id,version) where f.source_id like '%-KB' and l.status<>'reference' and not (f.source_id='GB-WLS-REFORM-KB' and l.status='watch'))

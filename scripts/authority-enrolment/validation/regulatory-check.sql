@@ -1,0 +1,54 @@
+begin;
+set local search_path=authority_enrolment_private,pg_catalog;
+do $$
+declare org uuid:=gen_random_uuid(); other_org uuid:=gen_random_uuid(); first_actor uuid:=gen_random_uuid(); second_actor uuid:=gen_random_uuid();
+ data jsonb; a jsonb; payload jsonb; j jsonb; p record; r jsonb; n bigint; d date; overrides jsonb;
+begin
+ insert into organisations(id,name) values(org,'Assurance A'),(other_org,'Assurance B');
+ if has_function_privilege('authenticated','record_regulatory(uuid,uuid,jsonb)','execute')
+ or has_function_privilege('anon','public.authority_knowledge(uuid,jsonb)','execute')
+ or has_function_privilege('authenticated','regulatory_register(uuid)','execute')
+ or has_table_privilege('authenticated','regulatory_reviews','select') then raise exception 'Private access';end if;
+ data:=regulatory_register(org);
+ if jsonb_array_length(data)<>63 or (select sum(jsonb_array_length(v#>'{audit,refs}')) from jsonb_array_elements(data) v)<>112
+ or exists(select from jsonb_array_elements(data) v where v#>>'{audit,enforceable}' is distinct from 'false'
+   or v#>>'{audit,violations}' is distinct from '0' or v#>>'{audit,unmapped}' is distinct from '0'
+   or v#>>'{audit,focus}' is null or v#>>'{audit,stage}'='Peer reviewed')
+ then raise exception 'Register incomplete';end if;
+ for p in select * from preview_packs where profile<>'EXAMPLE' loop
+  d:=greatest(p.valid_from,date '2026-12-21');
+  select coalesce(jsonb_object_agg(x->>'id',true),'{}') into overrides from jsonb_array_elements(p.rules) x where x->>'mode'='local';
+  j:=evaluate_pack(p.profile,p.revision,d,jsonb_build_object('local',overrides));
+  for r in select value from jsonb_array_elements(p.rules) where value->>'mode'<>'local' loop
+   begin perform evaluate_pack(p.profile,p.revision,d,jsonb_build_object('local',jsonb_build_object(r->>'id',false)));
+    raise exception 'Unlocked % %',p.profile,r->>'id'; exception when insufficient_privilege then null; end;
+  end loop;
+  if p.profile<>'AU-VIC' then
+   begin perform pathway_slot(p.profile,'area',(pathway_areas())[1],null);
+   raise exception 'Victorian pathway leaked';exception when invalid_parameter_value then null;end;
+  end if;
+ end loop;
+ j:=harmonise(org,'{"profiles":["US-AL","US-TN","US-IA"],"fullYear":true,"facts":{"al_route":1,"tn_route":1,"grade":5}}');
+ if j->'benchmarks'<>'[]' or j->>'enforceable'<>'false' then raise exception 'Invented quantity';end if;
+ select x->'audit' into a from jsonb_array_elements(data) x where x->>'jurisdiction'='US-IN';
+ payload:=jsonb_build_object('region','US-IN','stamp',a->'stamp','seq',0,'note','Section reference and dates checked in test only','decision','review');
+ begin perform record_regulatory(org,first_actor,payload);raise exception 'Unchecked';exception when insufficient_privilege then null;end;
+ payload:=payload||'{"checks":{"sources":true,"dates":true,"scope":true,"exceptions":true,"controls":true}}';
+ select x->'audit' into a from jsonb_array_elements(data) x where x->>'jurisdiction'='AU-TAS';
+ begin perform record_regulatory(org,first_actor,payload||jsonb_build_object('region','AU-TAS','stamp',a->'stamp'));
+ raise exception 'Scope hold bypass';exception when insufficient_privilege then null;end;
+ perform record_regulatory(org,first_actor,payload);
+ begin perform record_regulatory(org,second_actor,payload);raise exception 'Replay';exception when sqlstate 'PT409' then null;end;
+ payload:=payload||'{"seq":1,"decision":"confirm"}';
+ begin perform record_regulatory(org,first_actor,payload);raise exception 'Self confirmation';exception when insufficient_privilege then null;end;
+ perform record_regulatory(org,second_actor,payload);
+ if not regulatory_register(org) @> '[{"jurisdiction":"US-IN","audit":{"stage":"Peer reviewed","enforceable":false}}]'
+ or regulatory_register(other_org) @> '[{"audit":{"stage":"Peer reviewed"}}]' then raise exception 'Review scope';end if;
+ insert into watch_runs(receipt) values(sha256(uuid_send(org))) returning id into n;
+ insert into watch_log(run_id,jurisdiction,source_id,version,outcome) values(n,'US-IN','US-IN-ROUTE-KB',1,'changed');
+ insert into watch_runs(receipt) values(sha256(uuid_send(other_org))) returning id into n;
+ insert into watch_log(run_id,jurisdiction,source_id,version,outcome) values(n,'US-IN','US-IN-ROUTE-KB',1,'unchanged');
+ if not regulatory_register(org) @> '[{"jurisdiction":"US-IN","audit":{"stage":"Investigate","fresh":false}}]' then raise exception 'Secondary change lost';end if;
+ begin delete from regulatory_reviews;raise exception 'Mutable';exception when sqlstate 'PT409' then null;end;
+end $$;
+rollback;

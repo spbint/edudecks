@@ -8,7 +8,7 @@ for(const host of [
  "www.act.gov.au",
  "service.nt.gov.au","nt.gov.au","www.sa.gov.au",
  "www.gov.wales",
- "www.gov.scot",
+ "www.gov.scot","oer.tas.gov.au",
  "www.ksde.gov","www.cga.ct.gov","mca.legmt.gov","sdlegislature.gov","legislature.vermont.gov",
  "www.akleg.gov","www.sde.idaho.gov","www.nj.gov","edu.wyoming.gov",
  "hawaiipublicschools.org","apps.legislature.ky.gov","regs.maryland.gov",
@@ -89,8 +89,8 @@ export function compare(old,body){
  const urgent=[old,body].some(x=>keywords.test(x.slice(Math.max(0,start-35),x.length-end+35)));
  return {urgent,before_text:passage(old),after_text:passage(body),detail:urgent?"Requirement or timing language nearby":"Page text changed"};
 }
-async function download(url,request){
- const signal=AbortSignal.timeout(18000);
+async function download(url,request,signal){
+
  for(let hop=0;hop<4;hop++){
   const u=new URL(url);
   if(u.protocol!=="https:"||!hosts.has(u.hostname)||u.port||u.username||u.password)throw Error("Unapproved address");
@@ -112,7 +112,17 @@ async function download(url,request){
 export async function inspect(s,request=fetch){
  const row={source_id:s.source_id,jurisdiction:s.jurisdiction,version:s.version};
  try{
-  const {bytes,type}=await download(s.url,request);
+  // Keep both attempts inside the original budget. Never retry a policy rejection.
+  const deadline=AbortSignal.timeout(18000);
+  let response;
+  try{
+   response=await download(s.url,request,deadline);
+  }catch(error){
+   if(deadline.aborted||!(error instanceof TypeError||/^HTTP (502|504)$/.test(error.message)))throw error;
+   await new Promise(done=>setTimeout(done,250));
+   response=await download(s.url,request,deadline);
+  }
+  const {bytes,type}=response;
   const pdf=new TextDecoder().decode(bytes.slice(0,5))==="%PDF-";
   if(pdf){
    if(!new TextDecoder().decode(bytes.slice(-2048)).includes("%%EOF"))throw Error("Incomplete PDF");
@@ -132,6 +142,10 @@ export async function inspect(s,request=fetch){
   return {...row,digest:hash,body,...change};
  }catch(e){
   const reason=/^(HTTP \d+|Unapproved address|Redirect limit|Document over 5 MB|Incomplete PDF|Unexpected document type|Content needs manual verification)$/.test(e.message)?e.message:"Network or timeout";
-  return {...row,detail:reason};
+  const detail=reason!=="Network or timeout"?reason:
+   e.name==="TimeoutError"||e.name==="AbortError"?"Request timed out":
+   /certificate|tls/i.test(e.message)?"TLS connection failed":
+   /dns|resolve/i.test(e.message)?"DNS lookup failed":"Network or timeout";
+  return {...row,detail};
  }
 }

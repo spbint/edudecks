@@ -22,3 +22,19 @@ test("PDF replacement requires review and malformed documents fail",async()=>{
  assert.ok(b.urgent);assert.notEqual(a.digest,b.digest);assert.equal(b.before_text,a.body);
  assert.equal((await inspect(source,async()=>new Response("%PDF-1.7"))).digest,undefined);
 });
+test("Retry a transient connection only within the same time budget",async()=>{
+ let calls=0,signal;
+ const r=await inspect(source,async(url,options)=>{
+  if(!calls++){signal=options.signal;throw new TypeError("connection closed")}
+  assert.equal(options.signal,signal);
+  return page(30)();
+ });
+ assert.ok(r.digest);assert.equal(calls,2);
+});
+test("Access refusals are final and connection details remain private",async()=>{
+ let calls=0;
+ const blocked=await inspect(source,async()=>{calls++;return new Response(null,{status:403})});
+ assert.equal(calls,1);assert.equal(blocked.detail,"HTTP 403");
+ const failure=await inspect(source,async()=>{throw Error("TLS certificate failure private endpoint")});
+ assert.equal(failure.detail,"TLS connection failed");assert.equal(failure.digest,undefined);
+});
