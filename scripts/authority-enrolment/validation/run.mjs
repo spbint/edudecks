@@ -61,7 +61,8 @@ const migrations=[
 '20261221160000_governance_us_completion',
 '20261221170000_governance_regulatory_assurance',
 '20261221180000_governance_four_frameworks',
-'20261221190000_governance_source_resilience'];
+'20261221190000_governance_source_resilience',
+'20261221200000_governance_statutory_audit'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -117,6 +118,7 @@ try{
  await db.exec(sql('regulatory-check.sql'));pass('International assurance');
  await db.exec(sql('four-frameworks-check.sql'));pass('Four framework checks');
  await db.exec(sql('resilience-check.sql'));pass('Source resilience');
+ await db.exec(sql('statutory-check.sql'));pass('Statutory audit');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])

@@ -7,6 +7,7 @@ type Citation={
  due:string;observed:string|null;detail:string|null;health:string;changed:boolean;anchor:number|null;
 };
 export type Audit={
+ checkpoint?:{asOf:string;rule:string;label:string;finding:"Gap"|"Verify"|"Match";source:string;locator:string;analysis:string;supplement:string|null;windows:number;applicable:number};
  milestones:{date:string;label:string;active:boolean}[];stage:string;focus:string;revision:number;refs:Citation[];failures:number;undated:number;total:number;
  local:number;conditional:number;alternatives:number;unmapped:number;violations:number;holds:string[];
  stamp:string;seq:number;decision:string|null;note:string|null;prior:string|null;recorded:string|null;own:boolean;fresh:boolean
@@ -29,11 +30,20 @@ function instruction(ref:Citation){
  return "Check the official publication manually and verify the next scheduled result.";
 }
 export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;busy:boolean;submit:(v:Assessment)=>void}){
+ const point=a.checkpoint,source=a.refs.find(x=>x.id===point?.source);
  const confirm=a.stage==="Second review";
  const held=a.holds.length>0;
  const evidence=confirm&&a.own;
  return <section className={c.audit} aria-label={region+" regulatory assurance"}>
   <h3>Regulatory assurance · {a.stage}</h3>
+  {point&&<div className={c.reference}>
+   <strong>{point.finding==="Match"?"Selected point aligned":point.finding==="Gap"?"Coverage gap":"Verification needed"} · {point.asOf}</strong>
+   <span>{point.label} · {point.rule}</span>
+   <p>{point.analysis}</p>
+   {source&&<a href={source.url} target="_blank" rel="noreferrer">{point.locator} · {source.health} ↗</a>}
+   {point.supplement&&<a href={point.supplement} target="_blank" rel="noreferrer">Additional research source · outside automated checks ↗</a>}
+   <small>One comparison in a preview with {point.applicable} required or prohibited entries and {point.windows} calculated windows. Full legal verification remains open.</small>
+  </div>}
   <p>{a.focus}</p>
   {a.milestones.map(m=><p key={m.date}><strong>{m.date} · {m.active?"In effect for review":"Upcoming"}</strong><br/>{m.label}</p>)}
   {held&&<ul>{a.holds.map(t=><li key={t}>{t}</li>)}</ul>}
