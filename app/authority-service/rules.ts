@@ -1,7 +1,7 @@
 export type Rule={
  id:string;label:string;basis:string;owner:string;module:string;
  mode:"safeguard"|"local"|"optional"|"required"|"prohibited";
- when?:Record<string,boolean|number>;window?:{anchor:string;start:number;end:number};
+ when?:Record<string,boolean|number>;window?:{anchor:string;start:number;end:number;calculation?:string};
  handling?:string;choices?:string[];
 };
 export type Profile={
@@ -19,7 +19,11 @@ export const factNames:Record<string,string>={
  special_school:"Withdrawing from a special school (SEN placement)",continuing:"Continuing an existing program",selected:"Selected for review",
  approved_exemption:"Exemption already approved for this review",previous_school:"Previously enrolled",
  district_service:"Participating in a district service",grade:"Grade",age:"Age",
- expiry:"Current program expiry",registration:"Registration date",request:"Request date",term_end:"End of term"
+ nsw_prior:"NSW · Same applicant previously registered this child",wa_leaver:"WA · Leaving a WA school",
+ wa_new_year:"WA · Registering for the start of a school year",nt_request:"NT · Additional information requested",
+ nt_change:"NT · Program changed or ceased",nt_senior:"NT · Year 11 or 12",act_request:"ACT · Materials requested",
+ departure:"WA · Date of leaving school",school_year:"WA · Any date in the intended school year",
+ change_date:"NT · Date of change or cessation",expiry:"Current program expiry",registration:"Registration date",request:"Request date",term_end:"End of term"
 };
 export function fieldsFor(rules:Rule[]){
  const facts=new Set<string>(),dates=new Set<string>();

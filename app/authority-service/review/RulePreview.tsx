@@ -22,6 +22,7 @@ function Output({value:v}:{value:Preview}){
    <strong>{labels[r.status]??r.status} · {r.label}</strong>
    <small>{r.owner} · {r.module} · {r.mode}</small>
    <p>{r.reason} {r.missing.map(k=>factNames[k]??k).join(", ")}</p>
+   {!r.opens&&r.due&&<p>Due by {r.due}</p>}
    {r.opens&&<p>From {r.opens} through {r.due} inclusive</p>}
    {["required","optional","in_window","upcoming","local"].includes(r.status)&&<>
     {r.handling&&<p>{handling[r.handling]}</p>}

@@ -6,7 +6,7 @@ for(const host of [
  "www.education.sa.gov.au",
  "www.education.wa.edu.au",
  "www.act.gov.au",
- "service.nt.gov.au",
+ "service.nt.gov.au","nt.gov.au","www.sa.gov.au",
  "www.gov.wales",
  "www.gov.scot",
  "www.eani.org.uk",
