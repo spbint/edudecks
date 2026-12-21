@@ -16,6 +16,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST"||!ticket||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(ticket))return new Response(null,{status:403});
  const job=await rpc("claim",{p_ticket:ticket}).catch(()=>null);
  if(!job)return new Response(null,{status:403});
+ if(!job.sources?.length)return Response.json({saved:0});
  // Refill each of six slots as soon as a source finishes, including uneven batches.
  const rows:Awaited<ReturnType<typeof inspect>>[]=[];
  let next=0;

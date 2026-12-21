@@ -89,11 +89,13 @@ export function compare(old,body){
  const urgent=[old,body].some(x=>keywords.test(x.slice(Math.max(0,start-35),x.length-end+35)));
  return {urgent,before_text:passage(old),after_text:passage(body),detail:urgent?"Requirement or timing language nearby":"Page text changed"};
 }
-async function download(url,request,signal){
+async function download(original,request,signal){
+ let url=original;
 
  for(let hop=0;hop<4;hop++){
   const u=new URL(url);
   if(u.protocol!=="https:"||!hosts.has(u.hostname)||u.port||u.username||u.password)throw Error("Unapproved address");
+  if(hop && u.pathname==="/" && new URL(original).pathname!=="/" && !u.search)throw Error("Publication moved or missing");
   const r=await request(u,{signal,redirect:"manual",headers:{"User-Agent":"MyLearna-Governance/1.0 (public education source monitoring)"}});
   if(r.status>=300&&r.status<400&&r.headers.has("location")){
    await r.body?.cancel();url=new URL(r.headers.get("location"),u).href;continue;
@@ -118,7 +120,7 @@ export async function inspect(s,request=fetch){
   try{
    response=await download(s.url,request,deadline);
   }catch(error){
-   if(deadline.aborted||!(error instanceof TypeError||/^HTTP (502|504)$/.test(error.message)))throw error;
+   if(deadline.aborted||/certificate|tls/i.test(error.message)||!(error instanceof TypeError||/^HTTP (502|504)$/.test(error.message)))throw error;
    await new Promise(done=>setTimeout(done,250));
    response=await download(s.url,request,deadline);
   }
@@ -132,6 +134,8 @@ export async function inspect(s,request=fetch){
   }
   if(/pdf(?:-1)?(?:#|$)/i.test(s.url)||!type.toLowerCase().includes("html"))throw Error("Unexpected document type");
   const raw=new TextDecoder().decode(bytes),text=visible(raw);
+  if(/<(?:title|h1)\b[^>]*>[^<]{0,100}(?:\b404\b|page (?:not found|has moved)|document (?:not found|removed)|resource gone)/i.test(raw)
+    ||/page not found|this publication has moved/i.test(text.slice(0,250)))throw Error("Publication moved or missing");
   if(text.length<250||/captcha|access denied|just a moment|page not found|verify you are human|request rejected|enable javascript to continue/i.test(text.slice(0,600))
     ||!/educat|school|instruct|learning|legislation/i.test(text))throw Error("Content needs manual verification");
   const hash=await digest(encoder.encode(text)),body=Array.from(text).slice(0,145000).join("");
@@ -141,7 +145,7 @@ export async function inspect(s,request=fetch){
   }
   return {...row,digest:hash,body,...change};
  }catch(e){
-  const reason=/^(HTTP \d+|Unapproved address|Redirect limit|Document over 5 MB|Incomplete PDF|Unexpected document type|Content needs manual verification)$/.test(e.message)?e.message:"Network or timeout";
+  const reason=/^(HTTP \d+|Publication moved or missing|Unapproved address|Redirect limit|Document over 5 MB|Incomplete PDF|Unexpected document type|Content needs manual verification)$/.test(e.message)?e.message:"Network or timeout";
   const detail=reason!=="Network or timeout"?reason:
    e.name==="TimeoutError"||e.name==="AbortError"?"Request timed out":
    /certificate|tls/i.test(e.message)?"TLS connection failed":

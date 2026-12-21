@@ -38,3 +38,15 @@ test("Access refusals are final and connection details remain private",async()=>
  const failure=await inspect(source,async()=>{throw Error("TLS certificate failure private endpoint")});
  assert.equal(failure.detail,"TLS connection failed");assert.equal(failure.digest,undefined);
 });
+test("A publisher homepage or soft 404 cannot replace a publication",async()=>{
+ const moved=await inspect(source,async()=>Response.redirect("https://www.gov.uk/"));
+ const missing=await inspect(source,async()=>new Response("<title>404 | Department</title>"+"Education ".repeat(55),{headers:{"content-type":"text/html"}}));
+ for(const row of [moved,missing]){
+  assert.equal(row.detail,"Publication moved or missing");assert.equal(row.digest,undefined);
+ }
+});
+test("Do not retry TLS failures or expose the destination",async()=>{
+ let attempts=0;
+ const row=await inspect(source,async()=>{attempts++;throw new TypeError("TLS certificate invalid at private endpoint")});
+ assert.equal(attempts,1);assert.equal(row.detail,"TLS connection failed");
+});
