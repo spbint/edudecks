@@ -51,7 +51,8 @@ const migrations=[
 '20261221080000_governance_knowledge',
 '20261221081000_governance_manual_checks',
 '20261221090000_governance_harmonisation',
-'20261221100000_governance_australia'];
+'20261221100000_governance_australia',
+'20261221110000_governance_uk'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -98,6 +99,7 @@ try{
  await db.exec(sql('knowledge-check.sql'));pass('Coverage checks');
  await db.exec(sql('harmonisation-check.sql'));pass('Harmonisation checks');
  await db.exec(sql('australia-check.sql'));pass('Australian coverage checks');
+ await db.exec(sql('uk-check.sql'));pass('UK coverage checks');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])

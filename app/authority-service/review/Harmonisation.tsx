@@ -19,9 +19,10 @@ const topics:Record<string,string>={records:"Learning records",weekly:"Weekly in
 const statuses:Record<string,string>={safeguard:"Protected",required:"Mandatory",optional:"Family choice",local:"Staff option on",
  disabled:"Staff option off",review:"Check facts",in_window:"Window open",upcoming:"Upcoming",blocked:"Prohibited"};
 const labels:Record<string,string>={required:"Mandatory",safeguard:"Safeguard",prohibited:"Prohibited",local:"Discretionary",optional:"Optional"};
+const uk=["special_school","attendance_order","sc_withdrawal","welsh_roll","welsh_placement","welsh_aln","ni_on_roll","ni_statement"];
 const australia=["nsw_prior","act_request","wa_leaver","wa_new_year","nt_request","nt_change","nt_senior"];
 const dates=["registration","departure","school_year","request","change_date"];
-const questions=["continuing","selected","approved_exemption","special_school"];
+const questions=["continuing","selected","approved_exemption"];
 function Cell({rows}:{rows:Row[]}){
  if(!rows.length)return <span className={c.muted}>No matching rule</span>;
  if(rows.length>1&&rows.every(x=>x.topic==="hours"&&x.status==="review"))
@@ -38,7 +39,7 @@ function Cell({rows}:{rows:Row[]}){
 }
 export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(key:string)=>void}){
  const [data,set]=useState<Report>(),[busy,wait]=useState(true),[error,warn]=useState("");
- const [australiaOnly,restrict]=useState(false);
+ const [region,restrict]=useState("");
  const [scope,save]=useState<string[]>([]),[mode,filter]=useState(""),[dirty,mark]=useState(false);
  useEffect(()=>{
   let live=true;
@@ -48,9 +49,9 @@ export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(k
  },[action]);
  async function run(form:FormData){
   const facts:Record<string,number|boolean>={};
-  for(const name of [...questions,...australia])if(form.get(name))facts[name]=form.get(name)==="yes";
+  for(const name of [...questions,...uk,...australia])if(form.get(name))facts[name]=form.get(name)==="yes";
   if(form.get("grade"))facts.grade=Number(form.get("grade"));
-  const profiles=form.has("australiaOnly")?(data?.regions.filter(r=>r.code.startsWith("AU-")).map(r=>r.code)??[]):[...new Set(["primary","secondary"].map(k=>String(form.get(k)??"")).filter(Boolean))];
+  const profiles=form.get("region")?(data?.regions.filter(r=>r.code.startsWith(String(form.get("region"))+"-")).map(r=>r.code)??[]):[...new Set(["primary","secondary"].map(k=>String(form.get(k)??"")).filter(Boolean))];
   wait(true);warn("");
   try{
    const response=await action("harmonise",{data:{profiles,facts,...Object.fromEntries(dates.filter(k=>form.get(k)).map(k=>[k,form.get(k)])),fullYear:form.has("fullYear"),...(form.get("expiry")?{expiry:form.get("expiry")}:{})}});
@@ -74,8 +75,12 @@ export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(k
    <form onChange={()=>mark(true)} onSubmit={e=>{e.preventDefault();void run(new FormData(e.currentTarget))}}>
     <fieldset disabled={busy} className={c.grid}>
      <legend>Choose a regional group, one or two jurisdictions, or leave blank for all rule packs</legend>
-     <label className={s.check}><input type="checkbox" name="australiaOnly" checked={australiaOnly} onChange={e=>restrict(e.target.checked)}/>All Australian states and territories</label>
-     {["primary","secondary"].map((k,i)=><label key={k}>{i?"Compare with":"Jurisdiction"}<select name={k} disabled={australiaOnly}>
+     <label>Comparison group<select name="region" value={region} onChange={e=>restrict(e.target.value)}>
+      <option value="">Individual selection or all profiles</option>
+      <option value="AU">All Australian states and territories</option>
+      <option value="GB">All four UK nations</option>
+     </select></label>
+     {["primary","secondary"].map((k,i)=><label key={k}>{i?"Compare with":"Jurisdiction"}<select name={k} disabled={!!region}>
       <option value="">No selection</option>{regions.map(r=><option key={r.code} value={r.code}>{r.name} · {available(r.code)?"Preview":"Brief only"}</option>)}
      </select></label>)}
      <label>Grade<select name="grade"><option value="">Unknown</option>{Array.from({length:12},(_,i)=><option key={i}>{i+1}</option>)}</select></label>
@@ -84,6 +89,13 @@ export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(k
       <option value="">Unknown</option><option value="yes">Yes</option><option value="no">No</option></select></label>)}
      <label className={s.check}><input type="checkbox" name="fullYear"/>Full year of provision</label>
     </fieldset>
+    <details><summary>United Kingdom withdrawal and support</summary>
+     <p>Check commencement and local regulations before applying new registration or consent duties in England and Wales. These previews do not activate them.</p>
+     <fieldset className={c.grid} disabled={busy}>
+      {uk.map(k=><label key={k}>{factNames[k]}<select name={k}><option value="">Unknown</option>
+       <option value="yes">Yes</option><option value="no">No</option></select></label>)}
+     </fieldset>
+    </details>
     <details><summary>Australian application and reporting circumstances</summary>
      <fieldset className={c.grid} disabled={busy}>
       {australia.map(k=><label key={k}>{factNames[k]}<select name={k}><option value="">Unknown</option>
