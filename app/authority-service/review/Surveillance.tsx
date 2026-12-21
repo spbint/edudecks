@@ -8,7 +8,10 @@ type Source={jurisdiction:string;source_id:string;title:string;url:string;status
  last_success:string|null;outcome:string|null;stale:boolean;detail:string|null;version:number};
 type Signal={run_id:number;jurisdiction:string;source_id:string;priority:string;observed:string;previous_excerpt:string|null;
  revised_excerpt:string|null;detail:string;resolution:string|null;rationale:string|null;version:number};
-type Report={region:string|null;register:number;sources:Source[];signals:Signal[]};
+type Recovery={source:string;version:number;run:number;seq:number;attempts:number;successes:number;streak:number;urgent:boolean;
+ remedy:string;state:string;operation:string|null;reason:string|null;recorded:string|null;expiry:string|null;alternate:string|null;
+ independent:boolean;options:{source:string;run:number|null;eligible:boolean;lead:string|null}[]};
+type Report={recovery:Recovery[];region:string|null;register:number;sources:Source[];signals:Signal[]};
 const time=(x:string|null)=>x?new Date(x).toLocaleString("en-AU",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})+" UTC":"No check recorded";
 const issue=(x:Source)=>x.stale||x.outcome==="failed";
 
@@ -45,6 +48,7 @@ export function Surveillance({action,navigate}:{action:ReviewAction;navigate:(vi
    const r=await action("surveillance",{data});
    if(r.error){say("Could not update this register. Refresh and check your access and the latest review.");return}
    set(r.data as Report);
+   if(data.recovery)say("Source review saved for this authority. Original checks and family rules are unchanged.");
    if(data.decision)say(data.decision==="escalate"?"Escalation recorded. Check the source in Assurance before proposing guidance.":"Review recorded for this authority.");
   }catch{say("Connection interrupted. Refresh to confirm the latest status.")}
   finally{wait(false)}
@@ -88,13 +92,6 @@ export function Surveillance({action,navigate}:{action:ReviewAction;navigate:(vi
    <p>{scope.learners} active linked general files in this authority. Check individual conditions and exemptions before applying any change.</p>
    <details><summary>Family guidance to check in {region}</summary><ul>{scope.rules.map(x=><li key={x}>{x}</li>)}</ul></details>
   </section>}
-  {!!failed.length&&<section className={s.card}>
-   <h2>Manual checks needed</h2>
-   <p>A failed check or a gap of over 30 hours needs attention. The last successful baseline is retained.</p>
-   <details><summary>Show affected sources</summary>{failed.map(x=><p key={x.source_id}><strong>{x.jurisdiction} · </strong>
-    <a href={x.url} target="_blank" rel="noreferrer">{x.title}</a> · {x.outcome==="failed"?x.detail:"Stale or missing check"}
-    <br/><small>Last success · {time(x.last_success)}</small></p>)}</details>
-  </section>}
   <section className={s.card}>
    <h2>Jurisdiction comparison</h2>
    <p>Recent edits cover 30 days. Unresolved local edits remain in the queue. Select a jurisdiction to filter the results below.</p>
@@ -109,6 +106,7 @@ export function Surveillance({action,navigate}:{action:ReviewAction;navigate:(vi
     })}
    </div>
   </section>
+  <RecoveryQueue report={report} filter={filter} busy={busy} refresh={refresh}/>
   <section className={s.card}>
    <h2>Review queue</h2>
    <p>Priority indicates a PDF replacement, a long document change or wording near a requirement or deadline. Verify the complete source before deciding whether legal obligations changed.</p>
@@ -147,4 +145,67 @@ export function Surveillance({action,navigate}:{action:ReviewAction;navigate:(vi
    </p>)}
   </section>
  </div>;
+}
+
+function RecoveryQueue({report,filter,busy,refresh}:{report:Report;filter:string;busy:boolean;refresh:(data:Record<string,unknown>)=>Promise<void>}){
+ const [mode,choose]=useState("Issues");
+ const index=new Map(report.sources.map(x=>[x.source_id,x]));
+ const rows=(report.recovery??[]).filter(r=>{
+  const x=index.get(r.source);
+  if(!x||filter!=="all"&&x.jurisdiction!==filter)return false;
+  if(mode==="Urgent")return r.urgent;
+  if(mode==="Fallbacks")return !!r.alternate;
+  if(mode==="All checks")return true;
+  return issue(x);
+ }).sort((a,b)=>Number(b.urgent)-Number(a.urgent)||b.streak-a.streak);
+ return <section className={s.card}>
+  <h2>Source recovery · {filter==="all"?"All jurisdictions":filter}</h2>
+  <p>Urgent items include missing publications, overdue checks, escalations and three consecutive failures.
+   Transient failures get one scheduled follow-up six hours after the daily sweep. A manual check or fallback lasts up to 30 days.</p>
+  <div className={c.grid}>{["Issues","Urgent","Fallbacks","All checks"].map(m=>
+   <button key={m} aria-pressed={m===mode} onClick={()=>choose(m)}>{m}</button>)}</div>
+  <p>{rows.length} sources · Reliability covers the last 10 attempts at most, including retries.</p>
+  {rows.map(r=>{
+   const x=index.get(r.source)!;
+   const options=r.options.filter(o=>o.eligible);
+   const review=r.state==="Awaiting second reviewer";
+   return <details className={c.signal} key={[r.source,r.version,r.seq,r.run].join("-")}>
+    <summary>{r.urgent?"Urgent · ":""}{r.source} · {r.remedy} · {r.state} · {r.successes}/{r.attempts} successful</summary>
+    <h3><a href={x.url} target="_blank" rel="noreferrer">{x.title}</a></h3>
+    <p>{x.detail??"No result"} · {r.streak} consecutive failures in window · Last success · {time(x.last_success)}</p>
+    {r.operation&&<p>Last action · {r.operation} {r.alternate} · {time(r.recorded)}<br/>{r.reason}
+     {r.expiry&&<><br/>Review by {time(r.expiry)}</>}</p>}
+    {issue(x)&&<>
+     <p>Check the exact provision and effective date. Related publications may cover only part of the requirement. A second registrar must confirm a proposed fallback.</p>
+     {!r.options.length&&<p>No other registered reference. Check directly with the publisher.</p>}
+     {r.options.map(o=><p key={o.source}>
+      <a href={index.get(o.source)?.url} target="_blank" rel="noreferrer">{o.source} · {index.get(o.source)?.title}</a>
+      {o.lead&&" · "+o.lead} · {o.eligible?"Available for comparison":"Access or change review needed"}</p>)}
+     {x.jurisdiction===report.region?<form onSubmit={e=>{
+      e.preventDefault();
+      const recovery=((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement|null)?.value;
+      if(!recovery)return;
+      const form=new FormData(e.currentTarget);
+      const alt=options.find(o=>o.source===(recovery==="verify"?r.alternate:form.get("alternate")));
+      void refresh({recovery,register:report.register,source:r.source,version:r.version,seq:r.seq,run:r.run,
+       reason:form.get("reason"),alternate:alt?.source,checked:alt?.run});
+     }}>
+      <label>Publication, section, date checked and limits of coverage
+       <textarea required minLength={12} maxLength={800} name="reason" placeholder="Exclude personal information"/></label>
+      {!!options.length&&!review&&<label>Proposed fallback <select name="alternate">
+       {options.map(o=><option key={o.source}>{o.source}</option>)}</select></label>}
+      {review&&!r.independent&&<p>Another registrar must verify this proposal.</p>}
+      <div className={s.actions}>
+       {!!options.length&&!review&&<button disabled={busy} className={s.primary} value="nominate">Propose fallback</button>}
+       {review&&r.independent&&<button disabled={busy} className={s.primary} value="verify">Verify {r.alternate}</button>}
+       <button disabled={busy} className={s.secondary} value="manual">Record manual check of original</button>
+       <button disabled={busy} className={s.secondary} value="escalate">Escalate in queue</button>
+       {!!r.seq&&<button disabled={busy} className={s.secondary} value="withdraw">Withdraw decision</button>}
+      </div>
+      <small>Each action replaces the current decision and preserves the audit history. Escalation stays in this queue.</small>
+     </form>:<p>Comparison only · A registrar mapped to {x.jurisdiction} can record decisions.</p>}
+    </>}
+   </details>;
+  })}
+ </section>;
 }
