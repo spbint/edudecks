@@ -1,4 +1,5 @@
 "use client";
+import {scOptions} from "../rules";
 import {useEffect,useState} from "react";
 import type {ReviewAction} from "../workspace";
 import {ordered,progress,type Destination,type FamilyData,type Guide} from "../family";
@@ -9,7 +10,8 @@ import {states} from "./queue";
 import s from "./review.module.css";
 import c from "./family.module.css";
 
-const questions={
+const questions:Record<string,string>={
+ ...factNames,
  ri_home_test:"Rhode Island · Has the committee agreed to testing at home?",
  sc_withdrawal:"Scotland · Leaving a public school in this council area? Answer no for a closed school or after completing primary before starting secondary.",
  welsh_roll:"Wales · Leaving a school roll for full-time home education?",
@@ -18,21 +20,27 @@ const questions={
 const labels:Record<string,string>={review:"Needs confirmation",required:"Included in this example",optional:"Optional",upcoming:"Upcoming window",in_window:"Window open"};
 function Guidance({guide:g}:{guide:Guide}){
  const [choice,pick]=useState("default");
- const rules=g.variants[choice]??g.variants.default;
+ const [grade,setGrade]=useState("");
+ const westVirginia=g.question==="wv_notice"&&choice==="true";
+ const rules=g.variants[westVirginia&&grade?"true-"+grade:choice]??g.variants.default;
  return <section className={s.card}>
   <small>Jurisdiction preview · Version {g.revision} · {g.day} · {g.zone}</small>
   <h2>{g.name} guidance</h2>
   <p>These examples do not create tasks or determine compliance. Confirm requirements with your authority.</p>
   {g.check&&<p className={c.warning}>Source checks are outstanding. Treat these examples as provisional.</p>}
   {g.question&&<label>{questions[g.question]}
-   <select value={choice} onChange={e=>pick(e.target.value)}>
+   <select value={choice} onChange={e=>{pick(e.target.value);setGrade("")}}>
     <option value="default">Unknown</option>
-    {g.choices.map(x=><option key={String(x)} value={String(x)}>{typeof x==="number"?"Grade "+x:x?"Yes":"No"}</option>)}
+    {g.choices.map(x=><option key={String(x)} value={String(x)}>{typeof x==="number"?(g.question==="sc_route"?scOptions[x-1]:"Grade "+x):x?"Yes":"No"}</option>)}
    </select><small>This selection stays in this view and is never saved.</small>
   </label>}
-  {g.question==="grade"&&choice==="default"&&<p>{g.profile==="US-PA"?"Select a grade to check portfolio testing requirements.":"Select a grade to include the corresponding hours guidance."}</p>}
+  {westVirginia&&<label>West Virginia filing grade<select value={grade} onChange={e=>setGrade(e.target.value)}>
+   <option value="">Unknown</option>{Array.from({length:12},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}
+  </select></label>}
+  {g.question==="grade"&&choice==="default"&&<p>{g.profile==="US-OR"?"Select a grade to check the Oregon testing milestones.":g.profile==="US-PA"?"Select a grade to check portfolio testing requirements.":"Select a grade to include the corresponding hours guidance."}</p>}
   <div aria-live="polite">{rules.map((r,i)=><div key={i} className={c.line}>
    <strong>{r.label}</strong><small>{labels[r.status]??r.status} · {r.basis}</small>
+   {r.routes?.length?<p>Available routes · {r.routes.join(" · ")}</p>:null}
    {r.edition&&<p><strong>Authority guidance · v{r.edition.version} · from {r.edition.from}</strong><br/>{r.edition.wording}<br/><small>{r.edition.citation}</small></p>}
    {r.missing.length>0&&!r.missing.includes("expiry")&&<p>Confirm with the authority · {r.missing.map(x=>factNames[x]??x).join(", ")}</p>}
    {r.missing.includes("expiry")&&<p>No registration expiry on file to calculate this window.</p>}
