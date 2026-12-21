@@ -1,5 +1,5 @@
 "use client";
-import {scOptions,independentRoutes,completionRoutes} from "../rules";
+import {scOptions,independentRoutes,completionRoutes,frameworkRoutes} from "../rules";
 import {useEffect,useState} from "react";
 import type {ReviewAction} from "../workspace";
 import type {Baseline} from "../configuration";
@@ -32,6 +32,8 @@ const assessmentFacts=["fl_notice", "fl_end", "nc_request", "va_scope", "va_prob
 const oversight=["US-MA","US-NY","US-PA","US-RI"];
 const usFacts=["ma_evaluation", "ri_home_test", "ri_online", "pa_idea", "ny_deficiency", "ny_probation"];
 const uk=["special_school","attendance_order","sc_withdrawal","welsh_roll","welsh_placement","welsh_aln","ni_on_roll","ni_statement"];
+const frameworkFacts=["vic_start","vic_request","tas_prior", "tas_teen", "tas_part", "tas_visit", "tas_monitor", "tas_request", "tas_y10", "qld_move", "vic_orders", "vic_exemption", "vic_change", "vic_more"];
+const frameworkDates=["vic_year","vic_received","qld_decision","qld_anniversary","qld_notice", "qld_address", "vic_stop", "tas_year"];
 const australia=["nsw_prior","act_request","wa_leaver","wa_new_year","nt_request","nt_change","nt_senior"];
 const dates=["registration","departure","school_year","request"];
 const questions=["continuing","selected","approved_exemption"];
@@ -62,14 +64,14 @@ export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(k
  },[action]);
  async function run(form:FormData){
   const facts:Record<string,number|boolean>={};
-  for(const name of [...questions,...completionFacts,...independentFacts,...notificationFacts,...assessmentFacts,...usFacts,...uk,...australia])if(form.get(name))facts[name]=form.get(name)==="yes";
+  for(const name of [...questions,...frameworkFacts,...completionFacts,...independentFacts,...notificationFacts,...assessmentFacts,...usFacts,...uk,...australia])if(form.get(name))facts[name]=form.get(name)==="yes";
   if(form.get("grade"))facts.grade=Number(form.get("grade"));
   if(form.get("sc_route"))facts.sc_route=Number(form.get("sc_route"));
-  for(const k of Object.keys({...independentRoutes,...completionRoutes}))if(form.get(k))facts[k]=Number(form.get(k));
-  const profiles=form.get("region")==="completion"?completion:form.get("region")==="independent"?independent:form.get("region")==="notification"?notification:form.get("region")==="assessment"?assessment:form.get("region")==="oversight"?oversight:form.get("region")?(data?.regions.filter(r=>r.code.startsWith(String(form.get("region"))+"-")).map(r=>r.code)??[]):[...new Set(["primary","secondary"].map(k=>String(form.get(k)??"")).filter(Boolean))];
+  for(const k of Object.keys({...independentRoutes,...completionRoutes,...frameworkRoutes}))if(form.get(k))facts[k]=Number(form.get(k));
+  const profiles=form.get("region")==="four"?["AU-TAS","AU-QLD","AU-VIC","US-TX"]:form.get("region")==="completion"?completion:form.get("region")==="independent"?independent:form.get("region")==="notification"?notification:form.get("region")==="assessment"?assessment:form.get("region")==="oversight"?oversight:form.get("region")?(data?.regions.filter(r=>r.code.startsWith(String(form.get("region"))+"-")).map(r=>r.code)??[]):[...new Set(["primary","secondary"].map(k=>String(form.get(k)??"")).filter(Boolean))];
   wait(true);warn("");
   try{
-   const response=await action("harmonise",{data:{profiles,facts,...Object.fromEntries([...notificationDates,...dates].filter(k=>form.get(k)).map(k=>[k,form.get(k)])),fullYear:form.has("fullYear"),...(form.get("expiry")?{expiry:form.get("expiry")}:{})}});
+   const response=await action("harmonise",{data:{profiles,facts,...Object.fromEntries([...frameworkDates,...notificationDates,...dates].filter(k=>form.get(k)).map(k=>[k,form.get(k)])),fullYear:form.has("fullYear"),...(form.get("expiry")?{expiry:form.get("expiry")}:{})}});
    if(response.error||!response.data)throw Error();
    set(response.data as Report);save(profiles);filter("");mark(false);
   }catch{warn("Unable to verify this scenario. Check access, dates and facts, then retry.");mark(true)}
@@ -93,6 +95,7 @@ export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(k
      <label>Comparison group<select name="region" value={region} onChange={e=>restrict(e.target.value)}>
       <option value="">Individual selection or all profiles</option>
       <option value="AU">All Australian states and territories</option>
+      <option value="four">Tasmania, Queensland, Victoria and Texas</option>
       <option value="completion">US · School pathways and filing events (11 states and DC)</option>
       <option value="independent">US · Independent education (12 states)</option>
       <option value="notification">US · Notification and attendance (12 states)</option>
@@ -156,6 +159,16 @@ export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(k
      <fieldset className={c.grid} disabled={busy}>
       {uk.map(k=><label key={k}>{factNames[k]}<select name={k}><option value="">Unknown</option>
        <option value="yes">Yes</option><option value="no">No</option></select></label>)}
+     </fieldset>
+    </details>
+    <details><summary>Tasmania, Queensland, Victoria and Texas</summary>
+     <p>Set continuing status and expiry above for a Tasmanian renewal. Choose the Queensland stage independently. For a Victorian review, also set selection and exemption status for one area at a time.</p>
+     <fieldset className={c.grid} disabled={busy}>
+      {Object.entries(frameworkRoutes).map(([k,options])=><label key={k}>{factNames[k]}<select name={k}>
+       <option value="">Unknown</option>{options.map((name,i)=><option key={name} value={i+1}>{name}</option>)}</select></label>)}
+      {frameworkFacts.map(k=><label key={k}>{factNames[k]}<select name={k}><option value="">Unknown</option>
+       <option value="yes">Yes</option><option value="no">No</option></select></label>)}
+      {frameworkDates.map(k=><label key={k}>{factNames[k]}<input type="date" name={k} min="1100-01-01" max="9900-12-31"/></label>)}
      </fieldset>
     </details>
     <details><summary>Australian application and reporting circumstances</summary>

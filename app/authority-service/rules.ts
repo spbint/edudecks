@@ -77,7 +77,28 @@ export const completionRoutes:Record<string,string[]>={
   "Discontinuing home instruction"
  ]
 };
-export const routeOptions:Record<string,string[]>={sc_route:scOptions,...independentRoutes,...completionRoutes};
+export const frameworkRoutes:Record<string,string[]>={
+ "qld_route": [
+  "New ongoing application",
+  "Ongoing application awaiting decision",
+  "Temporary 60-day registration",
+  "Annual report and continuing",
+  "Annual report without continuing",
+  "Surrender registration"
+ ],
+ "vic_route": [
+  "Applying for registration",
+  "Registered home education",
+  "Ceasing home education"
+ ],
+ "tx_route": [
+  "Independent home education",
+  "Leaving a public school",
+  "Written district assurance request",
+  "Returning to public school"
+ ]
+};
+export const routeOptions:Record<string,string[]>={sc_route:scOptions,...independentRoutes,...completionRoutes,...frameworkRoutes};
 export const factNames:Record<string,string>={
  us_move:"New residence in a different school district during the year?",
  ar_late:"Arkansas · Leaving public school after 15 August?",
@@ -126,6 +147,31 @@ export const factNames:Record<string,string>={
  tn_route:"Tennessee · School pathway",
  vt_route:"Vermont · Home study status",
  dc_route:"District of Columbia · Program status",
+ vic_start:"Victoria · Starting at the beginning of a school year?",
+ vic_request:"Victoria · Received a formal ongoing information request?",
+ vic_year:"Victoria · Any date in the year of filing, before the next school year",
+ vic_received:"Victoria · Date VRQA received the complete application",
+ qld_decision:"Queensland · Approved-form receipt or receipt of the latest required further information under s 211",
+ qld_anniversary:"Queensland · Next registration anniversary for this report",
+ tas_prior:"Tasmania · Previously provided an approved program within the last 12 months?",
+ tas_teen:"Tasmania · Has the learner turned 13?",
+ tas_part:"Tasmania · Including part-time school attendance?",
+ tas_visit:"Tasmania · Registration visit arranged?",
+ tas_monitor:"Tasmania · Registrar conducting a continuing assessment?",
+ tas_request:"Tasmania · Written request for information or documents?",
+ tas_y10:"Tasmania · Applicable Year 10 equivalent transition?",
+ qld_move:"Queensland · Has the usual home address changed during registration?",
+ vic_orders:"Victoria · Court orders affecting education or parental responsibility?",
+ vic_exemption:"Victoria · Requesting a learning area exemption?",
+ vic_change:"Victoria · Registered details changed?",
+ vic_more:"Victoria · Has VRQA requested more information?",
+ qld_notice:"Queensland · Temporary registration confirmation date",
+ qld_address:"Queensland · Usual home address changed on",
+ vic_stop:"Victoria · Date home schooling ceased",
+ tas_year:"Tasmania · Any date in the Year 10 equivalent calendar year",
+ qld_route:"Queensland · Registration or reporting stage",
+ tx_route:"Texas · Education or transfer stage",
+ vic_route:"Victoria · Registration stage",
  sc_route:"South Carolina · Oversight option",
  fl_notice:"Florida · Written progress deficiency notice received?",
  fl_end:"Florida · Ending the home education program?",

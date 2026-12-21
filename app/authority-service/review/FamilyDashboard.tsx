@@ -29,13 +29,16 @@ function Guidance({guide:g}:{guide:Guide}){
   <h2>{g.name} guidance</h2>
   <p>These examples do not create tasks or determine compliance. Confirm requirements with your authority.</p>
   {g.check&&<p className={c.warning}>Source checks are outstanding. Treat these examples as provisional.</p>}
-  {g.question&&<label>{questions[g.question]}
+  {g.question&&<label>{g.profile==="AU-TAS"?"Tasmania · Are you renewing a current program?":questions[g.question]}
    <select value={choice} onChange={e=>{pick(e.target.value);setGrade("")}}>
     <option value="default">Unknown</option>
     {g.choices.map(x=><option key={String(x)} value={String(x)}>{typeof x==="number"?(routeOptions[g.question??""]?.[x-1]??"Grade "+x):x?"Yes":"No"}</option>)}
    </select><small>This selection stays in this view and is never saved.</small>
   </label>}
   {g.question&&routeOptions[g.question]&&choice==="default"&&<p>Choose the applicable route to see its guidance. If unsure, confirm it with the authority.</p>}
+  {g.profile==="AU-TAS"&&<p>The program standards belong in one plan for this child. Check any visit, information request or transition separately.</p>}
+  {g.profile==="AU-QLD"&&choice==="3"&&<p>Use the confirmation from Queensland Home Education to check the end date. An ongoing application is a separate process.</p>}
+  {g.profile==="AU-VIC"&&choice==="1"&&<p>Identify requested exemptions in the plan. Only an approved decision changes coverage for the specified area.</p>}
   {rules.length===0&&choice!=="default"&&<p>No family action is shown for this selection. Confirm any separate program requirements with the appropriate office.</p>}
   {tennessee&&!grade&&<p>Choose the grade to check Tennessee assessment requirements.</p>}
   {(westVirginia||tennessee)&&<label>{tennessee?"Tennessee assessment grade":"West Virginia filing grade"}<select value={grade} onChange={e=>setGrade(e.target.value)}>

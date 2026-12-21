@@ -10,7 +10,7 @@ begin
  or has_function_privilege('authenticated','regulatory_register(uuid)','execute')
  or has_table_privilege('authenticated','regulatory_reviews','select') then raise exception 'Private access';end if;
  data:=regulatory_register(org);
- if jsonb_array_length(data)<>63 or (select sum(jsonb_array_length(v#>'{audit,refs}')) from jsonb_array_elements(data) v)<>112
+ if jsonb_array_length(data)<>63 or (select sum(jsonb_array_length(v#>'{audit,refs}')) from jsonb_array_elements(data) v)<>118
  or exists(select from jsonb_array_elements(data) v where v#>>'{audit,enforceable}' is distinct from 'false'
    or v#>>'{audit,violations}' is distinct from '0' or v#>>'{audit,unmapped}' is distinct from '0'
    or v#>>'{audit,focus}' is null or v#>>'{audit,stage}'='Peer reviewed')
@@ -34,7 +34,9 @@ begin
  payload:=jsonb_build_object('region','US-IN','stamp',a->'stamp','seq',0,'note','Section reference and dates checked in test only','decision','review');
  begin perform record_regulatory(org,first_actor,payload);raise exception 'Unchecked';exception when insufficient_privilege then null;end;
  payload:=payload||'{"checks":{"sources":true,"dates":true,"scope":true,"exceptions":true,"controls":true}}';
- select x->'audit' into a from jsonb_array_elements(data) x where x->>'jurisdiction'='AU-TAS';
+ insert into legislative_events(authority_id,seq,actor,operation,jurisdiction,source_id,version)
+ values(org,1,first_actor,'flag','AU-TAS','AU-TAS-1',1);
+ select x->'audit' into a from jsonb_array_elements(regulatory_register(org)) x where x->>'jurisdiction'='AU-TAS';
  begin perform record_regulatory(org,first_actor,payload||jsonb_build_object('region','AU-TAS','stamp',a->'stamp'));
  raise exception 'Scope hold bypass';exception when insufficient_privilege then null;end;
  perform record_regulatory(org,first_actor,payload);
