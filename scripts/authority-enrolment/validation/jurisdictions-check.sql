@@ -7,8 +7,8 @@ begin
  if (select count(*) from jurisdictions where country='AU')<>8 or
  (select count(*) from jurisdictions where country='GB')<>4 or
  (select count(*) from jurisdictions where country='US' and kind='state')<>50 or
- (select count(distinct jurisdiction) from framework_sources)<>51 or
- exists(select from framework_sources where jurisdiction='US-DC')
+ (select count(distinct jurisdiction) from framework_sources)<>63 or
+ not exists(select from framework_sources where jurisdiction='US-DC')
  then raise exception 'Coverage mismatch';end if;
  insert into organisations(id,name) values(org,'Local 1'),(other,'Local 2');
  if legislative_directory(org)->>'mapped' is not null then raise exception 'Automatic mapping';end if;
