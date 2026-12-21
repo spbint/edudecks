@@ -1,4 +1,4 @@
-const hosts=new Set(["www.legislation.tas.gov.au","www2.vrqa.vic.gov.au","www.qld.gov.au","education.qld.gov.au",
+const hosts=new Set(["www.legislation.tas.gov.au","www2.vrqa.vic.gov.au","content.legislation.vic.gov.au","www.qld.gov.au","education.qld.gov.au","www.legislation.qld.gov.au",
  "www.gov.uk","www.legislation.gov.uk","consult.education.gov.uk","www.nysed.gov","www.schools.nyc.gov","tea2.tea.texas.gov","tea.texas.gov"]);
 // Official hosts for the 4.8L research editions. Redirects use the same allowlist.
 for(const host of [
