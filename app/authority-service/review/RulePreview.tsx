@@ -13,9 +13,10 @@ const labels:Record<string,string>={required:"Required in scenario",safeguard:"P
  disabled:"Off",blocked:"Prohibited",outside:"Does not apply",review:"Needs review",upcoming:"Upcoming",in_window:"Window open"};
 const handling:Record<string,string>={private:"Keep privately",inspect:"Available for inspection",submit:"Submit",attest:"Confirm only"};
 function Output({value:v}:{value:Preview}){
+ const filing=v.sources?.find(source=>source.source_id==="US-WI-HOMER-KB"&&source.status==="reference");
  return <section aria-label="Scenario result">
   <h3>{v.profile} · revision {v.revision} · {v.day}</h3>
-  <p>{v.zone} · Engine {v.engine} · {v.url?<a href={v.url} target="_blank" rel="noreferrer">{v.source}</a>:v.source}</p>
+  <p>{v.zone} · Engine {v.engine} · {filing?<a href={filing.url} target="_blank" rel="noreferrer">{filing.title}</a>:v.url?<a href={v.url} target="_blank" rel="noreferrer">{v.source}</a>:v.source}</p>
   {v.source_review&&<p>Source review outstanding. These results are illustrative only.</p>}
   {v.review&&<p className={s.alert}>Human review needed. No adverse decision has been made.</p>}
   {v.configuration&&<p>Authority baseline #{v.configuration.version} · Internal steps enabled · {Object.keys(v.configuration.settings).filter(k=>k.startsWith("staff.")&&v.configuration?.settings[k]).map(k=>v.configuration?.options[k]).join(", ")||"None"}</p>}
