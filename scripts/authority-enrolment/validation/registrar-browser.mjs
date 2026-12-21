@@ -1,0 +1,194 @@
+// 4.8P.14. Isolated Linux x64 browser test for the Knowledge component.
+// Requires the pinned auth and postgrest binaries alongside the validation helpers,
+// pg, @embedded-postgres/linux-x64, esbuild, playwright-core and @sparticuz/chromium.
+// Uses only disposable Auth, PostgREST and PostgreSQL. No hosted URL or credentials.
+// The browser binding substitutes for the Next server action. Hosted login is a separate check.
+import packagedChrome from "@sparticuz/chromium";
+import {startAuth} from './auth.mjs';
+import {startRest} from './rest.mjs';
+import {chromium} from 'playwright-core';
+import {build} from 'esbuild';
+import {randomUUID} from 'node:crypto';
+import assert from 'node:assert/strict';
+let auth,rest,browser;
+import {nativeDatabase} from './pg.mjs';
+import {postgres} from '@embedded-postgres/linux-x64';
+import {dirname} from 'node:path';
+import {readFileSync} from 'node:fs';
+import {randomBytes} from 'node:crypto';
+const sql=file=>readFileSync(new URL(file,import.meta.url),'utf8');
+const migrations=[
+ "20261205200000_authority_managed_enrolment",
+ "20261213094438_authority_governance_reviews",
+ "20261214115827_governance_cycles",
+ "20261215093147_connected_family_reviews",
+ "20261215093347_authority_notification_worker",
+ "20261215100509_guardian_connection",
+ "20261215101358_guardian_connection_family_profiles",
+ "20261215143000_family_learner_isolation",
+ "20261215160000_evidence_integrity",
+ "20261215173000_authority_administration",
+ "20261216210000_governance_frameworks",
+ "20261216220000_governance_registration",
+ "20261216230000_governance_reporting",
+ "20261218080000_governance_visits",
+ "20261218093000_governance_correspondence",
+ "20261218110000_governance_case_record",
+ "20261218123000_governance_workflow",
+ "20261218140000_governance_assurance",
+ "20261220090000_governance_tas_cases",
+ "20261220140000_tas_intake",
+ "20261220160000_governance_case_routing",
+ "20261220180000_governance_lifecycle",
+ "20261220200000_governance_rules",
+ "20261220220000_governance_jurisdictions",
+ "20261220230000_governance_configuration",
+ "20261221000000_governance_pathways",
+ "20261221010000_governance_family",
+ "20261221020000_governance_evidence_map",
+ "20261221030000_governance_assessment",
+ "20261221040000_governance_monitoring",
+ "20261221050000_governance_executive",
+ "20261221060000_governance_changes",
+ "20261221070000_governance_surveillance",
+ "20261221071000_governance_watch_targets",
+ "20261221080000_governance_knowledge",
+ "20261221081000_governance_manual_checks",
+ "20261221090000_governance_harmonisation",
+ "20261221100000_governance_australia",
+ "20261221110000_governance_uk",
+ "20261221120000_governance_us_oversight",
+ "20261221130000_governance_us_assessment",
+ "20261221140000_governance_us_notification",
+ "20261221141000_governance_us_filing_sources",
+ "20261221150000_governance_us_independent",
+ "20261221160000_governance_us_completion",
+ "20261221170000_governance_regulatory_assurance",
+ "20261221180000_governance_four_frameworks",
+ "20261221190000_governance_source_resilience",
+ "20261221200000_governance_statutory_audit",
+ "20261221210000_governance_statutory_remediation",
+ "20261221220000_governance_provision_review",
+ "20261221230000_governance_legislative_assurance",
+ "20261221233000_governance_reviewer_readiness",
+ "20261221235500_governance_legislative_currency",
+ "20261221235900_governance_currency_reconciliation",
+ "20261222000100_governance_source_recovery",
+ "20261222090000_governance_statutory_review",
+ "20261222110000_governance_release_controls"
+];
+let db;
+try{
+ db=await nativeDatabase(dirname(postgres));
+ auth=await startAuth(db.url);
+ const password=randomBytes(30).toString('hex');
+ await db.exec(`create role anon nologin;create role authenticated nologin;create role service_role nologin;
+ create role authenticator login noinherit nosuperuser nobypassrls password '${password}';
+ grant anon,authenticated to authenticator;
+ grant usage on schema auth to authenticated;
+ create or replace function auth.uid() returns uuid language sql stable as $$select (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid$$;
+ create or replace function auth.jwt() returns jsonb language sql stable as $$select nullif(current_setting('request.jwt.claims',true),'')::jsonb$$;`);
+ await db.exec(sql('portfolio-fixture.sql'));
+ await db.exec(`create table public.family_profiles(id uuid primary key,display_name text);
+ alter table public.family_members add foreign key(family_id) references public.family_profiles;
+ alter table public.learners add column created_by_user_id uuid,alter column id set default gen_random_uuid(),add foreign key(family_id) references public.family_profiles;
+ create table public.calendar_items(id uuid primary key,family_id uuid,learner_id uuid,updated_at timestamptz,planned_date date);`);
+ for(const n of migrations){
+  const src=sql('../../../supabase/migrations/'+n+'.sql');
+  await db.exec(/^begin;/im.test(src)?src:'begin;\n'+src+'\ncommit;');
+ }
+ console.log(migrations.length+' Governance migrations applied to disposable PostgreSQL');
+
+ const org=randomUUID(),sessions=[];
+ for(let n=1;n<=3;n++){
+  const email='registrar'+n+'@example.test';
+  const uid=await auth.register(email),session=await auth.login(email,{mfa:true});
+  assert.equal(uid,session.user.id);
+  sessions.push(session);
+ }
+ console.log("PASS three distinct local email and TOTP sessions");
+ await db.query("insert into authority_enrolment_private.organisations(id,name,verified_at) values ($1,'Fictional office',now())",[org]);
+ for(const session of sessions)await db.query("insert into authority_enrolment_private.staff(authority_id,user_id,is_registrar) values($1,$2,true)",[org,session.user.id]);
+ const fixture=sql('release-controls.sql').split(" end loop;\n select x->'audit' into strict a")[1].split(" payload:=")[0];
+ await db.exec(`begin;set local search_path=authority_enrolment_private,pg_catalog;
+ do $$ declare org uuid:='${org}'; actors uuid[]:=array[null,null,'${sessions[2].user.id}']::uuid[];
+ run bigint; a jsonb; doc jsonb; report jsonb:=regulatory_register(org);
+ begin select x->'audit' into strict a${fixture} end $$;commit;`);
+ const uri=new URL(db.url);uri.username='authenticator';uri.password=password;
+ rest=await startRest(uri.href,auth.jwtSecret);
+ const bundle=await build({stdin:{contents:`import {createRoot} from 'react-dom/client';
+ import {Knowledge} from './app/authority-service/review/Knowledge';
+ createRoot(document.getElementById("root")).render(<Knowledge action={window.registrarCall} watch={()=>{}}/>);`,
+ resolveDir:process.cwd()+'/../../..',loader:'tsx'},bundle:true,jsx:'automatic',write:false,outdir:'unused'});
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||await packagedChrome.executablePath(),headless:true});
+ const pages=[],errors=[];
+ for(const session of sessions){
+  const page=await browser.newPage();
+  page.setDefaultTimeout(60000);
+  page.on('pageerror',e=>{console.log('page error',e.message);errors.push(e.message)});
+  await page.exposeFunction('registrarCall',async(op,args)=>{
+   assert.equal(op,'knowledge');
+   const res=await fetch(rest.url+'/rpc/authority_knowledge',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({p_authority_id:org,p_data:args.data??{}})});
+   const result=await res.json();
+   if(!res.ok){console.log('RPC error',result.code,result.message);return {error:{code:result.code}}}
+   return {data:result,error:null};
+  });
+  await page.setContent('<main id="root"></main>');
+  for(const file of bundle.outputFiles)if(file.path.endsWith('.css'))await page.addStyleTag({content:file.text});else await page.addScriptTag({content:file.text});
+  pages.push(page);
+ }
+ const [first,peer,author]=pages;
+ const open=async page=>{await page.getByRole('combobox',{name:'Jurisdiction'}).selectOption('US-IN');await page.getByRole('heading',{name:'Indiana',exact:true}).waitFor()};
+ const button=(p,name)=>p.getByRole('button',{name,exact:true});
+ const review=async(page,title,submit)=>{
+  await page.getByText(title,{exact:true}).click();
+  const form=page.locator('form').filter({has:button(page,submit)});
+  for(const input of await form.locator('input[type=checkbox]').all())await input.check();
+  await form.locator('textarea').fill('Synthetic independent review of source scope, exceptions, transition dates and fixture evidence.');
+  await button(page,submit).click();
+  await page.getByText('Framework assessment recorded.',{exact:true}).waitFor();
+ };
+ await open(first);
+ await review(first,'Record framework assessment','Submit for second review');
+ assert.equal(await button(first,'Confirm second review').count(),0);
+ console.log("PASS first review and self-confirmation exclusion");
+ await button(author,'Refresh').click();
+ await author.waitForFunction(()=>Array.from(document.querySelectorAll('button')).some(b=>b.textContent==='Refresh'&&!b.disabled));
+ await open(author);
+ await author.getByText('Report a gap',{exact:true}).click();
+ await author.getByText('The second registrar must be independent of the first reviewer and all current evidence submissions.',{exact:true}).waitFor();
+ assert.equal(await button(author,'Confirm second review').count(),0);
+ console.log('PASS contributor excluded');
+ await button(peer,'Refresh').click();
+ await button(peer,'Awaiting my independent review · 1').waitFor();
+ await button(peer,'Awaiting my independent review · 1').click();
+ await review(peer,'Review independently','Confirm second review');
+ console.log('PASS independent peer review');await button(peer,'Ready for my staging decision · 1').click();
+ const decide=async(title,operation,status)=>{
+  await peer.getByText(title,{exact:true}).click();
+  const form=peer.locator('form').filter({has:button(peer,operation+' US-IN')});
+  await form.locator('textarea').fill('Fictional local registrar workspace readiness exercise.');
+  await form.locator('input[type=checkbox]').check();
+  await button(peer,operation+' US-IN').click();
+  await peer.getByText('US-IN · '+status+'. Live rules unchanged.',{exact:true}).waitFor();
+ };
+ await decide('Stage this revision','Stage','Staged');
+ await button(peer,'Staged · 1').click();
+ await decide('Withdraw staging decision','Withdraw','Withdrawn');
+ await button(peer,'Withdrawn · 1').click();
+ await decide('Stage this revision','Stage','Staged');
+ await db.exec(`set search_path=authority_enrolment_private,pg_catalog;
+ with w as (insert into watch_runs(receipt) values(sha256(uuid_send(gen_random_uuid()))) returning id)
+ insert into watch_log(run_id,jurisdiction,source_id,version,outcome) select w.id,jurisdiction,source_id,version,'changed' from watch_log,w where jurisdiction='US-IN';`);
+ await button(peer,'Refresh').click();
+ await button(peer,'Quarantined · 63').waitFor();
+ await button(peer,'Quarantined · 63').click();
+ await open(peer);
+ assert.equal(await button(peer,'Stage US-IN').count(),0);
+ await peer.getByRole('combobox',{name:'Jurisdiction'}).selectOption('US-NY');
+ await peer.getByText('Primary evidence outstanding',{exact:true}).waitFor();
+ assert.equal(await button(peer,'Stage US-NY').count(),0);
+ assert.deepEqual(errors,[]);
+ console.log('PASS independent confirmation, staging, withdrawal, restaging, source quarantine');
+} catch(e){console.error(e.message.slice(0,650),e.stack?.split('\n').slice(-2),e.where);process.exitCode=1}
+finally{await browser?.close();await rest?.close();await auth?.close();await db?.close()}
