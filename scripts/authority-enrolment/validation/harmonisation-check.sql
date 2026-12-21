@@ -5,7 +5,7 @@ declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); data jsonb; r json
 begin
  insert into organisations(id,name) values(a,'Baseline A'),(b,'Baseline B');
  data:=harmonise(a,'{}');
- if jsonb_array_length(data->'regions')<>63 or jsonb_array_length(data->'profiles')<>14 or data->>'local' is not null
+ if jsonb_array_length(data->'regions')<>63 or jsonb_array_length(data->'profiles')<>17 or data->>'local' is not null
  or data->'benchmarks'<>'[]' or data->>'enforceable'<>'false'
  or exists(select from jsonb_array_elements(data->'rows') x where x->>'topic'='unclassified')
  then raise exception 'Unmapped or unknown profile';end if;
@@ -16,7 +16,7 @@ begin
  or not data->'rows' @> '[{"id":"renewal","opens":"2027-03-17","due":"2027-04-07"}]'
  then raise exception 'Crosswalk or conflicts % %',data->'benchmarks',data->'alerts';end if;
  data:=harmonise(a,'{"fullYear":true,"facts":{"grade":6,"selected":true,"approved_exemption":true}}');
- if not data->'benchmarks' @> '[{"topic":"hours","maximum":900}]' or data->'alerts' @> '[{"topic":"curriculum"}]'
+ if not data->'benchmarks' @> '[{"topic":"hours","maximum":900}]' or data->'alerts' @> '[{"topic":"curriculum","origin":"AU-VIC"}]'
  or data->'rows' @> '[{"id":"area"}]' then raise exception 'Grade or exemption';end if;
  if harmonise(a,'{"profiles":["US-DC"]}')->'rows'<>'[]' or
  harmonise(a,'{"profiles":["AU-QLD"],"fullYear":true}')#>>'{benchmarks,0,maximum}' is distinct from '1'

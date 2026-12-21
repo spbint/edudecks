@@ -16,6 +16,12 @@ export type Preview={
  items:(Rule&{status:string;reason:string;missing:string[];opens:string|null;due:string|null})[];
 };
 export const factNames:Record<string,string>={
+ ma_evaluation:"Massachusetts · Suspected disability or re-evaluation due?",
+ ri_home_test:"Rhode Island · Has the committee agreed to testing at home?",
+ ri_online:"Rhode Island · Does the proposed plan use online instruction?",
+ pa_idea:"Pennsylvania · Identified IDEA needs beyond gifted status alone?",
+ ny_deficiency:"New York · Written IHIP deficiency notice received?",
+ ny_probation:"New York · Has the district confirmed probation?",
  sc_withdrawal:"Scotland · Leaving a public school in this council area? Answer no for a closed school or after completing primary before starting secondary.",
  welsh_roll:"Wales · Leaving a school roll for full-time home education?",
  ni_on_roll:"Northern Ireland · Moving from a registered school place to home education?",
