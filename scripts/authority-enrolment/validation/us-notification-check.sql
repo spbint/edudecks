@@ -16,6 +16,7 @@ begin
   if code='US-LA' and (g#>>'{variants,false}') like '%renewal cycle%' then raise exception 'Mixed Louisiana routes';end if;
  end loop;
  if n<>12 then raise exception 'Wrong state count';end if;
+ if not exists(select from jsonb_array_elements(coverage(org)) j where j->>'jurisdiction'='US-WI' and j->>'source_id'='US-WI-HOMER-KB') then raise exception 'WI portal missing';end if;
  for x in select * from (values
  ('US-AR','late','{"facts":{"ar_late":true}}','required',null),
  ('US-AR','move','{"facts":{"us_move":true},"dates":{"us_residence":"2027-12-20"}}','upcoming','2028-01-19'),

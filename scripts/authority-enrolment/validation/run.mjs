@@ -55,7 +55,8 @@ const migrations=[
 '20261221110000_governance_uk',
 '20261221120000_governance_us_oversight',
 '20261221130000_governance_us_assessment',
-'20261221140000_governance_us_notification'];
+'20261221140000_governance_us_notification',
+'20261221141000_governance_us_filing_sources'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
