@@ -106,7 +106,12 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
  return <section className={c.audit} aria-label={region+" regulatory assurance"}>
   <h3>Regulatory assurance · {a.stage}</h3>
   {readiness&&<div className={c.reference}>
-   <strong>4.8P.11 · {readiness.count} rules · Release withheld</strong>
+   <strong>4.8P.12 · {readiness.count} rules · Release withheld</strong>
+   {readiness.gap&&<div>
+    <strong>{readiness.gap.title} · Source outstanding</strong>
+    <p>{readiness.gap.evidence}</p>
+    {readiness.gap.links.map(([label,url])=><a key={url} href={url} target="_blank" rel="noreferrer">{label} ↗ </a>)}
+   </div>}
    {readiness.reasons.map(reason=><p key={reason}>{reason}</p>)}
    <p>Only an independent second registrar can confirm the review. A separate release decision is required.</p>
   </div>}

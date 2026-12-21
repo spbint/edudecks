@@ -35,3 +35,16 @@ test("no release with partial, changed or signed records",()=>{
  }
  assert.equal(releaseReview("US-HI",a,[]),null);
 });
+
+test("an empty queue and a signed snapshot cannot close an outstanding source",()=>{
+ for(const region of ["US-AL","US-NY","US-WI"]){
+  const ids=exceptions.filter(r=>r.region===region).flatMap(r=>r.ids);
+  const a={revision:1,stage:"Peer reviewed",fresh:true,holds:[],refs:[{changed:false}],failures:0,
+   signed:true,firstSigned:"first",recorded:"second",dossier:Object.fromEntries(ids.map(id=>[id,{}]))};
+  const result=releaseReview(region,a,[]);
+  assert.equal(result.gap.region,region);
+  assert.deepEqual(result.reasons,[result.gap.need]);
+  assert.ok(result.gap.links.every(([,u])=>new URL(u).protocol==="https:"));
+  assert.equal(result.releaseAllowed,false);
+ }
+});

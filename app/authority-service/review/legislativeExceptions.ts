@@ -339,6 +339,70 @@ export function exceptionFor(region:string,id:string,revision:number){
  return {...row,position:grade?`Grade ${grade} · ${grade<=6?900:990} annual hours. `+row.position:row.position};
 }
 
+// Source research only. A changed dossier needs a new review of these findings.
+export const primaryGaps = [
+  {
+    "region": "US-AL",
+    "title": "Alabama · private tutor commencement",
+    "evidence": "The legislature’s §16-28-5 history points to School Code 1927 §303 and Code 1940 title 52 §300. A 1943 opinion dates the whole School Code to 1 October 1927.",
+    "need": "Compare the proclaimed §303 with §300 and the current provision. Record any changes to the tutor duties and the relevant commencement instrument. Do not assign the code-wide date to today’s wording.",
+    "links": [
+      [
+        "Legislative history",
+        "https://alison.legislature.state.al.us/code-of-alabama?section=16-28-5&tab=code-of-alabama"
+      ],
+      [
+        "1943 opinion",
+        "https://www.alabamaachieves.org/wp-content/uploads/2021/01/Packet-for-Disposing-of-School-Property.pdf#page=9"
+      ]
+    ]
+  },
+  {
+    "region": "US-NY",
+    "title": "New York · 8 NYCRR §100.10",
+    "evidence": "The unofficial text retrieved for §100.10 includes a 15 November 2021 supplement date. The 2026 regulatory agenda identifies a potential assessment-list amendment. An agenda does not establish adoption.",
+    "need": "Match the official section and supplement to the review date. Check subsequent Register notices for adoption, effective dates and any emergency measures, particularly subdivision (h).",
+    "links": [
+      [
+        "Unofficial text",
+        "https://govt.westlaw.com/nycrr/Document/I3652de29c22211ddb29d8bee567fca9f?transitionType=Default"
+      ],
+      [
+        "2026 Register agenda",
+        "https://dos.ny.gov/system/files/documents/2026/01/010726.pdf#page=95"
+      ],
+      [
+        "Education Department",
+        "https://www.nysed.gov/nonpublic-schools/home-instruction"
+      ]
+    ]
+  },
+  {
+    "region": "US-WI",
+    "title": "Wisconsin · §118.165(1)(c)–(d)",
+    "evidence": "DPI reproduces the 875-hour threshold and separate curriculum provision. The 2025 secondary history lists 1983 Act 512, 1989 Act 336, 1995 and 1997 Acts 27 and 2009 Act 41.",
+    "need": "Compare the certified section and its publication date against the acts and any later changes. Identify which acts affected (c) or (d) before assigning a date.",
+    "links": [
+      [
+        "Certified text target",
+        "https://docs.legis.wisconsin.gov/statutes/statutes/118/165"
+      ],
+      [
+        "Publication authority",
+        "https://legis.wisconsin.gov/LRB/nav/wisconsin-stautes/"
+      ],
+      [
+        "DPI reproduction",
+        "https://dpi.wi.gov/sites/default/files/imce/parental-education-options/pdf/home%20based%20statutes.pdf#page=2"
+      ],
+      [
+        "Secondary history",
+        "https://law.justia.com/codes/wisconsin/chapter-118/section-118-165/"
+      ]
+    ]
+  }
+];
+
 type Snapshot={
  revision:number; holds:string[]; failures:number; fresh:boolean; signed?:boolean;
  stage:string; firstSigned?:string|null; recorded:string|null;
@@ -349,6 +413,8 @@ export function releaseReview(region:string,a:Snapshot,manual?:{ids:string[]}[])
  const scope=exceptions.filter(r=>r.region===region).flatMap(r=>r.ids);
  if(!scope.length)return null;
  const reasons:string[]=[];
+ const gap=primaryGaps.find(g=>g.region===region);
+ if(gap)reasons.push(gap.need);
  if(a.revision!==1)reasons.push("Reconcile the changed revision.");
  if(scope.some(id=>!Object.hasOwn(a.dossier??{},id)))reasons.push("Complete the rule dossier.");
  if(!manual||manual.length)reasons.push("Verify outstanding sources and reconcile the manual queue.");
@@ -356,5 +422,5 @@ export function releaseReview(region:string,a:Snapshot,manual?:{ids:string[]}[])
   reasons.push("Refresh evidence and clear outstanding checks.");
  if(!a.signed||a.stage!=="Peer reviewed"||!a.firstSigned||!a.recorded)
   reasons.push("Two independent registrar reviews are required.");
- return {count:scope.length,reasons,releaseAllowed:false as const};
+ return {count:scope.length,gap,reasons,releaseAllowed:false as const};
 }
