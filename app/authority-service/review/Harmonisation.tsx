@@ -12,7 +12,7 @@ type Region={code:string;name:string;topic:string;summary:string;confidence:stri
 type Report={preview:true;enforceable:false;local:Baseline|null;rows:Row[];regions:Region[];
  profiles:{code:string;revision:number;day:string;sources:{title:string;state:string;url:string;version:number}[]}[];
  benchmarks:{topic:string;unit:string;maximum:number;contributors:Record<string,number>}[];
- alerts:{origin:string;destination:string;originLabel:string;destinationLabel:string;kind:string;topic:string}[]};
+ alerts:{originId:string;destinationId:string;origin:string;destination:string;originLabel:string;destinationLabel:string;kind:string;topic:string}[]};
 const topics:Record<string,string>={records:"Learning records",weekly:"Weekly instruction",notices:"Notices and responses",timing:"Planning advice",privacy:"Record access",entry:"Registration and notice",withdrawal:"School withdrawal",
  renewal:"Renewal windows",planning:"Program planning",provision:"Educational provision",curriculum:"Curriculum coverage",
  hours:"Instruction time",reports:"Progress reporting",assessment:"Assessment",review:"Program review",
@@ -186,7 +186,7 @@ export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(k
      </div>)}</div>:<p>No comparable figures. Check the selected packs, full-year status and grade.</p>}
     <h3>Conflicts and transfer limits</h3>
     {!alerts.length&&<p>No transfer conflicts detected among the evaluated rules. Unresolved facts and research gaps still need review.</p>}
-    {alerts.map(x=><p key={x.origin+x.destination+x.topic}><strong>{x.origin} → {x.destination} · {x.kind}</strong><br/>
+    {alerts.map(x=><p key={[x.origin,x.originId,x.destination,x.destinationId].join("/")}><strong>{x.origin} → {x.destination} · {x.kind}</strong><br/>
      {x.originLabel}. {x.kind==="blocked transfer"?"Do not impose this related request":"Keep this optional"} in {x.destination} — {x.destinationLabel}.</p>)}
    </section>
    <section className={s.card}>
