@@ -1,4 +1,5 @@
 "use client";
+import {InstructionTime} from "./InstructionTime";
 import {scOptions} from "../rules";
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {Legislation,SourceList} from "./Legislation";
@@ -112,6 +113,7 @@ export function RulePreview({action}:{action:ReviewAction}){
     {catalogue.profiles.map((q,i)=><option key={i} value={i}>{q.jurisdiction} · {q.pathway} · v{q.revision}</option>)}
    </select></label>
    <small>Preview coverage · {p.valid_from} to {p.valid_until??"open ended"}</small>
+   <InstructionTime key={p.profile} profile={p.profile}/>
    <form key={index} onSubmit={run} onChange={()=>{show(null);say("")}}>
     <fieldset disabled={busy}>
      <label>Scenario date · {p.zone}<input type="date" name="day" required min={p.valid_from} max={p.valid_until??undefined}

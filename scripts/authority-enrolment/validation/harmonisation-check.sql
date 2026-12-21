@@ -5,7 +5,7 @@ declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); data jsonb; r json
 begin
  insert into organisations(id,name) values(a,'Baseline A'),(b,'Baseline B');
  data:=harmonise(a,'{}');
- if jsonb_array_length(data->'regions')<>63 or jsonb_array_length(data->'profiles')<>27 or data->>'local' is not null
+ if jsonb_array_length(data->'regions')<>63 or jsonb_array_length(data->'profiles')<>39 or data->>'local' is not null
  or data->'benchmarks'<>'[]' or data->>'enforceable'<>'false'
  or exists(select from jsonb_array_elements(data->'rows') x where x->>'topic'='unclassified')
  then raise exception 'Unmapped or unknown profile';end if;

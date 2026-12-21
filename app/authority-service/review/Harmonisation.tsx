@@ -20,6 +20,9 @@ const topics:Record<string,string>={records:"Learning records",weekly:"Weekly in
 const statuses:Record<string,string>={safeguard:"Protected",required:"Mandatory",optional:"Family choice",local:"Staff option on",
  disabled:"Staff option off",review:"Check facts",in_window:"Window open",upcoming:"Upcoming",blocked:"Prohibited"};
 const labels:Record<string,string>={required:"Mandatory",safeguard:"Safeguard",prohibited:"Prohibited",local:"Discretionary",optional:"Optional"};
+const notification=["US-AR", "US-CO", "US-DE", "US-GA", "US-HI", "US-KY", "US-LA", "US-MD", "US-NE", "US-ND", "US-OH", "US-WI"];
+const notificationFacts=["us_move", "ar_late", "hi_change", "la_bese", "md_local", "md_change", "ne_late", "nd_exception", "oh_withdraw", "wi_late", "ga_test"];
+const notificationDates=["us_year", "us_start", "us_residence", "us_receipt", "us_exit", "us_term", "us_approval"];
 const assessment=["US-FL", "US-NC", "US-SC", "US-VA", "US-WA", "US-OR", "US-MN", "US-ME", "US-NH", "US-WV"];
 const assessmentFacts=["fl_notice", "fl_end", "nc_request", "va_scope", "va_probation", "wa_transfer", "wa_progress", "or_standard", "or_activity", "or_request", "mn_scope", "mn_low", "nh_trigger", "wv_notice", "wv_low", "wv_repeat"];
 const oversight=["US-MA","US-NY","US-PA","US-RI"];
@@ -55,13 +58,13 @@ export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(k
  },[action]);
  async function run(form:FormData){
   const facts:Record<string,number|boolean>={};
-  for(const name of [...questions,...assessmentFacts,...usFacts,...uk,...australia])if(form.get(name))facts[name]=form.get(name)==="yes";
+  for(const name of [...questions,...notificationFacts,...assessmentFacts,...usFacts,...uk,...australia])if(form.get(name))facts[name]=form.get(name)==="yes";
   if(form.get("grade"))facts.grade=Number(form.get("grade"));
   if(form.get("sc_route"))facts.sc_route=Number(form.get("sc_route"));
-  const profiles=form.get("region")==="assessment"?assessment:form.get("region")==="oversight"?oversight:form.get("region")?(data?.regions.filter(r=>r.code.startsWith(String(form.get("region"))+"-")).map(r=>r.code)??[]):[...new Set(["primary","secondary"].map(k=>String(form.get(k)??"")).filter(Boolean))];
+  const profiles=form.get("region")==="notification"?notification:form.get("region")==="assessment"?assessment:form.get("region")==="oversight"?oversight:form.get("region")?(data?.regions.filter(r=>r.code.startsWith(String(form.get("region"))+"-")).map(r=>r.code)??[]):[...new Set(["primary","secondary"].map(k=>String(form.get(k)??"")).filter(Boolean))];
   wait(true);warn("");
   try{
-   const response=await action("harmonise",{data:{profiles,facts,...Object.fromEntries(dates.filter(k=>form.get(k)).map(k=>[k,form.get(k)])),fullYear:form.has("fullYear"),...(form.get("expiry")?{expiry:form.get("expiry")}:{})}});
+   const response=await action("harmonise",{data:{profiles,facts,...Object.fromEntries([...notificationDates,...dates].filter(k=>form.get(k)).map(k=>[k,form.get(k)])),fullYear:form.has("fullYear"),...(form.get("expiry")?{expiry:form.get("expiry")}:{})}});
    if(response.error||!response.data)throw Error();
    set(response.data as Report);save(profiles);filter("");mark(false);
   }catch{warn("Unable to verify this scenario. Check access, dates and facts, then retry.");mark(true)}
@@ -85,6 +88,7 @@ export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(k
      <label>Comparison group<select name="region" value={region} onChange={e=>restrict(e.target.value)}>
       <option value="">Individual selection or all profiles</option>
       <option value="AU">All Australian states and territories</option>
+      <option value="notification">US · Notification and attendance (12 states)</option>
       <option value="assessment">US · Assessment and reporting (10 states)</option>
       <option value="oversight">US · Massachusetts, New York, Pennsylvania and Rhode Island</option>
       <option value="GB">All four UK nations</option>
@@ -98,6 +102,14 @@ export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(k
       <option value="">Unknown</option><option value="yes">Yes</option><option value="no">No</option></select></label>)}
      <label className={s.check}><input type="checkbox" name="fullYear"/>Full year of provision</label>
     </fieldset>
+    <details><summary>US notices, moves and annual filings</summary>
+     <p>Set grade and continuing status above. Use the calendar year in which a filing is due. Check each move against the receiving district’s rules. School days require a local calendar.</p>
+     <fieldset className={c.grid} disabled={busy}>
+      {notificationFacts.map(k=><label key={k}>{factNames[k]}<select name={k}><option value="">Unknown</option>
+       <option value="yes">Yes</option><option value="no">No</option></select></label>)}
+      {notificationDates.map(k=><label key={k}>{factNames[k]}<input type="date" name={k} min="1100-01-01" max="9900-12-31"/></label>)}
+     </fieldset>
+    </details>
     <details><summary>US assessment and reporting circumstances</summary>
      <p>Set grade above for Oregon and West Virginia. Use the continuing program question for Maine. Check local dates before scheduling.</p>
      <fieldset className={c.grid} disabled={busy}>

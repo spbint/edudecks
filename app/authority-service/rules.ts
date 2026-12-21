@@ -17,6 +17,24 @@ export type Preview={
 };
 export const scOptions=["District approval","SCAIHS","Qualifying association"];
 export const factNames:Record<string,string>={
+ us_move:"New residence in a different school district during the year?",
+ ar_late:"Arkansas · Leaving public school after 15 August?",
+ hi_change:"Hawaii · New school area or transition to another school level?",
+ la_bese:"Louisiana · Using BESE approved home study?",
+ md_local:"Maryland · Supervised by the local school system?",
+ md_change:"Maryland · Home instruction status changed?",
+ ne_late:"Nebraska · New resident or qualifying school switch after 15 July?",
+ nd_exception:"North Dakota · Testing exception documented with the statement?",
+ oh_withdraw:"Ohio · Withdrawing from public or nonpublic school?",
+ wi_late:"Wisconsin · Starting after 15 October?",
+ ga_test:"Georgia · End of grade 3 or next three-year assessment due?",
+ us_year:"Any date in the calendar year of the filing deadline",
+ us_start:"Home instruction start date",
+ us_residence:"Date residence established in the new district",
+ us_receipt:"Ohio · District receipt date",
+ us_exit:"Ohio · Withdrawal date",
+ us_term:"Kentucky · School year start date",
+ us_approval:"Louisiana · Prior approval date for renewal",
  sc_route:"South Carolina · Oversight option",
  fl_notice:"Florida · Written progress deficiency notice received?",
  fl_end:"Florida · Ending the home education program?",
@@ -61,6 +79,7 @@ export function fieldsFor(rules:Rule[]){
  for(const r of rules){
   for(const name of Object.keys(r.when??{}))facts.add(name);
   if(r.window)dates.add(r.window.anchor);
+  if(r.window?.calculation==="approval_anniversary")dates.add("us_year");
  }
  return {facts:[...facts],dates:[...dates],local:rules.filter(r=>r.mode==="local")};
 }
