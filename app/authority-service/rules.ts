@@ -56,6 +56,7 @@ export const completionRoutes:Record<string,string[]>={
   "Parent or child name or address changed",
   "Continuing without changes"
  ],
+ "nc_route": ["Opening a school","Continuing with learners","Closing after the last learner leaves"],
  "sd_route": [
   "First alternative instruction",
   "Continuing in the same district",
@@ -143,6 +144,8 @@ export const factNames:Record<string,string>={
  al_route:"Alabama · Education provider",
  ca_route:"California · Instruction arrangement",
  nv_route:"Nevada · Filing event",
+ nc_route:"North Carolina · Home school stage",
+ sd_transition:"South Dakota · Date of school enrolment or district move",
  sd_route:"South Dakota · Alternative instruction status",
  tn_route:"Tennessee · School pathway",
  vt_route:"Vermont · Home study status",
@@ -207,9 +210,9 @@ export const factNames:Record<string,string>={
  district_service:"Participating in a district service",grade:"Grade",age:"Age",
  nsw_prior:"NSW · Same applicant previously registered this child",wa_leaver:"WA · Leaving a WA school",
  wa_new_year:"WA · Registering for the start of a school year",nt_request:"NT · Additional information requested",
- nt_change:"NT · Program changed or ceased",nt_senior:"NT · Year 11 or 12",act_request:"ACT · Materials requested",
+ nt_change:"NT · Application details changed, child enrolled at school or home education ceased",nt_senior:"NT · Year 11 or 12",act_request:"ACT · Materials requested",
  departure:"WA · Date of leaving school",school_year:"WA · Any date in the intended school year",
- change_date:"NT change or cessation / Nevada name or address change",expiry:"Current program expiry",registration:"Registration date",request:"Request date",term_end:"End of term"
+ change_date:"NT change, enrolment or cessation / Nevada name or address change",expiry:"Current program expiry",registration:"Registration date",request:"Request date",term_end:"End of term"
 };
 export function fieldsFor(rules:Rule[]){
  const facts=new Set<string>(),dates=new Set<string>();

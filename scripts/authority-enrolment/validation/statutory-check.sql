@@ -3,9 +3,24 @@ set local search_path=authority_enrolment_private,pg_catalog;
 do $$
 declare report jsonb:=regulatory_register(gen_random_uuid());
 begin
- if jsonb_array_length(report)<>63 or (select count(distinct region) from statutory_checks())<>63
+ if (select sum((select count(*) from jsonb_object_keys(routes))) from legislative_points())<>460
+  or exists(select from legislative_points() e join preview_packs p on p.profile=e.region and revision=1
+    cross join lateral jsonb_array_elements(p.rules) r
+    where r->>'mode'<>'safeguard' and not exists(select from framework_sources f
+      where f.jurisdiction=e.region and f.revision=1 and f.source_id=e.routes->>(r->>'id')))
+  or exists(select from legislative_points() e cross join lateral jsonb_object_keys(e.locators) k where not e.routes ? k)
+  or (select count(*) from legislative_points())<>63
+  or (select count(distinct region) from legislative_points())<>63
+  or has_function_privilege('authenticated','legislative_points()','execute')
+  or has_table_privilege('authenticated','preview_packs','select')
+  or (select count(*) from jsonb_array_elements(report) r where r#>>'{audit,checkpoint,finding}'='Verify')<>17
+  or exists(select from jsonb_array_elements(report) r where
+    r#>>'{audit,checkpoint,evidence,region}' is distinct from r->>'jurisdiction'
+    or r#>>'{audit,checkpoint,evidence,url}' not like 'https://%'
+    or (r#>>'{audit,unmapped}')::int<>0 or (r#>>'{audit,violations}')::int<>0)
+  or jsonb_array_length(report)<>63 or (select count(distinct region) from statutory_checks())<>63
   or has_function_privilege('authenticated','statutory_checks()','execute')
-  or (select sum((r#>>'{audit,total}')::int) from jsonb_array_elements(report) r)<>522
+  or (select sum((r#>>'{audit,total}')::int) from jsonb_array_elements(report) r)<>523
   or (select count(*) from statutory_checks() where finding='Gap')<>5
   or (select count(*) from statutory_checks() where finding='Verify')<>12
   or exists(select from jsonb_array_elements(report) r where r#>>'{audit,checkpoint,label}' is null
@@ -14,5 +29,36 @@ begin
     or (r#>>'{audit,checkpoint,finding}'<>'Match' and
         (r#>>'{audit,stage}'<>'Investigate' or jsonb_array_length(r#>'{audit,holds}')=0)))
  then raise exception 'Invalid statutory scope, evidence or hold';end if;
+end $$;
+do $$
+declare x record; item jsonb; g int; data jsonb;
+begin
+ if valid_rule_facts('{"nc_route":4}') or valid_rule_facts('{"nc_route":true}') then raise exception 'Invalid stage accepted';end if;
+ for x in select * from (values
+ ('US-NC','notice','{"facts":{"nc_route":1}}','required',null),
+ ('US-NC','notice','{"facts":{"nc_route":2}}','outside',null),
+ ('US-NC','closure','{"facts":{"nc_route":2}}','outside',null),
+ ('US-NC','closure','{"facts":{"nc_route":3}}','required',null),
+ ('US-NC','notice','{"facts":{"nc_route":3}}','outside',null),
+ ('US-NC','annual','{"facts":{"nc_route":3}}','outside',null),
+ ('US-NC','results','{"facts":{"nc_route":3}}','required',null),
+ ('US-NC','closure','{}','review',null),
+ ('US-SD','transition','{"facts":{"sd_route":3}}','review',null),
+ ('US-SD','transition','{"facts":{"sd_route":3},"dates":{"sd_transition":"2026-12-02"}}','in_window','2027-01-01'),
+ ('US-SD','transition','{"facts":{"sd_route":3},"dates":{"sd_transition":"2026-12-01"}}','review','2026-12-31'),
+ ('US-SD','transition','{"facts":{"sd_route":2}}','outside',null),
+ ('US-NE','annual','{"facts":{"ne_late":false},"dates":{"us_year":"2027-01-01"}}','review','2027-07-15'),
+ ('US-NE','late','{"facts":{"ne_late":true}}','review',null),
+ ('US-AR','late','{"facts":{"ar_late":true}}','review',null)
+ ) t(region,id,inputs,status,due) loop
+ select r into strict item from jsonb_array_elements(evaluate_pack(x.region,1,'2027-01-01',x.inputs::jsonb)->'items') r where r->>'id'=x.id;
+ if item->>'status' is distinct from x.status or item->>'due' is distinct from x.due then raise exception 'Unexpected outcome % % %',x.region,x.id,item;end if;
+ end loop;
+ foreach g in array array[3,5,7,9,11] loop
+ data:=evaluate_pack('US-CO',1,'2027-01-01',jsonb_build_object('facts',jsonb_build_object('grade',g)));
+ select r into strict item from jsonb_array_elements(data->'items') r where r->>'id'='evaluation_'||g;
+ if item->>'status'<>'review' or item->>'basis' not like '%percentile 13%' or jsonb_array_length(item->'choices')<>2 then raise exception 'Colorado %',g;end if;
+ end loop;
+ if exists(select from preview_packs_p3 p cross join lateral jsonb_array_elements(p.rules) r where p.profile='US-NC' and r->>'id'='closure') then raise exception 'Changed historical scenario';end if;
 end $$;
 rollback;

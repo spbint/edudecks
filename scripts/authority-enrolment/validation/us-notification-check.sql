@@ -18,7 +18,7 @@ begin
  if n<>12 then raise exception 'Wrong state count';end if;
  if not exists(select from jsonb_array_elements(coverage(org)) j where j->>'jurisdiction'='US-WI' and j->>'source_id'='US-WI-HOMER-KB') then raise exception 'WI portal missing';end if;
  for x in select * from (values
- ('US-AR','late','{"facts":{"ar_late":true}}','required',null),
+ ('US-AR','late','{"facts":{"ar_late":true}}','review',null),
  ('US-AR','move','{"facts":{"us_move":true},"dates":{"us_residence":"2027-12-20"}}','upcoming','2028-01-19'),
  ('US-CO','initial','{"facts":{"continuing":false},"dates":{"us_start":"2027-01-22"}}','required','2027-01-08'),
  ('US-CO','evaluation_9','{"facts":{"grade":8}}','outside',null),
@@ -34,7 +34,7 @@ begin
  ('US-LA','renew','{"facts":{"la_bese":false}}','outside',null),
  ('US-MD','portfolio','{"facts":{"md_local":false}}','outside',null),
  ('US-MD','initial','{"facts":{"continuing":false},"dates":{"us_start":"2027-01-15"}}','review','2026-12-31'),
- ('US-NE','late','{"facts":{"ne_late":true}}','required',null),
+ ('US-NE','late','{"facts":{"ne_late":true}}','review',null),
  ('US-ND','initial','{"facts":{"continuing":false,"us_move":true}}','outside',null),
  ('US-ND','move','{"facts":{"us_move":true},"dates":{"us_residence":"2028-02-15"}}','upcoming','2028-02-29'),
  ('US-ND','test_6','{"facts":{"grade":6}}','review',null),

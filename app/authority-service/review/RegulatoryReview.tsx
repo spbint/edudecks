@@ -7,7 +7,7 @@ type Citation={
  due:string;observed:string|null;detail:string|null;health:string;changed:boolean;anchor:number|null;
 };
 export type Audit={
- checkpoint?:{asOf:string;rule:string;label:string;finding:"Gap"|"Verify"|"Match";source:string;locator:string;analysis:string;supplement:string|null;windows:number;applicable:number};
+ checkpoint?:{evidence?:{routes:Record<string,string>;locators:Record<string,string>;prior:"Gap"|"Verify"|"Match";type:string;effective:string|null;extra:{title:string;url:string}[]};asOf:string;rule:string;label:string;finding:"Gap"|"Verify"|"Match";source:string;locator:string;analysis:string;supplement:string|null;windows:number;applicable:number};
  milestones:{date:string;label:string;active:boolean}[];stage:string;focus:string;revision:number;refs:Citation[];failures:number;undated:number;total:number;
  local:number;conditional:number;alternatives:number;unmapped:number;violations:number;holds:string[];
  stamp:string;seq:number;decision:string|null;note:string|null;prior:string|null;recorded:string|null;own:boolean;fresh:boolean
@@ -40,10 +40,28 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
    <strong>{point.finding==="Match"?"Selected point aligned":point.finding==="Gap"?"Coverage gap":"Verification needed"} · {point.asOf}</strong>
    <span>{point.label} · {point.rule}</span>
    <p>{point.analysis}</p>
-   {source&&<a href={source.url} target="_blank" rel="noreferrer">{point.locator} · {source.health} ↗</a>}
-   {point.supplement&&<a href={point.supplement} target="_blank" rel="noreferrer">Additional research source · outside automated checks ↗</a>}
+   <span>{point.locator}</span>
+   {point.evidence&&<>
+    <small>{point.evidence.type} · {point.evidence.effective?"Cited provision or edition from "+point.evidence.effective:"Commencement not established here"}</small>
+    {point.evidence.prior==="Gap"&&<strong>Preview revised · independent verification pending</strong>}
+   </>}
+   {source&&<a href={source.url} target="_blank" rel="noreferrer">{source.title} · {source.health} ↗</a>}
+   {point.evidence?.extra.map(link=><a key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.title} · manual reference ↗</a>)}
+   {!point.evidence&&point.supplement&&<a href={point.supplement} target="_blank" rel="noreferrer">Additional research source · outside automated checks ↗</a>}
    <small>One comparison in a preview with {point.applicable} required or prohibited entries and {point.windows} calculated windows. Full legal verification remains open.</small>
   </div>}
+  {point?.evidence&&<details>
+   <summary>Rule evidence · {Object.keys(point.evidence.locators).length} of {Object.keys(point.evidence.routes).length} with research pointers</summary>
+   <p>Use each link to start checking the rule. A pointer may cover only one part of the rule. Check the applicable edition, exceptions and deadlines before recording a review. Access controls come from platform policy.</p>
+   {Object.entries(point.evidence.routes).map(([id,ref])=>{
+    const target=a.refs.find(row=>row.id===ref);
+    return <div key={id} className={c.reference}>
+     <strong>{id.replace(/_/g," ")}</strong>
+     <span>{point.evidence?.locators[id]??"Provision still to locate"}</span>
+     {target?<a href={target.url} target="_blank" rel="noreferrer">{target.title} · {target.health} ↗</a>:<span>Source unavailable</span>}
+    </div>;
+   })}
+  </details>}
   <p>{a.focus}</p>
   {a.milestones.map(m=><p key={m.date}><strong>{m.date} · {m.active?"In effect for review":"Upcoming"}</strong><br/>{m.label}</p>)}
   {held&&<ul>{a.holds.map(t=><li key={t}>{t}</li>)}</ul>}

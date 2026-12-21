@@ -47,7 +47,7 @@ begin
 
  if valid_rule_facts('{"sc_route":4}') or valid_rule_facts('{"sc_route":true}') then raise exception 'Bad route';end if;
  g:=harmonise(org,'{"profiles":["US-FL", "US-NC", "US-SC", "US-VA", "US-WA", "US-OR", "US-MN", "US-ME", "US-NH", "US-WV"]}');
- if g->>'enforceable' is distinct from 'false' or jsonb_array_length(g->'rows')<>67 or
+ if g->>'enforceable' is distinct from 'false' or jsonb_array_length(g->'rows')<>68 or
  exists(select from jsonb_array_elements(g->'rows') r where r->>'topic'='unclassified') then raise exception 'Comparison';end if;
  g:=harmonise(org,'{"profiles":["US-SC"],"facts":{"sc_route":3}}');
  if g->'rows' @> '[{"id":"district_test"}]' or not g->'rows' @> '[{"id":"association_report","handling":"private"}]' then raise exception 'SC isolation';end if;
