@@ -16,9 +16,12 @@ begin
     or length(coalesce(c->>'review',''))<40
     or exists(select from jsonb_array_elements(c->'manual') m,jsonb_array_elements_text(m->'ids') i
        where not (x#>'{audit,dossier}' ? i)))
- or (select count(*) from currency_review() x where x->>'date' is not null)<>17
+ or (select count(*) from currency_review() x where x->>'date' is not null)<>24
  or not exists(select from currency_review() x where x->>'region'='US-NH' and x->>'date'='2026-07-01')
  or not exists(select from currency_review() x where x->>'region'='AU-VIC' and x->>'date'='2017-06-25')
+ or not exists(select from currency_review() x where x->>'region'='US-SC' and x->>'citation' like '%429%')
+ or not exists(select from preview_packs p where p.profile='US-UT' and p.rules::text like '%7 May 2025%')
+ or not exists(select from jsonb_array_elements(report) x where x->>'jurisdiction'='US-DE' and x#>>'{audit,checkpoint,analysis}' like '%30 September%')
  then raise exception 'Currency, permissions or transition evidence';end if;
  if (select count(*) from provision_review() v, jsonb_each(v.entries) e where e.value ? 'dateUrl')<>8
  or (select count(*) from provision_review() v where v.finding ?& array['timing','action','source','title'])<>17
@@ -90,6 +93,8 @@ begin
  ('US-NC','annual','{"facts":{"nc_route":3}}','outside',null),
  ('US-NC','results','{"facts":{"nc_route":3}}','required',null),
  ('US-NC','closure','{}','review',null),
+ ('US-DE','enrolment','{"dates":{"us_year":"2027-01-01"}}','required','2027-09-30'),
+ ('US-DE','attendance','{"dates":{"us_year":"2027-01-01"}}','required','2027-07-31'),
  ('US-SD','transition','{"facts":{"sd_route":3}}','review',null),
  ('US-SD','transition','{"facts":{"sd_route":3},"dates":{"sd_transition":"2026-12-02"}}','in_window','2027-01-01'),
  ('US-SD','transition','{"facts":{"sd_route":3},"dates":{"sd_transition":"2026-12-01"}}','review','2026-12-31'),
