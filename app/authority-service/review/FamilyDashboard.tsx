@@ -3,12 +3,13 @@ import {useEffect,useState} from "react";
 import type {ReviewAction} from "../workspace";
 import {ordered,progress,type Destination,type FamilyData,type Guide} from "../family";
 import {status,dateLabel} from "../registration";
+import {factNames} from "../rules";
 import {description} from "../pathways";
 import {states} from "./queue";
 import s from "./review.module.css";
 import c from "./family.module.css";
 
-const questions={grade:"Which grade would you like to preview?",continuing:"Is the program continuing?",special_school:"Is the learner withdrawing from a special school placement?"};
+const questions={nsw_prior:"Has this same applicant previously registered this child in NSW?",grade:"Which grade would you like to preview?",continuing:"Is the program continuing?",special_school:"Is the learner withdrawing from a special school placement?"};
 const labels:Record<string,string>={review:"Needs confirmation",required:"Included in this example",optional:"Optional",upcoming:"Upcoming window",in_window:"Window open"};
 function Guidance({guide:g}:{guide:Guide}){
  const [choice,pick]=useState("default");
@@ -28,7 +29,9 @@ function Guidance({guide:g}:{guide:Guide}){
   <div aria-live="polite">{rules.map((r,i)=><div key={i} className={c.line}>
    <strong>{r.label}</strong><small>{labels[r.status]??r.status} · {r.basis}</small>
    {r.edition&&<p><strong>Authority guidance · v{r.edition.version} · from {r.edition.from}</strong><br/>{r.edition.wording}<br/><small>{r.edition.citation}</small></p>}
+   {r.missing.length>0&&!r.missing.includes("expiry")&&<p>Confirm with the authority · {r.missing.map(x=>factNames[x]??x).join(", ")}</p>}
    {r.missing.includes("expiry")&&<p>No registration expiry on file to calculate this window.</p>}
+   {!r.opens&&r.due&&<p>Due by {dateLabel(r.due)}{g.day>r.due?" · Contact the authority about late arrangements.":""}</p>}
    {r.opens&&r.due&&<p>{dateLabel(r.opens)} – {dateLabel(r.due)}{g.day>r.due?" · Window passed. Ask the authority for advice.":""}</p>}
   </div>)}</div>
   {g.options.map(o=><p key={o.label}>Authority setting · {o.label} · {o.enabled?"Enabled when applicable":"Off"}</p>)}

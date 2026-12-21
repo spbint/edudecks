@@ -50,7 +50,8 @@ const migrations=[
 '20261221071000_governance_watch_targets',
 '20261221080000_governance_knowledge',
 '20261221081000_governance_manual_checks',
-'20261221090000_governance_harmonisation'];
+'20261221090000_governance_harmonisation',
+'20261221100000_governance_australia'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -96,6 +97,7 @@ try{
  await db.exec(sql('watch-check.sql'));pass('Surveillance checks');
  await db.exec(sql('knowledge-check.sql'));pass('Coverage checks');
  await db.exec(sql('harmonisation-check.sql'));pass('Harmonisation checks');
+ await db.exec(sql('australia-check.sql'));pass('Australian coverage checks');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
@@ -141,7 +143,7 @@ try{
   const change=(who,seq,op,region=null,key=null)=>rpc(who,'legislative_change',{
    p_authority_id:a.org,p_expected:seq,p_operation:op,p_jurisdiction:region,p_source_id:key,p_version:key?1:null});
   for(const who of [a.guardian,a.officer,b.registrar,a.registrar.beforeMfa])await denied(change(who,0,'map','AU-TAS'));
-  await denied(change(a.registrar,0,'map','AU-NSW'),['22023']);
+  await denied(change(a.registrar,0,'map','US-DC'),['22023']);
   await change(a.registrar,0,'map','AU-TAS');
   await denied(change(a.registrar,0,'clear'),['PT409']);
   assert.equal((await catalogue(a)).directory.mapped,'AU-TAS');
