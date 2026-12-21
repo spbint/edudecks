@@ -61,7 +61,8 @@ const migrations=[
  "20261221235500_governance_legislative_currency",
  "20261221235900_governance_currency_reconciliation",
  "20261222000100_governance_source_recovery",
- "20261222090000_governance_statutory_review"
+ "20261222090000_governance_statutory_review",
+ "20261222110000_governance_release_controls"
 ];
 let db;
 try{
@@ -85,5 +86,6 @@ try{
  }
  console.log(migrations.length+' Governance migrations applied to disposable PostgreSQL');
 
- for(const p of ["release-rehearsal.sql","statutory-check.sql","resilience-check.sql","regulatory-check.sql"]){await db.exec(sql(p)); console.log("PASS",p)}
+ for(const p of ["release-controls.sql","release-rehearsal.sql","statutory-check.sql","resilience-check.sql","regulatory-check.sql"]){await db.exec(sql(p)); console.log("PASS",p)}
 } catch(e){console.error(e.message,e.detail,e.where,e.position);process.exitCode=1}finally{await db?.close()}
+

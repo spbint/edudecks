@@ -106,7 +106,7 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
  return <section className={c.audit} aria-label={region+" regulatory assurance"}>
   <h3>Regulatory assurance · {a.stage}</h3>
   {readiness&&<div className={c.reference}>
-   <strong>4.8P.12 · {readiness.count} rules · Release withheld</strong>
+   <strong>Source review · {readiness.count} rules</strong>
    {readiness.gap&&<div>
     <strong>{readiness.gap.title} · Source outstanding</strong>
     <p>{readiness.gap.evidence}</p>
@@ -238,3 +238,4 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
   </details>
  </section>;
 }
+
