@@ -10,6 +10,7 @@ import s from "./review.module.css";
 import c from "./family.module.css";
 
 const questions={
+ ri_home_test:"Rhode Island · Has the committee agreed to testing at home?",
  sc_withdrawal:"Scotland · Leaving a public school in this council area? Answer no for a closed school or after completing primary before starting secondary.",
  welsh_roll:"Wales · Leaving a school roll for full-time home education?",
  ni_on_roll:"Northern Ireland · Moving from a registered school place to home education?",
@@ -29,7 +30,7 @@ function Guidance({guide:g}:{guide:Guide}){
     {g.choices.map(x=><option key={String(x)} value={String(x)}>{typeof x==="number"?"Grade "+x:x?"Yes":"No"}</option>)}
    </select><small>This selection stays in this view and is never saved.</small>
   </label>}
-  {g.question==="grade"&&choice==="default"&&<p>Select a grade to include the corresponding hours guidance.</p>}
+  {g.question==="grade"&&choice==="default"&&<p>{g.profile==="US-PA"?"Select a grade to check portfolio testing requirements.":"Select a grade to include the corresponding hours guidance."}</p>}
   <div aria-live="polite">{rules.map((r,i)=><div key={i} className={c.line}>
    <strong>{r.label}</strong><small>{labels[r.status]??r.status} · {r.basis}</small>
    {r.edition&&<p><strong>Authority guidance · v{r.edition.version} · from {r.edition.from}</strong><br/>{r.edition.wording}<br/><small>{r.edition.citation}</small></p>}

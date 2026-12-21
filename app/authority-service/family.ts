@@ -6,7 +6,7 @@ export type Destination="mapping"|"registrations"|"messages"|"pathways"|"queue";
 export type Guide={
  name:string;profile:string;zone:string;day:string;revision:number;mapping:number;
  options:{label:string;enabled:boolean}[];check:boolean;sources:{title:string;url:string;state:string}[];
- question:"grade"|"continuing"|"nsw_prior"|"special_school"|"welsh_roll"|"sc_withdrawal"|"ni_on_roll"|null;choices:(number|boolean)[];
+ question:"grade"|"continuing"|"nsw_prior"|"special_school"|"welsh_roll"|"sc_withdrawal"|"ni_on_roll"|"ri_home_test"|null;choices:(number|boolean)[];
  variants:Record<string,{reuse?:string|null;edition?:{version:number;wording:string;citation:string;from:string}|null;label:string;basis:string;status:string;opens:string|null;due:string|null;missing:string[]}[]>;
  projection:{coverage:{area:string;status:string}[];arrangements:Details[]};pending:number;
 };
