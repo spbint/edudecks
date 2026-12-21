@@ -1,4 +1,5 @@
 "use client";
+import {exceptionFor,releaseReview} from "./legislativeExceptions";
 import {useState} from "react";
 import c from "./knowledge.module.css";
 import s from "./review.module.css";
@@ -97,12 +98,18 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
  const point=a.checkpoint,source=a.refs.find(x=>x.id===point?.source);
  const confirm=a.stage==="Second review";
  const current=point?.currency;
+ const readiness=releaseReview(region,a,current?.manual);
  const flagged=point?.finding==="Verify"&&!!point.evidence?.recheck?.action;
  const requiredChecks=flagged?{...checks,finding:"I resolved the flagged issue against the operative text and explained the result below."}:checks;
  const held=a.holds.length>0;
  const evidence=confirm&&(a.own||a.contributed);
  return <section className={c.audit} aria-label={region+" regulatory assurance"}>
   <h3>Regulatory assurance · {a.stage}</h3>
+  {readiness&&<div className={c.reference}>
+   <strong>4.8P.11 · {readiness.count} rules · Release withheld</strong>
+   {readiness.reasons.map(reason=><p key={reason}>{reason}</p>)}
+   <p>Only an independent second registrar can confirm the review. A separate release decision is required.</p>
+  </div>}
   {point&&<div className={c.reference}>
    <strong>{a.signed?"Assessment signed":point.finding==="Match"?"Selected point aligned":point.finding==="Gap"?"Coverage gap":"Verification needed"} · {point.asOf}</strong>
    {current&&<div className={c.reference}>
@@ -136,6 +143,7 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
    <p>Evidence notes identify legislation, agency guidance and product choices. Use the current official text for legal duties. Source addresses and legal conclusions require human verification. Verify the operative edition, scope and exceptions before approval. Access controls come from platform policy.</p>
    {Object.entries(point.evidence.routes).map(([id,ref])=>{
     const recovery=current?.recovery?.find(m=>m.ids.includes(id));
+    const resolution=exceptionFor(region,id,a.revision);
     const detail=current?.checks?.find(m=>m.ids.includes(id));
     const manual=current?.manual.find(m=>m.ids.includes(id));
     const target=a.refs.find(row=>row.id===ref);
@@ -148,6 +156,11 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
      <span>{point.evidence?.locators[id]??"Provision still to locate"}</span>
      {provision?.url&&provision.url!==target?.url&&<a href={provision.url} target="_blank" rel="noreferrer">Provision review source ↗</a>}
      {target?<a href={target.url} target="_blank" rel="noreferrer">{target.title} · {target.health} ↗</a>:<span>Source unavailable</span>}
+     {resolution&&<div>
+      <strong>Proposed interpretation · {resolution.cite}</strong>
+      <p>{resolution.position}</p><p>Before sign-off · {resolution.verify}</p>
+      {resolution.links.map((url,i)=><a key={url} href={url} target="_blank" rel="noreferrer">{i+1} · {new URL(url).hostname} ↗ </a>)}
+     </div>}
      {detail&&<div>
       <strong>{sourceLevels[detail.level]} · {current?.checkedOn}</strong>
       <p>{detail.cite} · {detail.note}</p>
