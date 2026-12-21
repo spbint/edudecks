@@ -8,7 +8,8 @@ type Citation={
  due:string;observed:string|null;detail:string|null;health:string;changed:boolean;anchor:number|null;
 };
 export const currencyLabels={"D":"Dated instrument or amendment","T":"Provision checked · commencement unresolved","G":"Agency guidance · verify legal basis","V":"Current official text needed","P":"Phased or limited commencement"} as const;
-type Currency={status:keyof typeof currencyLabels;citation:string;review:string;date:string|null;sources:string[];manual:{ids:string[];url:string|null}[]};
+type Recovery={ids:string[];original:string;url:string;extra?:string;kind:string;cite:string;review:string;primary:boolean};
+type Currency={recovery?:Recovery[];gapReview?:string;status:keyof typeof currencyLabels;citation:string;review:string;date:string|null;sources:string[];manual:{ids:string[];url:string|null}[]};
 export type Audit={
  dossier?:Record<string,DocumentRecord>;contributed?:boolean;ready?:number;signed?:boolean;firstSigned?:string|null;
  checkpoint?:{currency?:Currency;evidence?:{
@@ -104,6 +105,7 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
    <strong>{a.signed?"Assessment signed":point.finding==="Match"?"Selected point aligned":point.finding==="Gap"?"Coverage gap":"Verification needed"} · {point.asOf}</strong>
    {current&&<div className={c.reference}>
     <strong>{currencyLabels[current.status]}{current.date?" · "+current.date:""}</strong>
+    {current.gapReview&&<p>4.8P.9 · {current.gapReview} · Independent review required</p>}
     <span>{current.citation}</span><p>{current.review}</p>
     {current.sources.map((url,i)=><a key={url} href={url} target="_blank" rel="noreferrer">{i+1} · {new URL(url).hostname} ↗</a>)}
     <small>Only the selected rule is compared here. Confirm the applicable version for every rule. Dates refer to the cited instrument or phase.</small>
@@ -130,6 +132,7 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
    <summary>Rule evidence · {a.ready??0} current · {Object.keys(point.evidence.locators).length} of {Object.keys(point.evidence.routes).length} with evidence notes</summary>
    <p>Evidence notes identify legislation, agency guidance and product choices. Use the current official text for legal duties. Source addresses and legal conclusions require human verification. Verify the operative edition, scope and exceptions before approval. Access controls come from platform policy.</p>
    {Object.entries(point.evidence.routes).map(([id,ref])=>{
+    const recovery=current?.recovery?.find(m=>m.ids.includes(id));
     const manual=current?.manual.find(m=>m.ids.includes(id));
     const target=a.refs.find(row=>row.id===ref);
     const provision=point.evidence?.provisions?.[id];
@@ -141,7 +144,15 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
      <span>{point.evidence?.locators[id]??"Provision still to locate"}</span>
      {provision?.url&&provision.url!==target?.url&&<a href={provision.url} target="_blank" rel="noreferrer">Provision review source ↗</a>}
      {target?<a href={target.url} target="_blank" rel="noreferrer">{target.title} · {target.health} ↗</a>:<span>Source unavailable</span>}
-     {manual&&<p>Direct retrieval was inconclusive on 21 December. Verify this provision manually. {manual.url&&<a href={manual.url} target="_blank" rel="noreferrer">Additional research lead ↗</a>}</p>}
+     {recovery&&<div>
+      <strong>{recovery.cite} · {recovery.kind}</strong>
+      <p>{recovery.review}</p>
+      <a href={recovery.url} target="_blank" rel="noreferrer">Read source ↗</a>{" "}
+      {recovery.extra&&<a href={recovery.extra} target="_blank" rel="noreferrer">Cross-check reference ↗</a>}{" "}
+      <a href={recovery.original} target="_blank" rel="noreferrer">Original address ↗</a>
+      <p>{recovery.primary&&!manual?"Legislative text located. Verify currency and applicability.":"Current primary publication still requires manual confirmation."}</p>
+     </div>}
+     {!recovery&&manual&&<p>Direct retrieval was inconclusive on 21 December. Verify this provision manually. {manual.url&&<a href={manual.url} target="_blank" rel="noreferrer">Additional research lead ↗</a>}</p>}
      {a.dossier?.[id]&&<Provision key={id+(a.dossier[id].recorded??"")} item={a.dossier[id]} id={id} region={region} a={a} busy={busy} submit={submit} guidance={provision?.kind==="Guidance"}/>}
     </div>;
    })}

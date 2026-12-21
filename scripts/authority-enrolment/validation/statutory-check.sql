@@ -3,6 +3,26 @@ set local search_path=authority_enrolment_private,pg_catalog;
 do $$
 declare report jsonb:=regulatory_register(gen_random_uuid());
 begin
+ if (select count(*) from currency_review() x,jsonb_array_elements(x->'manual') m,jsonb_array_elements_text(m->'ids'))<>65
+ or (select count(*) from currency_review() x where x ? 'gapReview')<>5
+ or (select count(*) from currency_review() x where x->>'gapReview' like 'Open%')<>3
+ or not exists(select from currency_review() x where x->>'region'='US-AR' and x->>'date'='2021-07-28')
+ or not exists(select from currency_review() x where x->>'region'='US-CO' and x->>'date'='2009-05-21')
+ or not exists(select from jsonb_array_elements(report) x where x->>'jurisdiction'='US-NV'
+  and x#>>'{audit,dossier,notice_2,label}' like 'File within 10 days%'
+  and x#>>'{audit,dossier,notice_3,label}' like 'File within 30 days%'
+  and x#>>'{audit,checkpoint,analysis}' like '%alternatives%')
+ then raise exception 'Source recovery checkpoint drift'; end if;
+ if (with old_map as (select x->>'region' region,i from currency_review_p8() x,jsonb_array_elements(x->'manual') m,jsonb_array_elements_text(m->'ids') i),
+ actual as (select x->>'jurisdiction' region,e,i,x#>'{audit,dossier}' d from jsonb_array_elements(report) x,
+ jsonb_array_elements(x#>'{audit,checkpoint,currency,recovery}') e,jsonb_array_elements_text(e->'ids') i)
+ select count(*)<>103 or count(distinct (region,i))<>103 or count(distinct e->>'original')<>43
+  or count(*) filter(where e->>'primary'='true')<>39
+  or bool_or(e->>'region' is distinct from region or not (d ? i) or coalesce(e->>'url','') not like 'https://%'
+    or coalesce(e->>'extra','https://none') not like 'https://%' or length(coalesce(e->>'review',''))<35)
+  or exists((select region,i from old_map except select region,i from actual)
+    union all (select region,i from actual except select region,i from old_map))
+ from actual) then raise exception 'Incomplete recovery inventory';end if;
  if (select count(distinct x->>'region') from currency_review() x)<>63
  or has_function_privilege('authenticated','currency_review()','execute')
  or has_function_privilege('anon','currency_review()','execute')
@@ -16,7 +36,7 @@ begin
     or length(coalesce(c->>'review',''))<40
     or exists(select from jsonb_array_elements(c->'manual') m,jsonb_array_elements_text(m->'ids') i
        where not (x#>'{audit,dossier}' ? i)))
- or (select count(*) from currency_review() x where x->>'date' is not null)<>24
+ or (select count(*) from currency_review() x where x->>'date' is not null)<>26
  or not exists(select from currency_review() x where x->>'region'='US-NH' and x->>'date'='2026-07-01')
  or not exists(select from currency_review() x where x->>'region'='AU-VIC' and x->>'date'='2017-06-25')
  or not exists(select from currency_review() x where x->>'region'='US-SC' and x->>'citation' like '%429%')
