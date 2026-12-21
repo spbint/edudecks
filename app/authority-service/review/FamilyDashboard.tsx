@@ -1,5 +1,5 @@
 "use client";
-import {scOptions} from "../rules";
+import {routeOptions} from "../rules";
 import {useEffect,useState} from "react";
 import type {ReviewAction} from "../workspace";
 import {ordered,progress,type Destination,type FamilyData,type Guide} from "../family";
@@ -31,9 +31,11 @@ function Guidance({guide:g}:{guide:Guide}){
   {g.question&&<label>{questions[g.question]}
    <select value={choice} onChange={e=>{pick(e.target.value);setGrade("")}}>
     <option value="default">Unknown</option>
-    {g.choices.map(x=><option key={String(x)} value={String(x)}>{typeof x==="number"?(g.question==="sc_route"?scOptions[x-1]:"Grade "+x):x?"Yes":"No"}</option>)}
+    {g.choices.map(x=><option key={String(x)} value={String(x)}>{typeof x==="number"?(routeOptions[g.question??""]?.[x-1]??"Grade "+x):x?"Yes":"No"}</option>)}
    </select><small>This selection stays in this view and is never saved.</small>
   </label>}
+  {g.question&&routeOptions[g.question]&&choice==="default"&&<p>Choose the applicable route to see its guidance. If unsure, confirm it with the authority.</p>}
+  {rules.length===0&&choice!=="default"&&<p>No family action is shown for this selection. Confirm any separate program requirements with the appropriate office.</p>}
   {westVirginia&&<label>West Virginia filing grade<select value={grade} onChange={e=>setGrade(e.target.value)}>
    <option value="">Unknown</option>{Array.from({length:12},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}
   </select></label>}

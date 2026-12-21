@@ -56,7 +56,8 @@ const migrations=[
 '20261221120000_governance_us_oversight',
 '20261221130000_governance_us_assessment',
 '20261221140000_governance_us_notification',
-'20261221141000_governance_us_filing_sources'];
+'20261221141000_governance_us_filing_sources',
+'20261221150000_governance_us_independent'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -107,6 +108,7 @@ try{
  await db.exec(sql('us-oversight-check.sql'));pass('US oversight checks');
  await db.exec(sql('us-assessment-check.sql'));pass('US assessment checks');
  await db.exec(sql('us-notification-check.sql'));pass('US notification checks');
+ await db.exec(sql('us-independent-check.sql'));pass('US independent checks');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
