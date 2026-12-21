@@ -15,14 +15,14 @@ begin
  return true;
 end $$;
 insert into authority_enrolment_private.legal_sources(jurisdiction,source_id,version,previous_version,title,kind,scope_note,status,url,researched_on,review_due,amendment)
-select jurisdiction,source_id,2,1,title,kind,scope_note,'reference',url,'2026-12-21','2027-03-21',
+select jurisdiction,source_id,2,1,title,kind,scope_note,'reference',case when jurisdiction='GB-SCT' then 'https://www.gov.scot/publications/home-education-guidance-2/pages/3/' else url end,'2026-12-21','2027-03-21',
  'UK preview source review. No change of law inferred.'
 from authority_enrolment_private.legal_sources where version=1 and source_id in ('GB-SCT-KB','GB-WLS-KB','GB-NIR-KB');
 insert into authority_enrolment_private.knowledge_editions
 select jurisdiction,2,source_id,2,topic,title,summary,transition_note,commencement,'2026-12-21','2027-03-21'
 from authority_enrolment_private.knowledge_editions where edition=1 and source_id in ('GB-SCT-KB','GB-WLS-KB','GB-NIR-KB');
 insert into authority_enrolment_private.legal_sources(jurisdiction,source_id,version,title,kind,scope_note,status,url,researched_on,review_due) values
- ('GB-SCT','GB-SCT-CONTACT-KB',1,'Scottish home education guidance, section 4','guidance','Contact, suitability and evidence','reference','https://www.gov.scot/publications/home-education-guidance/pages/4/','2026-12-21','2027-03-21'),
+ ('GB-SCT','GB-SCT-CONTACT-KB',1,'Scottish home education guidance, section 4','guidance','Contact, suitability and evidence','reference','https://www.gov.scot/publications/home-education-guidance-2/pages/4/','2026-12-21','2027-03-21'),
  ('GB-NIR','GB-NIR-DE-KB',1,'Department of Education, elective home education','guidance','Article 45 parental responsibility','reference','https://www.education-ni.gov.uk/articles/elective-home-education','2026-12-21','2027-03-21'),
  ('GB-WLS','GB-WLS-REFORM-KB',1,'Children’s Wellbeing and Schools Act 2026 in Wales','guidance','Check commencement and regulations before any change to withdrawal or registration','watch','https://www.gov.wales/childrens-wellbeing-and-schools-act-2026-and-elective-home-education-html','2026-12-21','2027-03-21');
 
@@ -30,7 +30,7 @@ insert into authority_enrolment_private.rule_packs
 select j.code,1,j.name,'Compulsory age home education','Europe/London','2026-12-21','2028-12-31',l.title,l.url,$rules$[
  {"id": "access", "module": "records", "label": "Restrict access to authorised records", "basis": "MyLearna platform policy", "owner": "platform", "mode": "safeguard"},
  {"id": "suitable", "module": "suitability", "label": "Provide efficient, suitable education", "basis": "For a child of compulsory school age, adapt provision to age, ability and aptitude. Consider additional support needs.", "owner": "family", "mode": "required"},
- {"id": "consent", "module": "eligibility", "label": "Obtain local authority consent before withdrawal", "basis": "Section 35 applies to withdrawal from a public school in this authority area. Consent must not be unreasonably withheld. Check exceptions before leaving.", "owner": "family", "mode": "required", "when": {"sc_withdrawal": true}},
+ {"id": "consent", "module": "eligibility", "label": "Obtain local authority consent before withdrawal", "basis": "Section 35 applies to withdrawal from a public school in this authority area. Consent must not be unreasonably withheld. Check exceptions and write to the council well in advance.", "owner": "family", "mode": "required", "when": {"sc_withdrawal": true}},
  {"id": "notify", "module": "correspondence", "label": "You may tell the council about your plans", "basis": "No consent route for independent schooling, no public attendance in this area, school closure or after primary before starting secondary. Notification is voluntary here.", "owner": "family", "mode": "optional", "when": {"sc_withdrawal": false}},
  {"id": "decision", "module": "registration", "label": "Aim to decide within six weeks", "basis": "Guidance target for the authority. Explain any delay and give an expected decision date. Silence does not grant consent.", "owner": "authority", "mode": "local", "when": {"sc_withdrawal": true}},
  {"id": "reason", "module": "eligibility", "label": "Make reasons for withdrawal a condition of consent", "basis": "Focus on the proposed education. Parents need not justify their choice.", "owner": "authority", "mode": "prohibited"},
