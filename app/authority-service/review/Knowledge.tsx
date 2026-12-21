@@ -4,7 +4,7 @@ import type {ReviewAction} from "../workspace";
 import s from "./review.module.css";
 import c from "./knowledge.module.css";
 
-import {RegulatoryReview,currencyLabels,stages,type Audit,type Assessment} from "./RegulatoryReview";
+import {RegulatoryReview,currencyLabels,sourceLevels,stages,type Audit,type Assessment} from "./RegulatoryReview";
 
 type Brief={
  audit?:Audit;
@@ -73,7 +73,7 @@ export function Knowledge({action,watch}:{action:ReviewAction;watch:()=>void}){
  }
  const visible=rows.filter(r=>(!country||r.country===country)&&
   [r.name,r.jurisdiction,r.title,r.topic,r.summary,r.transition_note].join(" ").toLowerCase().includes(term.trim().toLowerCase())&&
-  (!filter||(filter==="recovered"?!!r.audit?.checkpoint?.currency?.recovery?.length:filter==="gap"?r.audit?.checkpoint?.currency?.gapReview?.startsWith("Open"):filter==="manualSource"?!!r.audit?.checkpoint?.currency?.manual.length:filter.startsWith("currency/")?r.audit?.checkpoint?.currency?.status===filter.slice(9):filter==="openFinding"?r.audit?.checkpoint?.finding==="Verify"&&!r.audit?.signed:filter==="historical"?Object.values(r.audit?.checkpoint?.evidence?.provisions??{}).some(p=>p.dateUrl):filter.startsWith("finding/")?r.audit?.checkpoint?.finding===filter.slice(8):filter.startsWith("audit/")?r.audit?.stage===filter.slice(6):filter==="issue"?(r.audit?r.audit.failures>0:r.health!=="Current"):filter==="preview"?r.preview:filter==="research"?!r.preview:r.confidence===filter)));
+  (!filter||(filter.startsWith("source/")?r.audit?.checkpoint?.currency?.checks?.some(c=>c.level===filter.slice(7)):filter==="recovered"?!!r.audit?.checkpoint?.currency?.recovery?.length:filter==="gap"?r.audit?.checkpoint?.currency?.gapReview?.startsWith("Open"):filter==="manualSource"?!!r.audit?.checkpoint?.currency?.manual.length:filter.startsWith("currency/")?r.audit?.checkpoint?.currency?.status===filter.slice(9):filter==="openFinding"?r.audit?.checkpoint?.finding==="Verify"&&!r.audit?.signed:filter==="historical"?Object.values(r.audit?.checkpoint?.evidence?.provisions??{}).some(p=>p.dateUrl):filter.startsWith("finding/")?r.audit?.checkpoint?.finding===filter.slice(8):filter.startsWith("audit/")?r.audit?.stage===filter.slice(6):filter==="issue"?(r.audit?r.audit.failures>0:r.health!=="Current"):filter==="preview"?r.preview:filter==="research"?!r.preview:r.confidence===filter)));
  const selected=visible.find(x=>x.jurisdiction===picked)??visible[0];
  const other=rows.find(x=>x.jurisdiction===compare&&x!==selected);
  return <div className={s.stack}>
@@ -102,6 +102,7 @@ export function Knowledge({action,watch}:{action:ReviewAction;watch:()=>void}){
     <label>Search the register<input type="search" placeholder="Place, topic or requirement" value={term} onChange={e=>search(e.target.value)}/></label>
     <label>Coverage<select value={filter} onChange={e=>limit(e.target.value)}>
      <option value="">All briefs</option><option value="issue">Any monitoring issue</option>
+     <optgroup label="4.8P.10 · Rule evidence">{Object.entries(sourceLevels).map(([id,label])=><option key={id} value={"source/"+id}>{label} · {rows.filter(r=>r.audit?.checkpoint?.currency?.checks?.some(c=>c.level===id)).length} jurisdictions</option>)}</optgroup>
      <optgroup label="Legislative currency">{Object.entries(currencyLabels).map(([id,label])=><option key={id} value={"currency/"+id}>{label} · {rows.filter(x=>x.audit?.checkpoint?.currency?.status===id).length}</option>)}<option value="recovered">Source recovery</option><option value="gap">Unresolved evidence gaps</option><option value="manualSource">Manual source check</option></optgroup>
      <optgroup label="Reviewer priorities"><option value="openFinding">Findings awaiting approval</option><option value="historical">Replaced secondary references</option></optgroup>
      <optgroup label="Selected statutory comparison">{["Gap","Verify","Match"].map(x=><option key={x} value={"finding/"+x}>{x} · {rows.filter(r=>r.audit?.checkpoint?.finding===x).length}</option>)}</optgroup>

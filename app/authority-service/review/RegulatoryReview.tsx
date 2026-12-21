@@ -9,7 +9,9 @@ type Citation={
 };
 export const currencyLabels={"D":"Dated instrument or amendment","T":"Provision checked · commencement unresolved","G":"Agency guidance · verify legal basis","V":"Current official text needed","P":"Phased or limited commencement"} as const;
 type Recovery={ids:string[];original:string;url:string;extra?:string;kind:string;cite:string;review:string;primary:boolean};
-type Currency={recovery?:Recovery[];gapReview?:string;status:keyof typeof currencyLabels;citation:string;review:string;date:string|null;sources:string[];manual:{ids:string[];url:string|null}[]};
+export const sourceLevels={Text:"Legislative text checked",Indexed:"Indexed text only",Procedure:"Agency procedure",Partial:"Incomplete evidence"} as const;
+type ProvisionCheck={ids:string[];cite:string;note:string;links:string[];level:keyof typeof sourceLevels};
+type Currency={checks?:ProvisionCheck[];checkedOn?:string;reviewQuestion?:string;recovery?:Recovery[];gapReview?:string;status:keyof typeof currencyLabels;citation:string;review:string;date:string|null;sources:string[];manual:{ids:string[];url:string|null}[]};
 export type Audit={
  dossier?:Record<string,DocumentRecord>;contributed?:boolean;ready?:number;signed?:boolean;firstSigned?:string|null;
  checkpoint?:{currency?:Currency;evidence?:{
@@ -112,6 +114,7 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
    </div>}
    <span>{point.label} · {point.rule}</span>
    <p>{point.analysis}</p>
+   {current?.reviewQuestion&&<div><strong>Independent review · {point.finding}</strong><p>{current.reviewQuestion}</p></div>}
    <span>{point.locator}</span>
    {point.evidence&&<>
     {point.evidence.recheck?<div>
@@ -133,6 +136,7 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
    <p>Evidence notes identify legislation, agency guidance and product choices. Use the current official text for legal duties. Source addresses and legal conclusions require human verification. Verify the operative edition, scope and exceptions before approval. Access controls come from platform policy.</p>
    {Object.entries(point.evidence.routes).map(([id,ref])=>{
     const recovery=current?.recovery?.find(m=>m.ids.includes(id));
+    const detail=current?.checks?.find(m=>m.ids.includes(id));
     const manual=current?.manual.find(m=>m.ids.includes(id));
     const target=a.refs.find(row=>row.id===ref);
     const provision=point.evidence?.provisions?.[id];
@@ -144,7 +148,19 @@ export function RegulatoryReview({region,a,busy,submit}:{region:string;a:Audit;b
      <span>{point.evidence?.locators[id]??"Provision still to locate"}</span>
      {provision?.url&&provision.url!==target?.url&&<a href={provision.url} target="_blank" rel="noreferrer">Provision review source ↗</a>}
      {target?<a href={target.url} target="_blank" rel="noreferrer">{target.title} · {target.health} ↗</a>:<span>Source unavailable</span>}
-     {recovery&&<div>
+     {detail&&<div>
+      <strong>{sourceLevels[detail.level]} · {current?.checkedOn}</strong>
+      <p>{detail.cite} · {detail.note}</p>
+      {detail.links.map((url,i)=><a href={url} key={url} target="_blank" rel="noreferrer">{i+1} · {new URL(url).hostname} ↗ </a>)}
+      <p>{manual?"Confirm the current primary publication and scope.":"Check applicability and currency before signing."}</p>
+      {recovery&&<details><summary>Earlier evidence · 4.8P.9</summary>
+       <p>{recovery.review}</p>
+       <a href={recovery.url} target="_blank" rel="noreferrer">Previous document ↗ </a>
+       {recovery.extra&&<a href={recovery.extra} target="_blank" rel="noreferrer">Cross-check ↗ </a>}
+       <a href={recovery.original} target="_blank" rel="noreferrer">Original address ↗</a>
+      </details>}
+     </div>}
+     {!detail&&recovery&&<div>
       <strong>{recovery.cite} · {recovery.kind}</strong>
       <p>{recovery.review}</p>
       <a href={recovery.url} target="_blank" rel="noreferrer">Read source ↗</a>{" "}

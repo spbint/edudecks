@@ -3,7 +3,33 @@ set local search_path=authority_enrolment_private,pg_catalog;
 do $$
 declare report jsonb:=regulatory_register(gen_random_uuid());
 begin
- if (select count(*) from currency_review() x,jsonb_array_elements(x->'manual') m,jsonb_array_elements_text(m->'ids'))<>65
+ if (with baseline as (
+  select x->>'region' j,i from currency_review_p9() x,jsonb_array_elements(x->'manual') m,jsonb_array_elements_text(m->'ids') i
+ ), checked as (
+  select x->>'jurisdiction' j,i,e,x#>'{audit,dossier}' d from jsonb_array_elements(report) x,
+  jsonb_array_elements(x#>'{audit,checkpoint,currency,checks}') e,jsonb_array_elements_text(e->'ids') i
+ ), pending as (
+  select x->>'region' j,i from currency_review() x,jsonb_array_elements(x->'manual') m,jsonb_array_elements_text(m->'ids') i
+ )
+ select count(*)<>65 or count(distinct (j,i))<>65 or count(*) filter(where e->>'level'='Text')<>11
+ or bool_or(e->>'region' is distinct from j or not (d ? i) or coalesce(e->>'level','') not in ('Text','Procedure','Indexed','Partial')
+  or coalesce(e#>>'{links,0}','') not like 'https://%' or length(coalesce(e->>'note',''))<35)
+ or exists(select * from baseline except select j,i from checked)
+ or exists(select j,i from checked where e->>'level'<>'Text' except select * from pending)
+ or exists(select * from pending except select j,i from checked where e->>'level'<>'Text')
+ from checked) then raise exception 'Rule review coverage changed';end if;
+ if (select count(*) from jsonb_array_elements(report) x where x#>>'{audit,checkpoint,currency,reviewQuestion}' is not null)<>17
+ or exists(select from jsonb_array_elements(report) x where (x#>>'{audit,checkpoint,finding}'='Verify') is distinct from (x#>>'{audit,checkpoint,currency,reviewQuestion}' is not null))
+ or has_function_privilege('authenticated','currency_review_p9()','execute')
+ or has_table_privilege('authenticated','preview_packs','select')
+ or not exists(select from preview_packs where profile='US-CA' and rules::text like '%15 schooldays%' and rules::text like '%bilingual%')
+ or not exists(select from preview_packs where profile='US-LA' and rules::text like '%as of day 30%')
+ or not exists(select from preview_packs where profile='US-HI' and rules::text like '%new local public school%')
+ or exists(select from preview_packs p join preview_packs_p9 q using(profile,revision)
+   where (select jsonb_agg(r-'label'-'basis' order by pos) from jsonb_array_elements(p.rules) with ordinality t(r,pos))
+   is distinct from (select jsonb_agg(r-'label'-'basis' order by pos) from jsonb_array_elements(q.rules) with ordinality t(r,pos)))
+ then raise exception 'Independent review mapping, permission or preview drift';end if;
+ if (select count(*) from currency_review() x,jsonb_array_elements(x->'manual') m,jsonb_array_elements_text(m->'ids'))<>54
  or (select count(*) from currency_review() x where x ? 'gapReview')<>5
  or (select count(*) from currency_review() x where x->>'gapReview' like 'Open%')<>3
  or not exists(select from currency_review() x where x->>'region'='US-AR' and x->>'date'='2021-07-28')
@@ -36,7 +62,7 @@ begin
     or length(coalesce(c->>'review',''))<40
     or exists(select from jsonb_array_elements(c->'manual') m,jsonb_array_elements_text(m->'ids') i
        where not (x#>'{audit,dossier}' ? i)))
- or (select count(*) from currency_review() x where x->>'date' is not null)<>26
+ or (select count(*) from currency_review() x where x->>'date' is not null)<>28
  or not exists(select from currency_review() x where x->>'region'='US-NH' and x->>'date'='2026-07-01')
  or not exists(select from currency_review() x where x->>'region'='AU-VIC' and x->>'date'='2017-06-25')
  or not exists(select from currency_review() x where x->>'region'='US-SC' and x->>'citation' like '%429%')
