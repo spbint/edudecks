@@ -14,3 +14,23 @@ export function timePlan(profile:string,days:number,minutes:number,shortest:numb
   daily,shortDay:daily&&shortest!==null?shortest<daily:null,
   annual,minutesLeft:annual?Math.max(0,annual*60-minutes):null};
 }
+
+// Each level is part of the preceding total. Additional time at the most
+// specific level also counts toward both broader requirements.
+export function missouriPlan(total:number,core:number,atHome:number){
+ if(![total,core,atHome].every(n=>Number.isFinite(n)&&n>=0)||atHome>core||core>total)return null;
+ const deficits=[Math.max(0,1000-total),Math.max(0,600-core),Math.max(0,400-atHome)];
+ return {deficits,minimum:Math.max(...deficits)};
+}
+
+export function iowaPlan(quarters:number[]){
+ if(quarters.length!==4||!quarters.every(n=>Number.isInteger(n)&&n>=0&&n<=366))return null;
+ const total=quarters.reduce((a,b)=>a+b,0);
+ if(total>366)return null;
+ return {total,missing:quarters.map(n=>Math.max(0,37-n))};
+}
+
+export function indianaPlan(prior:number,home:number){
+ if(![prior,home].every(n=>Number.isInteger(n)&&n>=0)||prior+home>366)return null;
+ return Math.max(0,180-prior-home);
+}

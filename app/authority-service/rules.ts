@@ -16,6 +16,27 @@ export type Preview={
  items:(Rule&{status:string;reason:string;missing:string[];opens:string|null;due:string|null})[];
 };
 export const scOptions=["District approval","SCAIHS","Qualifying association"];
+export const independentRoutes:Record<string,string[]>={
+ "az_route": [
+  "Start or resume ordinary home instruction",
+  "Continue without interruption",
+  "Terminate ordinary home instruction",
+  "Defer instruction until age eight if eligible",
+  "Empowerment Scholarship Account agreement"
+ ],
+ "ia_route": [
+  "Independent private instruction (IPI)",
+  "CPI 1 · Licensed instruction or supervision",
+  "CPI 2 · No reporting",
+  "CPI 2 · Dual enrolment or elected reporting"
+ ],
+ "nj_route": [
+  "Other circumstances",
+  "Enrolment refused without intent to appeal",
+  "Withdrawal from high school"
+ ]
+};
+export const routeOptions:Record<string,string[]>={sc_route:scOptions,...independentRoutes};
 export const factNames:Record<string,string>={
  us_move:"New residence in a different school district during the year?",
  ar_late:"Arkansas · Leaving public school after 15 August?",
@@ -31,10 +52,24 @@ export const factNames:Record<string,string>={
  us_year:"Any date in the calendar year of the filing deadline",
  us_start:"Home instruction start date",
  us_residence:"Date residence established in the new district",
- us_receipt:"Ohio · District receipt date",
- us_exit:"Ohio · Withdrawal date",
+ us_receipt:"District receipt date (Ohio or Utah)",
+ us_exit:"Withdrawal date or Arizona home instruction termination date",
  us_term:"Kentucky · School year start date",
  us_approval:"Louisiana · Prior approval date for renewal",
+ ak_independent:"Alaska · Parent or guardian teaching at home outside a correspondence school?",
+ in_transfer:"Indiana · Transferring from public school?",
+ in_high:"Indiana · Withdrawing from high school for home instruction?",
+ in_request:"Indiana · Authorised attendance record request received?",
+ ia_request:"Iowa · Written IPI information request received?",
+ ia_midyear:"Iowa · Moving or withdrawing from an accredited school during the year?",
+ mi_nonpublic:"Michigan · Using exemption (a) alone or together with (f)?",
+ mo_under16:"Missouri · Is the learner under 16 on the ordinary home school route?",
+ mo_withdraw:"Missouri · Written notice and removal request received?",
+ ut_first:"Utah · Initial notice still needed for this child?",
+ wy_esa:"Wyoming · Participating in the ESA program?",
+ az_route:"Arizona · Home instruction status",
+ ia_route:"Iowa · Private instruction route",
+ nj_route:"New Jersey · Notice circumstances",
  sc_route:"South Carolina · Oversight option",
  fl_notice:"Florida · Written progress deficiency notice received?",
  fl_end:"Florida · Ending the home education program?",
@@ -89,7 +124,7 @@ export function scenario(rules:Rule[],form:FormData){
  for(const k of fields.facts){
   const value=form.get(k);
   if(typeof value!=="string"||!value)continue;
-  if(k==="grade"||k==="age"||k==="sc_route")facts[k]=Number(value);
+  if(k==="grade"||k==="age"||routeOptions[k])facts[k]=Number(value);
   else if(value==="yes"||value==="no")facts[k]=value==="yes";
  }
  for(const k of fields.dates){

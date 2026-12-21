@@ -1,5 +1,5 @@
 "use client";
-import {scOptions} from "../rules";
+import {scOptions,independentRoutes} from "../rules";
 import {useEffect,useState} from "react";
 import type {ReviewAction} from "../workspace";
 import type {Baseline} from "../configuration";
@@ -20,6 +20,8 @@ const topics:Record<string,string>={records:"Learning records",weekly:"Weekly in
 const statuses:Record<string,string>={safeguard:"Protected",required:"Mandatory",optional:"Family choice",local:"Staff option on",
  disabled:"Staff option off",review:"Check facts",in_window:"Window open",upcoming:"Upcoming",blocked:"Prohibited"};
 const labels:Record<string,string>={required:"Mandatory",safeguard:"Safeguard",prohibited:"Prohibited",local:"Discretionary",optional:"Optional"};
+const independent=["US-AK", "US-AZ", "US-ID", "US-IL", "US-IN", "US-IA", "US-MI", "US-MO", "US-NJ", "US-OK", "US-UT", "US-WY"];
+const independentFacts=["ak_independent", "in_transfer", "in_high", "in_request", "ia_request", "ia_midyear", "mi_nonpublic", "mo_under16", "mo_withdraw", "ut_first", "wy_esa"];
 const notification=["US-AR", "US-CO", "US-DE", "US-GA", "US-HI", "US-KY", "US-LA", "US-MD", "US-NE", "US-ND", "US-OH", "US-WI"];
 const notificationFacts=["us_move", "ar_late", "hi_change", "la_bese", "md_local", "md_change", "ne_late", "nd_exception", "oh_withdraw", "wi_late", "ga_test"];
 const notificationDates=["us_year", "us_start", "us_residence", "us_receipt", "us_exit", "us_term", "us_approval"];
@@ -58,10 +60,11 @@ export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(k
  },[action]);
  async function run(form:FormData){
   const facts:Record<string,number|boolean>={};
-  for(const name of [...questions,...notificationFacts,...assessmentFacts,...usFacts,...uk,...australia])if(form.get(name))facts[name]=form.get(name)==="yes";
+  for(const name of [...questions,...independentFacts,...notificationFacts,...assessmentFacts,...usFacts,...uk,...australia])if(form.get(name))facts[name]=form.get(name)==="yes";
   if(form.get("grade"))facts.grade=Number(form.get("grade"));
   if(form.get("sc_route"))facts.sc_route=Number(form.get("sc_route"));
-  const profiles=form.get("region")==="notification"?notification:form.get("region")==="assessment"?assessment:form.get("region")==="oversight"?oversight:form.get("region")?(data?.regions.filter(r=>r.code.startsWith(String(form.get("region"))+"-")).map(r=>r.code)??[]):[...new Set(["primary","secondary"].map(k=>String(form.get(k)??"")).filter(Boolean))];
+  for(const k of Object.keys(independentRoutes))if(form.get(k))facts[k]=Number(form.get(k));
+  const profiles=form.get("region")==="independent"?independent:form.get("region")==="notification"?notification:form.get("region")==="assessment"?assessment:form.get("region")==="oversight"?oversight:form.get("region")?(data?.regions.filter(r=>r.code.startsWith(String(form.get("region"))+"-")).map(r=>r.code)??[]):[...new Set(["primary","secondary"].map(k=>String(form.get(k)??"")).filter(Boolean))];
   wait(true);warn("");
   try{
    const response=await action("harmonise",{data:{profiles,facts,...Object.fromEntries([...notificationDates,...dates].filter(k=>form.get(k)).map(k=>[k,form.get(k)])),fullYear:form.has("fullYear"),...(form.get("expiry")?{expiry:form.get("expiry")}:{})}});
@@ -88,6 +91,7 @@ export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(k
      <label>Comparison group<select name="region" value={region} onChange={e=>restrict(e.target.value)}>
       <option value="">Individual selection or all profiles</option>
       <option value="AU">All Australian states and territories</option>
+      <option value="independent">US · Independent education (12 states)</option>
       <option value="notification">US · Notification and attendance (12 states)</option>
       <option value="assessment">US · Assessment and reporting (10 states)</option>
       <option value="oversight">US · Massachusetts, New York, Pennsylvania and Rhode Island</option>
@@ -102,6 +106,15 @@ export function Harmonisation({action,navigate}:{action:ReviewAction;navigate:(k
       <option value="">Unknown</option><option value="yes">Yes</option><option value="no">No</option></select></label>)}
      <label className={s.check}><input type="checkbox" name="fullYear"/>Full year of provision</label>
     </fieldset>
+    <details><summary>US independent education and voluntary registration</summary>
+     <p>Choose the applicable route. Use the notice dates below for Arizona, Iowa and Utah. A voluntary filing creates no obligation in this preview.</p>
+     <fieldset className={c.grid} disabled={busy}>
+      {Object.entries(independentRoutes).map(([k,options])=><label key={k}>{factNames[k]}<select name={k}>
+       <option value="">Unknown</option>{options.map((name,i)=><option key={name} value={i+1}>{name}</option>)}</select></label>)}
+      {independentFacts.map(k=><label key={k}>{factNames[k]}<select name={k}><option value="">Unknown</option>
+       <option value="yes">Yes</option><option value="no">No</option></select></label>)}
+     </fieldset>
+    </details>
     <details><summary>US notices, moves and annual filings</summary>
      <p>Set grade and continuing status above. Use the calendar year in which a filing is due. Check each move against the receiving district’s rules. School days require a local calendar.</p>
      <fieldset className={c.grid} disabled={busy}>
