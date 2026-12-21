@@ -66,6 +66,25 @@ begin
  perform record_regulatory(org,second_actor,payload);
  if not regulatory_register(org) @> '[{"jurisdiction":"US-IN","audit":{"stage":"Peer reviewed","signed":true,"enforceable":false}}]'
  or regulatory_register(other_org) @> '[{"audit":{"stage":"Peer reviewed"}}]' then raise exception 'Review scope';end if;
+ -- Fictional closed-loop test of a flagged finding. Nothing persists.
+ select x->'audit' into a from jsonb_array_elements(regulatory_register(org)) x where x->>'jurisdiction'='US-GA';
+ payload:=jsonb_build_object('region','US-GA','seq',0,'stamp',a->'stamp','decision','review','checks',payload->'checks',
+   'note','Synthetic test of exception scope, commencement and resolution for this jurisdiction only.');
+ begin perform record_regulatory(org,contributor,payload||jsonb_build_object('decision','attest','entry',doc||'{"id":"term","url":"https://law.justia.com/example"}'::jsonb));
+ raise exception 'Secondary citation accepted';exception when insufficient_privilege then null;end;
+ insert into provision_attestations(authority_id,region,rule_id,actor,basis,entry)
+ select org,'US-GA',k,contributor,a->>'basis',doc||jsonb_build_object('id',k,'scope',payload->>'note')
+ from jsonb_object_keys(a->'dossier') k;
+ select x->'audit' into a from jsonb_array_elements(regulatory_register(org)) x where x->>'jurisdiction'='US-GA';
+ payload:=payload||jsonb_build_object('stamp',a->'stamp');
+ begin perform record_regulatory(org,first_actor,payload);raise exception 'Missing finding check';exception when insufficient_privilege then null;end;
+ payload:=jsonb_set(payload,'{checks,finding}','true');
+ perform record_regulatory(org,first_actor,payload);
+ payload:=payload||'{"seq":1,"decision":"confirm"}';
+ begin perform record_regulatory(org,second_actor,payload||'{"note":"Insufficient finding explanation."}');raise exception 'Short finding';exception when insufficient_privilege then null;end;
+ perform record_regulatory(org,second_actor,payload);
+ if not exists(select from regulatory_reviews where region='US-GA' and authority_id=org and decision='confirm' and evidence#>>'{finding,action}' is not null)
+ then raise exception 'Missing finding snapshot';end if;
  insert into watch_runs(receipt) values(sha256(uuid_send(org))) returning id into n;
  insert into watch_log(run_id,jurisdiction,source_id,version,outcome) values(n,'US-IN','US-IN-ROUTE-KB',1,'changed');
  insert into watch_runs(receipt) values(sha256(uuid_send(other_org))) returning id into n;

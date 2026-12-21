@@ -3,6 +3,18 @@ set local search_path=authority_enrolment_private,pg_catalog;
 do $$
 declare report jsonb:=regulatory_register(gen_random_uuid());
 begin
+ if (select count(*) from provision_review() v, jsonb_each(v.entries) e where e.value ? 'dateUrl')<>8
+ or (select count(*) from provision_review() v where v.finding ?& array['timing','action','source','title'])<>17
+ or exists(select from provision_review_p5() p join provision_review() v using(region),jsonb_each(p.entries) e
+   where case when e.value->>'kind'='Secondary text' then
+     v.entries#>>array[e.key,'kind'] is distinct from 'Legislation'
+     or coalesce(v.entries#>>array[e.key,'url'],'') not like 'https://%'
+     or coalesce(v.entries#>>array[e.key,'dateUrl'],'') not like 'https://%'
+     or v.entries#>>array[e.key,'scope'] is null
+    else v.entries->e.key is distinct from e.value end)
+ or (select count(*) from jsonb_array_elements(report) x where x#>>'{audit,checkpoint,evidence,recheck,action}' is not null)<>17
+ or has_function_privilege('authenticated','provision_review_p5()','execute')
+ then raise exception 'Consolidation regression';end if;
  if (select count(distinct region) from provision_review())<>63
   or has_function_privilege('authenticated','provision_review()','execute')
   or has_function_privilege('anon','provision_review()','execute')
@@ -10,7 +22,7 @@ begin
   or exists(select from provision_review() v join legislative_points() e using(region)
    cross join lateral jsonb_each(v.entries) t(k,x)
    where not e.routes ? k or e.locators ? k or nullif(x->>'cite','') is null
-    or x->>'kind' not in ('Legislation','Guidance','Product or local choice','Secondary text')
+    or x->>'kind' not in ('Legislation','Guidance','Product or local choice')
     or (x->>'kind'<>'Product or local choice' and coalesce(x->>'url','') not like 'https://%'))
   or exists(select from jsonb_array_elements(report) j cross join lateral
     jsonb_object_keys(j#>'{audit,checkpoint,evidence,routes}') k
