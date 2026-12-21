@@ -22,7 +22,8 @@ function Guidance({guide:g}:{guide:Guide}){
  const [choice,pick]=useState("default");
  const [grade,setGrade]=useState("");
  const westVirginia=g.question==="wv_notice"&&choice==="true";
- const rules=g.variants[westVirginia&&grade?"true-"+grade:choice]??g.variants.default;
+ const tennessee=g.question==="tn_route"&&choice==="1";
+ const rules=g.variants[(westVirginia||tennessee)&&grade?choice+"-"+grade:choice]??g.variants.default;
  return <section className={s.card}>
   <small>Jurisdiction preview · Version {g.revision} · {g.day} · {g.zone}</small>
   <h2>{g.name} guidance</h2>
@@ -36,7 +37,8 @@ function Guidance({guide:g}:{guide:Guide}){
   </label>}
   {g.question&&routeOptions[g.question]&&choice==="default"&&<p>Choose the applicable route to see its guidance. If unsure, confirm it with the authority.</p>}
   {rules.length===0&&choice!=="default"&&<p>No family action is shown for this selection. Confirm any separate program requirements with the appropriate office.</p>}
-  {westVirginia&&<label>West Virginia filing grade<select value={grade} onChange={e=>setGrade(e.target.value)}>
+  {tennessee&&!grade&&<p>Choose the grade to check Tennessee assessment requirements.</p>}
+  {(westVirginia||tennessee)&&<label>{tennessee?"Tennessee assessment grade":"West Virginia filing grade"}<select value={grade} onChange={e=>setGrade(e.target.value)}>
    <option value="">Unknown</option>{Array.from({length:12},(_,i)=><option key={i} value={i+1}>{i+1}</option>)}
   </select></label>}
   {g.question==="grade"&&choice==="default"&&<p>{["US-CO","US-HI","US-ND"].includes(g.profile)?"Choose a grade to review assessment requirements.":g.profile==="US-OR"?"Select a grade to check the Oregon testing milestones.":g.profile==="US-PA"?"Select a grade to check portfolio testing requirements.":"Select a grade to include the corresponding hours guidance."}</p>}

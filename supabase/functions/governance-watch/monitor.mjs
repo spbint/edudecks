@@ -9,6 +9,7 @@ for(const host of [
  "service.nt.gov.au","nt.gov.au","www.sa.gov.au",
  "www.gov.wales",
  "www.gov.scot",
+ "www.ksde.gov","www.cga.ct.gov","mca.legmt.gov","sdlegislature.gov","legislature.vermont.gov",
  "www.akleg.gov","www.sde.idaho.gov","www.nj.gov","edu.wyoming.gov",
  "hawaiipublicschools.org","apps.legislature.ky.gov","regs.maryland.gov",
  "ndlegis.gov","codes.ohio.gov","docs.legis.wisconsin.gov","dpi.wi.gov","legis.la.gov",

@@ -16,10 +16,15 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST"||!ticket||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(ticket))return new Response(null,{status:403});
  const job=await rpc("claim",{p_ticket:ticket}).catch(()=>null);
  if(!job)return new Response(null,{status:403});
- const rows=[];
- for(let i=0;i<job.sources.length;i+=6){
-  rows.push(...await Promise.all(job.sources.slice(i,i+6).map((source:unknown)=>inspect(source))));
- }
+ // Refill each of six slots as soon as a source finishes, including uneven batches.
+ const rows:Awaited<ReturnType<typeof inspect>>[]=[];
+ let next=0;
+ await Promise.all(Array.from({length:Math.min(job.sources.length,6)},async()=>{
+  while(next<job.sources.length){
+   const index=next++;
+   rows[index]=await inspect(job.sources[index]);
+  }
+ }));
  const saved=await rpc("record",{p_run:job.run,p_rows:rows});
  return Response.json({saved},{status:saved===rows.length?200:500});
 });

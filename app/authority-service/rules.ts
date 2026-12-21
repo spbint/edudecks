@@ -36,7 +36,48 @@ export const independentRoutes:Record<string,string[]>={
   "Withdrawal from high school"
  ]
 };
-export const routeOptions:Record<string,string[]>={sc_route:scOptions,...independentRoutes};
+export const completionRoutes:Record<string,string[]>={
+ "al_route": [
+  "Home-based private school",
+  "Church school",
+  "Private tutor"
+ ],
+ "ca_route": [
+  "Own private school · ordinary annual filing",
+  "Own private school · newly established",
+  "Existing private school program",
+  "Public independent study",
+  "Credentialed private tutor"
+ ],
+ "nv_route": [
+  "Initial filing before instruction",
+  "Withdrawal from public school",
+  "Establishing Nevada residency",
+  "Parent or child name or address changed",
+  "Continuing without changes"
+ ],
+ "sd_route": [
+  "First alternative instruction",
+  "Continuing in the same district",
+  "Change of district or school enrolment"
+ ],
+ "tn_route": [
+  "Independent home school",
+  "Church-related umbrella school",
+  "Accredited online school"
+ ],
+ "vt_route": [
+  "First home study notice",
+  "Continuing home study",
+  "Withdrawal"
+ ],
+ "dc_route": [
+  "Starting home instruction",
+  "Continuing home instruction",
+  "Discontinuing home instruction"
+ ]
+};
+export const routeOptions:Record<string,string[]>={sc_route:scOptions,...independentRoutes,...completionRoutes};
 export const factNames:Record<string,string>={
  us_move:"New residence in a different school district during the year?",
  ar_late:"Arkansas · Leaving public school after 15 August?",
@@ -50,8 +91,8 @@ export const factNames:Record<string,string>={
  wi_late:"Wisconsin · Starting after 15 October?",
  ga_test:"Georgia · End of grade 3 or next three-year assessment due?",
  us_year:"Any date in the calendar year of the filing deadline",
- us_start:"Home instruction start date",
- us_residence:"Date residence established in the new district",
+ us_start:"Home instruction start or New Mexico school establishment date",
+ us_residence:"Residence established in the new district or Nevada state",
  us_receipt:"District receipt date (Ohio or Utah)",
  us_exit:"Withdrawal date or Arizona home instruction termination date",
  us_term:"Kentucky · School year start date",
@@ -70,6 +111,21 @@ export const factNames:Record<string,string>={
  az_route:"Arizona · Home instruction status",
  ia_route:"Iowa · Private instruction route",
  nj_route:"New Jersey · Notice circumstances",
+ ct_withdraw:"Connecticut · Withdrawing from public school for parent-managed learning?",
+ ct_covered:"Connecticut · Covered by the annual intent form after checking age, prior filings and exceptions?",
+ ks_new:"Kansas · Establishing a new nonaccredited school?",
+ ms_late:"Mississippi · Transferring after the annual deadline?",
+ mt_request:"Montana · County superintendent requested attendance records?",
+ nm_first:"New Mexico · First year of operation?",
+ vt_evidence:"Vermont · No prior Vermont public school or home study enrolment?",
+ dc_review:"DC · Written portfolio review request received?",
+ al_route:"Alabama · Education provider",
+ ca_route:"California · Instruction arrangement",
+ nv_route:"Nevada · Filing event",
+ sd_route:"South Dakota · Alternative instruction status",
+ tn_route:"Tennessee · School pathway",
+ vt_route:"Vermont · Home study status",
+ dc_route:"District of Columbia · Program status",
  sc_route:"South Carolina · Oversight option",
  fl_notice:"Florida · Written progress deficiency notice received?",
  fl_end:"Florida · Ending the home education program?",
@@ -107,7 +163,7 @@ export const factNames:Record<string,string>={
  wa_new_year:"WA · Registering for the start of a school year",nt_request:"NT · Additional information requested",
  nt_change:"NT · Program changed or ceased",nt_senior:"NT · Year 11 or 12",act_request:"ACT · Materials requested",
  departure:"WA · Date of leaving school",school_year:"WA · Any date in the intended school year",
- change_date:"NT · Date of change or cessation",expiry:"Current program expiry",registration:"Registration date",request:"Request date",term_end:"End of term"
+ change_date:"NT change or cessation / Nevada name or address change",expiry:"Current program expiry",registration:"Registration date",request:"Request date",term_end:"End of term"
 };
 export function fieldsFor(rules:Rule[]){
  const facts=new Set<string>(),dates=new Set<string>();
