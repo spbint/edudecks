@@ -16,7 +16,14 @@ export type Preview={
  items:(Rule&{status:string;reason:string;missing:string[];opens:string|null;due:string|null})[];
 };
 export const factNames:Record<string,string>={
- special_school:"Withdrawing from a special school (SEN placement)",continuing:"Continuing an existing program",selected:"Selected for review",
+ sc_withdrawal:"Scotland · Leaving a public school in this council area? Answer no for a closed school or after completing primary before starting secondary.",
+ welsh_roll:"Wales · Leaving a school roll for full-time home education?",
+ ni_on_roll:"Northern Ireland · Moving from a registered school place to home education?",
+ welsh_placement:"Wales · Council-arranged special school placement?",
+ welsh_aln:"Wales · Possible ALN for a child in scope who is not looked after?",
+ attendance_order:"England · Attending under a school attendance order?",
+ ni_statement:"Northern Ireland · Current statement of special educational needs?",
+ special_school:"England · Withdrawing from a special school (SEN placement)",continuing:"Continuing an existing program",selected:"Selected for review",
  approved_exemption:"Exemption already approved for this review",previous_school:"Previously enrolled",
  district_service:"Participating in a district service",grade:"Grade",age:"Age",
  nsw_prior:"NSW · Same applicant previously registered this child",wa_leaver:"WA · Leaving a WA school",

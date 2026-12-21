@@ -9,6 +9,7 @@ for(const host of [
  "service.nt.gov.au","nt.gov.au","www.sa.gov.au",
  "www.gov.wales",
  "www.gov.scot",
+ "www.education-ni.gov.uk",
  "www.eani.org.uk",
  "www.alabamaachieves.org",
  "education.alaska.gov",

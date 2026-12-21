@@ -4,11 +4,11 @@ do $$
 declare a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); rec jsonb; n bigint;
 begin
  insert into organisations(id,name) values(a,'Research A'),(b,'Research B');
- if jsonb_array_length(coverage(a))<>63 or (select count(*) from watch_groups)<>72
+ if jsonb_array_length(coverage(a))<>63 or (select count(*) from watch_groups)<>75
  or (select count(*) from jurisdictions where country='US' and kind='district' and code='US-DC')<>1
- or (select count(*) from jsonb_array_elements(coverage(a)) j where j->>'preview'='true')<>11
- or exists(select from framework_sources f join legal_sources l using(jurisdiction,source_id,version) where f.source_id like '%-KB' and l.status<>'reference')
- or exists(select from watch_groups group by shard having count(*)>12)
+ or (select count(*) from jsonb_array_elements(coverage(a)) j where j->>'preview'='true')<>14
+ or exists(select from framework_sources f join legal_sources l using(jurisdiction,source_id,version) where f.source_id like '%-KB' and l.status<>'reference' and not (f.source_id='GB-WLS-REFORM-KB' and l.status='watch'))
+ or exists(select from watch_groups group by shard having count(*)>13)
  or exists(select from knowledge_editions where commencement=researched) then raise exception 'Coverage mismatch';end if;
  if has_function_privilege('anon','public.authority_knowledge(uuid,jsonb)','execute')
  or has_table_privilege('authenticated','knowledge_reviews','select') then raise exception 'Review access';end if;

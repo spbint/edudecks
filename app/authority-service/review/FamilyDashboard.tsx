@@ -9,7 +9,11 @@ import {states} from "./queue";
 import s from "./review.module.css";
 import c from "./family.module.css";
 
-const questions={nsw_prior:"Has this same applicant previously registered this child in NSW?",grade:"Which grade would you like to preview?",continuing:"Is the program continuing?",special_school:"Is the learner withdrawing from a special school placement?"};
+const questions={
+ sc_withdrawal:"Scotland · Leaving a public school in this council area? Answer no for a closed school or after completing primary before starting secondary.",
+ welsh_roll:"Wales · Leaving a school roll for full-time home education?",
+ ni_on_roll:"Northern Ireland · Moving from a registered school place to home education?",
+ nsw_prior:"Has this same applicant previously registered this child in NSW?",grade:"Which grade would you like to preview?",continuing:"Is the program continuing?",special_school:"Is the learner withdrawing from a special school placement?"};
 const labels:Record<string,string>={review:"Needs confirmation",required:"Included in this example",optional:"Optional",upcoming:"Upcoming window",in_window:"Window open"};
 function Guidance({guide:g}:{guide:Guide}){
  const [choice,pick]=useState("default");
