@@ -1,8 +1,8 @@
-name: Publisher checks 23
+name: Staging evidence 22
 on:
   push:
-    branches: ['codex/governance-4-8p-23-publications']
-    paths: ['.github/workflows/governance-publications-23.yml']
+    branches: ['codex/governance-4-8p-22-publications']
+    paths: ['.github/workflows/governance-publications-22.yml']
 permissions: {}
 jobs:
   evidence:
@@ -18,10 +18,10 @@ jobs:
           def clean(s):return ' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())
           def fetch(url):
               for i in range(4):
-                  r=subprocess.run(['curl','-q','-s','--proto','=https','--max-time','32','--max-filesize','35000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)','-w','\n%{http_code}\n%{redirect_url}',url],capture_output=True)
+                  r=subprocess.run(['curl','-q','-s','--proto','=https','--max-time','13','--max-filesize','35000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)','-w','\n%{http_code}\n%{redirect_url}',url],capture_output=True)
                   b,c,d=r.stdout.rsplit(b'\n',2)
                   if c==b'200' and not r.returncode:return b,url
-                  if c.startswith(b'3') and d.startswith(b'https://docs.legis.wisconsin.gov/'):
+                  if c.startswith(b'3') and d.startswith(b'https://dos.ny.gov/system/files/documents/'):
                       url=d.decode()
                   else:
                       emit('status',url,c.decode(),r.returncode,d.decode().split('?')[0][:160]);break
@@ -32,12 +32,25 @@ jobs:
                   return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
               return clean(b.decode('utf8','ignore'))
           
-          import concurrent.futures
+          from urllib.parse import urljoin
+          import time,concurrent.futures
+          issues=set()
+          for i in range(0,32):
+              url='https://dos.ny.gov/state-register?page='+str(i)
+              b,_=fetch(url)
+              if not b:continue
+              links=[urljoin(url,html.unescape(k)).split('#')[0] for k in re.findall('href="([^"]+)"',b.decode('utf-8','ignore'))]
+              issues.update(x for x in links if x.startswith('https://dos.ny.gov/') and re.search(r'202[1-6]',x) and re.search('quarterly-index|annual-index|rule-making-index',x,re.I))
+              time.sleep(.45)
+          emit('indexes',len(issues))
           def inspect(url):
               b,final=fetch(url)
-              if not b:return
-              s=' '.join(read(b).split())
-              links=[u for u in re.findall('href="([^"]+)"',b.decode('utf-8','ignore')) if re.search('PDF_History|2004-17|[.]pdf|Education-Act',u,re.I)][:8] if not b.startswith(b'%PDF-') else []
-              emit(url,hashlib.sha256(b).hexdigest(),len(b),s[:110],links,[s[m.start()-54:m.end()+86] for m in list(re.finditer(r'home education|31 August 2026|home-based private educational|115.30\b|statement of pupil|October 15|October 5|October 1 and 15|full-time education|home-based private educational program|as in force at',s,re.I))[:14]])
-          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as p:list(p.map(inspect,["https://www.legislation.nt.gov.au/api/sitecore/Act/PDF_History?id=23196","https://www.legislation.act.gov.au/DownloadFile/a/2004-17/current/PDF/2004-17.PDF","https://www.legislation.gov.uk/nisi/1986/594/article/45/data.pdf","https://docs.legis.wisconsin.gov/statutes/statutes/115.pdf"]))
+              pos=b.find(b'%PDF-')
+              if pos<0:
+                  emit('absent',url);return
+              s=' '.join(read(b[pos:]).split())
+              hits=[s[max(m.start()-44,0):m.end()+78] for m in re.finditer(r'(?<!\d)100\s*\.\s*10\b|home[ -]instruct|home[ -]?school|100[.]1[0-9]?\s*[-–]\s*100[.]1[0-9]',s,re.I)]
+              emit('review',url,final,len(s),hashlib.sha256(b).hexdigest(),hits[:7])
+              time.sleep(0.5)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as p:list(p.map(inspect,sorted(issues)))
           PY
