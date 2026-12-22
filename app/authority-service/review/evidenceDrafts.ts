@@ -1,6 +1,6 @@
 import type {ReviewAction} from "../workspace";
 
-export type Transport={job:string;observed:string;result:string;digest:string|null};
+export type Transport={job:string;run?:string;observed:string;result:string;digest:string|null};
 export type Entry={secondary?:Transport|null;id:string;j:string;v:number;url:string;title:string;detail:string;
  issue?:boolean;law?:boolean;reconciled?:boolean;outcome?:string;observed?:string;note?:string;question?:string;
  refs:{url:string;tag:string}[];comparison?:string;stamp?:string};

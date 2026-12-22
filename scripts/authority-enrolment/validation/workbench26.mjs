@@ -19,13 +19,14 @@ try{
  await p.goto(pathToFileURL(out).href);
  for(const width of [390,1440]){
   await p.setViewportSize({width,height:820});
-  for(const [i,n] of [20,2,2,3,0,123,3,1].entries()){
+  for(const [i,n] of [18,2,2,3,0,123,5,1].entries()){
    await p.getByLabel('Queue').selectOption(String(i));
    assert.equal(await p.locator('[role=group] button').count(),n);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
   }
  }
  await p.getByLabel('Queue').selectOption('6');await p.getByText('Secondary HTTPS · matched',{exact:true}).waitFor();
+ assert.match(await p.getByText('Windows verification job ↗',{exact:true}).getAttribute('href'),/50981486017\/job\/157390417422/);
  await p.getByLabel('Queue').selectOption('7');await p.getByLabel('Jurisdiction').selectOption('US-WI');
  await p.locator('textarea').fill('Draft A');
  await p.getByLabel('Proposed publication URL').fill('javascript:alert(1)');await p.getByText('Save revision').click();

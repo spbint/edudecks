@@ -109,7 +109,10 @@ try{
  await db.exec(sql("staging/review-evidence-24.sql"));
  await db.exec(sql("staging/review-evidence-26.sql"));
  await db.exec(sql("staging/secondary-27.sql"));
+ await db.exec(sql("staging/secondary-28.sql"));
+ await db.exec(sql("staging/scotland-28.sql"));
  await db.exec(sql("staging/research-27.sql"));
+ await db.exec(sql("staging/research-28.sql"));
  // Synthetic records in disposable PostgreSQL only.
  const batch=[
   " PUBLIC26 https://www.cga.ct.gov/2026/act/Pa/pdf/2026PA-00037-R00HB-05468-PA.PDF 200 application/pdf 154731 14e78ca905a902612a9310ec6d0e8ca41220fa59316ac473c78cd800db86d3ef content=True",
@@ -129,9 +132,24 @@ try{
  await assert.rejects(collect(6,old));
  await db.exec("update authority_enrolment_private.secondary_https_27 set observed=observed-interval '31 hours'");
  assert.deepEqual(await status(),['expired','expired','expired']);
- await collect(7,fresh());
+ const receipt=(id,run,sha,lines)=>db.query("select authority_enrolment_private.collect_secondary_28($1,$2,$3,$4::jsonb)",[id,run,sha,JSON.stringify(lines)]);
+ await assert.rejects(receipt(7,21,"bad",fresh()));
+ await assert.rejects(receipt(7,21,"a".repeat(40),fresh().slice(1)));
+ await receipt(7,21,"a".repeat(40),fresh());
+ await assert.rejects(receipt(8,21,"b".repeat(40),fresh(1000)));
+ assert.equal((await db.query("select has_function_privilege('authenticated','authority_enrolment_private.collect_secondary_28(bigint,bigint,text,jsonb)','execute') allowed")).rows[0].allowed,false);
  assert.deepEqual(await status(),['matched','matched','matched']);
  assert.equal((await db.query("select has_function_privilege('authenticated','authority_enrolment_private.collect_secondary_27(bigint,jsonb)','execute') allowed")).rows[0].allowed,false);
+ const scotPins=[['GB-SCT-CONTACT-KB','696351887555040d0e17e33797ca34af14e853ed0af381693d3b49e3f3b0ed3e'],['GB-SCT-KB','2728a11960fd97469f7661ece97f909c0cd8952b6adf32bdb4079aacb19ec2af']];
+ const scot=(age=1000)=>scotPins.map(([id,hash])=>new Date(Date.now()-age).toISOString()+" P28 "+id+" HTML 44431 "+"a".repeat(64)+" "+hash+" "+"b".repeat(64)+" 9569 true");
+ const collectScot=(job,run,lines)=>db.query("select authority_enrolment_private.collect_scotland_28($1,$2,$3,$4::jsonb)",[job,run,"c".repeat(40),JSON.stringify(lines)]);
+ await assert.rejects(collectScot(9,22,scot(3600000)));
+ await assert.rejects(collectScot(9,22,scot().slice(1)));
+ await assert.rejects(collectScot(9,22,scot().map(l=>l.replace('9569 true','9569 yes'))));
+ await collectScot(9,22,scot());
+ assert.equal((await db.query("select count(*)::int as n from authority_enrolment_private.secondary_live_27 where jurisdiction='GB-SCT' and result='matched'")).rows[0].n,2);
+ await assert.rejects(collectScot(9,22,scot()));
+ assert.equal((await db.query("select has_function_privilege('authenticated','authority_enrolment_private.collect_five_28(bigint,bigint,text,jsonb,jsonb)','execute') allowed")).rows[0].allowed,false);
  console.log('PASS private secondary collector, stale and duplicate batches, wrong edition, expiry, mismatch and outage');
  const org=randomUUID(),sessions=[];
  for(let n=1;n<=3;n++){
@@ -231,7 +249,7 @@ try{
   assert.ok(["knowledge","surveillance"].includes(op));assert.deepEqual(args,{});reads.push(op);
   const resp=await fetch(rest.url+"/rpc/authority_"+op,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessions[0].access_token},body:JSON.stringify({p_authority_id:org,p_data:{}})});
   assert.equal(resp.status,200);const data=await resp.json();
-  if(op==='surveillance')assert.equal(data.sources.filter(x=>x.secondary?.result==='matched').length,3);
+  if(op==='surveillance')assert.equal(data.sources.filter(x=>x.secondary?.result==='matched').length,5);
   return {data,error:null};
  });
  const native=await build({stdin:{contents:`import {createRoot} from 'react-dom/client';

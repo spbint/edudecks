@@ -78,7 +78,7 @@ export function EvidenceWorkbench({action,preview}:{action?:ReviewAction;preview
   }catch{say("Import refused. Check duplicate drafts, format, URLs and editions. No changes applied.")}
  }
  return <section className={c.shell} aria-label="Evidence workbench">
-  <small>MYLEARNA GOVERNANCE · {preview?"PREVIEW · 22 DEC 2026 · RUNS 212–217":"RESEARCH DRAFTS"}</small>
+  <small>MYLEARNA GOVERNANCE · {preview?"PREVIEW · 22 DEC 2026 · RUNS 224–229":"RESEARCH DRAFTS"}</small>
   <h2>Evidence workbench</h2>
   <p>Compare publications and prepare revisions. Drafts stay in this tab and cannot change rules or approvals. Export before leaving. Use public information only.</p>
   {!!rows.length&&<div className={c.metrics}>
@@ -109,11 +109,11 @@ export function EvidenceWorkbench({action,preview}:{action?:ReviewAction;preview
    {independent&&<div className={c.transport}>
     <strong>Secondary HTTPS · {check?.result??"No observation"}</strong>
     {check&&<><p>{check.observed.slice(0,19).replace("T"," ")} UTC · {preview?"Saved snapshot":"At last refresh"}</p>
-     {/^[0-9]+$/.test(check.job)&&<a href={"https://github.com/spbint/edudecks/actions/runs/50968872318/job/"+check.job} target="_blank" rel="noreferrer">Windows verification job ↗</a>}
-     <p>{check.result==="matched"?"The original URL returned the expected file.":check.result==="expired"?"The last result is older than 30 hours.":check.result==="different"?"Compare the returned edition before relying on it.":"No verified document returned."} The primary result and release controls are unchanged.</p>
-     <small>Observed SHA-256 · {check.digest||"Unavailable"}</small></>}
+     {/^[0-9]+$/.test(check.job)&&/^[0-9]+$/.test(check.run??"50968872318")&&<a href={"https://github.com/spbint/edudecks/actions/runs/"+(check.run??"50968872318")+"/job/"+check.job} target="_blank" rel="noreferrer">Windows verification job ↗</a>}
+     <p>{check.result==="matched"?(r.j==="GB-SCT"?"The visible text matched the previous successful primary observation. Links and raw HTML are separately fingerprinted.":"The original URL returned the expected file."):check.result==="expired"?"The last result is older than 30 hours.":check.result==="different"?"Compare the returned edition before relying on it.":"No verified document returned."} The primary result and release controls are unchanged.</p>
+     <small>Observed {r.j==="GB-SCT"?"visible-text ":""}SHA-256 · {check.digest||"Unavailable"}</small></>}
    </div>}
-   {independent&&<details><summary>Earlier HTTPS checks · 22 December 2026</summary>
+   {independent&&r.j!=="GB-SCT"&&<details><summary>Earlier HTTPS checks · 22 December 2026</summary>
     <p>{r.j==="US-CT"?"Two identical PDFs and one timeout.":"Three identical HTML responses."} These Windows results do not change hosted monitoring status.</p>
     <small>SHA-256 · {independent.hash}</small>
     {observations.map((n,i)=><a key={n} href={"https://github.com/spbint/edudecks/actions/runs/"+n} target="_blank" rel="noreferrer">Check {i+1} ↗ </a>)}

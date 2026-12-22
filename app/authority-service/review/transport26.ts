@@ -1,5 +1,7 @@
 // Historical observations only. No eligibility, freshness or approval side effects.
 const checks=[
+  {id:"GB-SCT-CONTACT-KB",url:"https://www.gov.scot/publications/home-education-guidance-2/pages/4/",v:1,hash:"696351887555040d0e17e33797ca34af14e853ed0af381693d3b49e3f3b0ed3e"},
+  {id:"GB-SCT-KB",url:"https://www.gov.scot/publications/home-education-guidance-2/pages/3/",v:2,hash:"2728a11960fd97469f7661ece97f909c0cd8952b6adf32bdb4079aacb19ec2af"},
   {
     "id": "US-CT-ROUTE-KB",
     "url": "https://www.cga.ct.gov/2026/act/Pa/pdf/2026PA-00037-R00HB-05468-PA.PDF",
