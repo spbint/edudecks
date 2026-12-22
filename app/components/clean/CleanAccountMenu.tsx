@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { completeFamilySignOut } from "@/lib/familySignOut";
@@ -24,13 +25,20 @@ export default function CleanAccountMenu({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mobile, setMobile] = useState(false);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
   const initials = useMemo(() => buildInitials(email), [email]);
 
   useEffect(() => {
+    const media = window.matchMedia?.("(max-width: 900px)");
+    const syncMobile = () => setMobile(media?.matches ?? false);
+    syncMobile();
+    media?.addEventListener?.("change", syncMobile);
+
     function handlePointerDown(event: MouseEvent) {
-      if (!wrapRef.current?.contains(event.target as Node)) {
+      if (!wrapRef.current?.contains(event.target as Node) && !panelRef.current?.contains(event.target as Node)) {
         setOpen(false);
       }
     }
@@ -45,6 +53,7 @@ export default function CleanAccountMenu({
     document.addEventListener("keydown", handleEscape);
 
     return () => {
+      media?.removeEventListener?.("change", syncMobile);
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("keydown", handleEscape);
     };
@@ -99,6 +108,106 @@ export default function CleanAccountMenu({
     textAlign: "left",
     cursor: "pointer",
   };
+
+  // Render the mobile sheet outside the filtered sticky header so fixed
+  // positioning uses the viewport. The desktop dropdown stays anchored.
+  const overlay = open ? (
+    <>
+        <div
+          className="mylearna-account-menu-backdrop"
+          aria-hidden="true"
+          onClick={() => setOpen(false)}
+          style={{ display: "none" }}
+        />
+        <div
+          ref={panelRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="My Account menu"
+          className="mylearna-account-menu-panel"
+          style={{
+            position: "absolute",
+            right: 0,
+            top: "calc(100% + 10px)",
+            width: 240,
+            border: "1px solid #e2e8f0",
+            borderRadius: 18,
+            background: "#ffffff",
+            boxShadow: "0 20px 40px rgba(15,23,42,0.12)",
+            padding: 10,
+            display: "grid",
+            gap: 6,
+            zIndex: 50,
+          }}
+          >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "2px 4px 8px" }}>
+            <strong style={{ color: "#17204B", fontSize: 16 }}>Account</strong>
+            <button
+              type="button"
+              aria-label="Close account menu"
+              onClick={() => setOpen(false)}
+              style={{ border: "none", background: "transparent", color: "#5B6478", minWidth: 44, minHeight: 44, fontSize: 20, cursor: "pointer" }}
+            >
+              &times;
+            </button>
+          </div>
+          {email ? (
+            <div
+              style={{
+                padding: "8px 10px 10px",
+                borderBottom: "1px solid #e2e8f0",
+                color: "#475569",
+                fontSize: 12,
+                lineHeight: 1.5,
+              }}
+            >
+              Signed in as
+              <div style={{ color: "#0f172a", fontWeight: 700, marginTop: 2 }}>{email}</div>
+            </div>
+          ) : null}
+
+          <Link href="/my-profile" className="mylearna-account-menu-item" style={menuItemStyle} onClick={() => setOpen(false)}>
+            My Profile
+          </Link>
+          <Link href="/my-settings" className="mylearna-account-menu-item" style={menuItemStyle} onClick={() => setOpen(false)}>
+            My Settings
+          </Link>
+          <Link href="/my-settings/planning" className="mylearna-account-menu-item" style={menuItemStyle} onClick={() => setOpen(false)}>
+            Planning Setup
+          </Link>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => void handleSignOut()}
+            disabled={busy}
+            className="mylearna-account-menu-item"
+            style={{
+              ...menuItemStyle,
+              color: "#b91c1c",
+              opacity: busy ? 0.7 : 1,
+              cursor: busy ? "not-allowed" : "pointer",
+            }}
+          >
+            {busy ? "Signing out..." : "Sign out"}
+          </button>
+
+          {error ? (
+            <div
+              role="alert"
+              style={{
+                borderTop: "1px solid #fee2e2",
+                padding: "8px 10px 2px",
+                color: "#b91c1c",
+                fontSize: 12,
+                lineHeight: 1.5,
+              }}
+            >
+              {error}
+            </div>
+          ) : null}
+        </div>
+    </>
+  ) : null;
 
   return (
     <div
@@ -201,103 +310,7 @@ export default function CleanAccountMenu({
         </span>
       </button>
 
-      {open ? (
-        <div
-          className="mylearna-account-menu-backdrop"
-          aria-hidden="true"
-          onClick={() => setOpen(false)}
-          style={{ display: "none" }}
-        />
-      ) : null}
-
-      {open ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="My Account menu"
-          className="mylearna-account-menu-panel"
-          style={{
-            position: "absolute",
-            right: 0,
-            top: "calc(100% + 10px)",
-            width: 240,
-            border: "1px solid #e2e8f0",
-            borderRadius: 18,
-            background: "#ffffff",
-            boxShadow: "0 20px 40px rgba(15,23,42,0.12)",
-            padding: 10,
-            display: "grid",
-            gap: 6,
-            zIndex: 50,
-          }}
-          >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "2px 4px 8px" }}>
-            <strong style={{ color: "#17204B", fontSize: 16 }}>Account</strong>
-            <button
-              type="button"
-              aria-label="Close account menu"
-              onClick={() => setOpen(false)}
-              style={{ border: "none", background: "transparent", color: "#5B6478", minWidth: 44, minHeight: 44, fontSize: 20, cursor: "pointer" }}
-            >
-              &times;
-            </button>
-          </div>
-          {email ? (
-            <div
-              style={{
-                padding: "8px 10px 10px",
-                borderBottom: "1px solid #e2e8f0",
-                color: "#475569",
-                fontSize: 12,
-                lineHeight: 1.5,
-              }}
-            >
-              Signed in as
-              <div style={{ color: "#0f172a", fontWeight: 700, marginTop: 2 }}>{email}</div>
-            </div>
-          ) : null}
-
-          <Link href="/my-profile" className="mylearna-account-menu-item" style={menuItemStyle} onClick={() => setOpen(false)}>
-            My Profile
-          </Link>
-          <Link href="/my-settings" className="mylearna-account-menu-item" style={menuItemStyle} onClick={() => setOpen(false)}>
-            My Settings
-          </Link>
-          <Link href="/my-settings/planning" className="mylearna-account-menu-item" style={menuItemStyle} onClick={() => setOpen(false)}>
-            Planning Setup
-          </Link>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => void handleSignOut()}
-            disabled={busy}
-            className="mylearna-account-menu-item"
-            style={{
-              ...menuItemStyle,
-              color: "#b91c1c",
-              opacity: busy ? 0.7 : 1,
-              cursor: busy ? "not-allowed" : "pointer",
-            }}
-          >
-            {busy ? "Signing out..." : "Sign out"}
-          </button>
-
-          {error ? (
-            <div
-              role="alert"
-              style={{
-                borderTop: "1px solid #fee2e2",
-                padding: "8px 10px 2px",
-                color: "#b91c1c",
-                fontSize: 12,
-                lineHeight: 1.5,
-              }}
-            >
-              {error}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+      {mobile && overlay ? createPortal(overlay, document.body) : overlay}
     </div>
   );
 }

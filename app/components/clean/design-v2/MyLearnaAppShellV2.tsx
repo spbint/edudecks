@@ -1358,7 +1358,7 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
               >
                 Help
               </Link>
-              <CleanAccountMenu email={user?.email ?? null} redirectTo="/start-free" />
+              <CleanAccountMenu email={user?.email ?? null} redirectTo="/login" />
             </div>
           </header>
 
