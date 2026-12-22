@@ -40,10 +40,10 @@ export function Checklist({review,draft}:{review:Review;draft?:Response}){
   {rows.map(x=><p key={x.label}><strong>{x.met?"Included":"Outstanding"}</strong> · {x.label}</p>)}
   <small>Based on dates and labelled text. Check PDFs and photos manually. The officer decides whether the evidence is sufficient.</small></div>
 }
-export function Reflections({review}:{review:Review}){
+export function Reflections({review,initial}:{review:Review;initial?:{parentNote?:string;studentNote?:string}}){
  const req=requirements(review);
- return <>{req?.parent&&<label>Parent reflection<textarea name="parentNote" rows={2}/></label>}
-  {req?.student&&<label>Learner reflection<textarea name="studentNote" rows={2}/></label>}</>
+ return <>{req?.parent&&<label>Parent reflection<textarea name="parentNote" defaultValue={initial?.parentNote} rows={2} maxLength={2000}/></label>}
+  {req?.student&&<label>Learner reflection<textarea name="studentNote" defaultValue={initial?.studentNote} rows={2} maxLength={2000}/></label>}</>
 }
 export function withNotes(f:FormData,note:string){
  const parent=String(f.get("parentNote")||"").trim(),student=String(f.get("studentNote")||"").trim();

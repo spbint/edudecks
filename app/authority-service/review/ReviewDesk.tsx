@@ -239,7 +239,7 @@ async function readReview(id:string,action:ReviewAction):Promise<Detail>{
   }
   return {record:{...record,id},receipts};
 }
-function Current({detail,send,busy,reviewAction,framework}:{framework?:Framework;reviewAction:ReviewAction;detail:Detail;send:Send;busy:boolean}){
+function Current({detail,send,busy,reviewAction,framework,correction}:{correction?:(revision:number)=>void;framework?:Framework;reviewAction:ReviewAction;detail:Detail;send:Send;busy:boolean}){
   const {record:r,receipts}=detail;
   const [template,setTemplate]=useState<{focus:string;prompt:string;due?:string}>();
   const [pdfError,warn]=useState(false);
@@ -299,7 +299,9 @@ function Current({detail,send,busy,reviewAction,framework}:{framework?:Framework
     </div><aside className={s.stack}>
       {!officer&&r.events.some(e=>["submit","reply"].includes(e.action))&&<section className={s.card}><h2>Submission receipts</h2>
         {r.events.filter(e=>["submit","reply"].includes(e.action)).reverse().map(e=><p key={e.version}><strong>{e.action==="reply"?"Reply":"Evidence"} received · Revision {e.version}</strong><br/>{activityTime(e.at)}<br/>
-          {counts(e)}</p>)}
+          {counts(e)}
+          {correction&&<><br/><button disabled={busy} className={s.link} onClick={()=>correction(e.version)}>Request correction for revision {e.version}</button></>}</p>)}
+        <small>A receipt confirms submission. A correction request goes to the case inbox and leaves the original intact.</small>
       </section>}
       <section className={s.card}><h2>Review details</h2><p>{r.authority}</p><small>{officer?"Review officer":"Authorised guardian"} · Revision {r.version}</small></section>
       {r.events.some(e=>e.action==="record")&&<section className={s.card}><h2>Review record</h2>
@@ -372,7 +374,9 @@ export default function ReviewDesk({office,userId,peers=[],registrar=false,offic
   const [view,setView]=useState(landing);
   const [workbenchOpened,setWorkbenchOpened]=useState(false);
   useEffect(()=>{if(view==="workbench")setWorkbenchOpened(true)},[view]);
-  const [targetId,targetCase]=useState<string>();
+  const [targetId,setTarget]=useState<string>();
+  const [correction,setCorrection]=useState<number>();
+  function targetCase(id?:string,revision?:number){setTarget(id);setCorrection(revision)}
   const [familyId,rememberFamily]=useState<string>();
   const sections=[
     ...(landing==="family"?[["family","Family dashboard"]]:[]),
@@ -521,7 +525,7 @@ export default function ReviewDesk({office,userId,peers=[],registrar=false,offic
         {rows&&landing==="family"&&view==="family"&&<FamilyDashboard action={reviewAction} selected={familyId} select={rememberFamily}
           navigate={(to,id)=>{rememberFamily(id);targetCase(id);if(to==="queue")void open(id);else setView(to)}}/>}
         {rows&&registrations&&view==="pathways"&&<Pathways initialId={targetId} key={authority?.id??"guardian"} action={reviewAction}/>}
-        {rows&&registrations&&view==="messages"&&<Messages initialId={targetId} action={reviewAction} staff={office}/>}
+        {rows&&registrations&&view==="messages"&&<Messages correction={correction} initialId={targetId} action={reviewAction} staff={office}/>}
         {rows&&registrations&&view!=="family"&&view!=="mapping"&&view!=="monitoring"&&view!=="executive"&&view!=="changes"&&view!=="workbench"&&view!=="surveillance"&&view!=="knowledge"&&view!=="baseline"&&<Registrations key={targetId??"all"} initialId={view==="registrations"?targetId:undefined} action={reviewAction} visible={view==="registrations"} open={()=>{targetCase(undefined);setView("registrations")}}/>}
         {rows&&registrar&&authority&&view==="overview"&&<WatchNotice key={authority.id} action={reviewAction} open={()=>setView("surveillance")}/> }
         {rows&&registrar&&view==="overview"&&<Overview reviewAction={reviewAction} register={home} manage={()=>setView("assign")}/>}
@@ -541,6 +545,6 @@ export default function ReviewDesk({office,userId,peers=[],registrar=false,offic
           <p role="alert">Frameworks unavailable. Reload the page to check access.</p>)}
         {rows&&office&&view==="staff"&&offices.map(o=><Administration key={o.id} office={o} refresh={()=>void open()}/>)}
         {rows&&registrar&&authority&&view==="assign"&&<Management authority={authority}/>}
-        {detail?<Current framework={versions?.[0]} reviewAction={reviewAction} key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?view==="queue"&&<Dashboard home={home} rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
+        {detail?<Current correction={registrations&&!office?revision=>{targetCase(detail.record.id,revision);setView("messages");dashboard()}:undefined} framework={versions?.[0]} reviewAction={reviewAction} key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?view==="queue"&&<Dashboard home={home} rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
       </main></div></div>;
 }

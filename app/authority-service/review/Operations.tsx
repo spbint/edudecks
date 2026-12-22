@@ -70,6 +70,7 @@ export function Planning({id,apply,reviewAction,framework}:{framework?:Framework
  <p role="status">{note}</p>
  <details><summary>Email status</summary><p>Provider acceptance does not confirm inbox delivery.</p>
  {data.mail.length===0&&<p>No notification history for this file.</p>}
+ {!!data.mail.length&&<p role="status">Notification history · {Array.from(new Set(data.mail.map(m=>m.status))).map(status=>status+" "+data.mail.filter(m=>m.status===status).length).join(" · ")}. Delivery does not confirm that a message was read.</p>}
  {data.mail.map(m=><p key={m.revision+m.kind}>Revision {m.revision} · {m.kind} · {m.status}</p>)}
  <button className={s.link} disabled={busy} onClick={()=>void run()}>Refresh</button></details></section>
 }
@@ -92,10 +93,13 @@ function Allocation({org}:{org:string}){
  {data.cases.map(c=><form className={s.sample} key={c.id} onSubmit={async e=>{
    e.preventDefault();
    const next=new FormData(e.currentTarget).get("next");
-   if(!window.confirm("Reassign this learner? Review future schedules after reassignment."))return;
+   const recipient=data.staff.find(p=>p.id===next&&p.eligible&&p.id!==c.officer);
+   if(!recipient){say("Choose another eligible officer.");return}
+   const from=data.staff.find(p=>p.id===c.officer)?.name??"Inactive officer";
+   if(!window.confirm("Reassign "+c.name+" ("+states[c.state]+") from "+from+" to "+recipient.name+"? Check open requests and future schedules after the handover."))return;
    set(null);
    const result=await supabase.rpc("authority_reassign_enrolment",{p_enrolment_id:c.id,p_new_officer_id:next,p_expected_revision:c.version});
-   say(result.error?"Assignment unavailable. Check eligibility and refresh.":"Assignment saved.");await load()
+   say(result.error?"Assignment unavailable. Check eligibility and refresh.":"Assignment saved. Check the assignment history, outstanding requests and scheduled reviews.");await load()
  }}>
  <strong>{c.name} · {states[c.state]}</strong><p>{data.staff.find(p=>p.id===c.officer)?.name??"Inactive officer"}</p>
  <Audit id={c.id} name={c.name}/>

@@ -57,10 +57,12 @@ function EventList({record}:{record:RecordView}){
 
 function FileActions({file,role,today,busy,submit}:{file:FileSummary;role:Role;today:string;busy:boolean;submit:(cmd:Command,values:FormData)=>void}){
  const [command,select]=useState<Command|null>(null);
+ const [plan,setPlan]=useState("");
+ const documenting=command==="apply"||command==="renew";
  const options=actions(file,role);
  const decision=command==="approve"||command==="conditional";
  if(!command)return <div className={s.actions}>
-  {options.map(c=><button key={c} disabled={busy} className={["intervene","suspend","close"].includes(c)?s.secondary:s.primary} onClick={()=>select(c)}>{verbs[c]}</button>)}
+  {options.map(c=><button key={c} disabled={busy} className={["intervene","suspend","close"].includes(c)?s.secondary:s.primary} onClick={()=>{setPlan("");select(c)}}>{verbs[c]}</button>)}
   {!options.length&&<p>{!file.version?"Waiting for a guardian to apply.":"No action required from you at present."}</p>}
  </div>;
  return <form onSubmit={e=>{
@@ -70,7 +72,12 @@ function FileActions({file,role,today,busy,submit}:{file:FileSummary;role:Role;t
   <fieldset disabled={busy}><h3>{verbs[command]}</h3>
    {command==="conditional"&&<p>The condition check uses the authority’s review period, capped at the registration expiry date.</p>}
    <p>Visible to the guardian and authorised staff. Use fictional details only.</p>
-   <label>{labels[command]}<textarea name="message" required maxLength={2400} rows={5}/></label>
+   {documenting&&<p>{command==="renew"?"Describe progress since the last plan and any changes. ":""}You might include learning goals, planned activities and how you will document progress. Check your authority’s instructions.</p>}
+   <label>{labels[command]}<textarea onChange={e=>{if(documenting)setPlan(e.target.value)}} name="message" required maxLength={2400} rows={5}/></label>
+   {documenting&&<details><summary>Preview {command==="renew"?"renewal":"application"} for {file.name}</summary>
+    <p>{file.authority}{file.expiry?" · Current expiry "+dateLabel(file.expiry):""}</p>
+    <p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{plan.trim()||"Enter your plan above to preview it."}</p>
+    <small>Only the text above accompanies this request. Your private portfolio is separate.</small></details>}
    {command==="conditional"&&<label>Conditions of registration<textarea name="conditions" required maxLength={1200} rows={3}/></label>}
    {(decision||command==="intervene")&&<label>{decision?"Registration valid through":"Response due"} (UTC)
      <input name="date" type="date" required min={nextDay(decision&&file.expiry&&file.expiry>today?file.expiry:today)}/></label>}

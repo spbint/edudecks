@@ -51,12 +51,18 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
     if (actor.error || actor.data.user?.id!==userId) return denied;
     const membership=await db.rpc("authority_my_workspaces");
     if (membership.error || !membership.data) return denied;
-    if(op==="evidence-map"||op==="share-map"){
+    if(op==="evidence-map"||op==="share-map"||op==="portfolio-draft"){
       const scope=reviewScope(membership.data,authority);
       if(authority||scope?.role!=="guardian"||typeof args.id!=="string"||!scope.ids.has(args.id))return denied;
+      if(op==="portfolio-draft"){
+        if(args.mode!=="save"&&args.mode!=="discard")return denied;
+        const result=await db.rpc("authority_portfolio_draft",{p_id:args.id,p_mode:args.mode,
+          p_token:args.token,p_stamp:args.stamp??null,p_body:args.body??{}});
+        return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
+      }
       if(op==="share-map"){
         if(args.confirm!==true)return denied;
-        const result=await db.rpc("authority_share_evidence_map",{p_id:args.id,p_token:args.token,
+        const result=await db.rpc("authority_share_saved_map",{p_stamp:args.stamp??null,p_id:args.id,p_token:args.token,
           p_key:args.key,p_sources:args.sources,p_statement:args.statement,p_samples:args.samples});
         return result.error?{data:null,error:{code:result.error.code}}:{data:{version:result.data.version},error:null};
       }
@@ -66,7 +72,10 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
       if(context.review?.id!==args.id||context.review.role!=="guardian"||!context.child)return denied;
       const samples=await db.rpc("authority_review_samples",{p_enrolment_id:args.id,p_learner_id:context.child});
       if(samples.error||!Array.isArray(samples.data))return denied;
-      return {data:{linked:true,review:context.review,guide:context.guide,today:context.today,
+      const draft=await db.rpc("authority_portfolio_draft",{p_id:args.id,p_mode:"read",
+        p_stamp:null,p_token:context.token,p_body:{}});
+      if(draft.error||!draft.data)return denied;
+      return {data:{linked:true,draft:draft.data,review:context.review,guide:context.guide,today:context.today,
         prior:context.prior,token:context.token,entries:samples.data},error:null};
     }
     if(op==="family"){

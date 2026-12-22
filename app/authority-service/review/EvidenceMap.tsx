@@ -12,7 +12,9 @@ import s from "./review.module.css";
 import c from "./evidenceMap.module.css";
 
 type Props={action:ReviewAction;id:string;back:()=>void;record:()=>void};
-type Context={linked:boolean;today:string;guide:Guide|null;review:Review;entries:Source[];prior:string[];token:unknown};
+type DraftBody={chosen:Source[];statement?:string;parentNote?:string;studentNote?:string};
+type Saved={stamp:string|null;savedAt:string|null;body?:DraftBody|null};
+type Context={draft?:Saved;linked:boolean;today:string;guide:Guide|null;review:Review;entries:Source[];prior:string[];token:unknown};
 
 export function EvidenceMap(props:Props){
  const {action,id,back,record}=props;
@@ -43,18 +45,25 @@ export function EvidenceMap(props:Props){
    !data.linked?<div className={s.card}><h2>Connect a Homeschool learner</h2>
     <p>A verified connection is required before opening individual work samples.</p>
     <button className={s.primary} onClick={record}>Check learner connection</button></div>:
-   <Builder {...props} data={data}/>}
+   <Builder {...props} data={data} reload={()=>retry(n=>n+1)}/>}
  </div>;
 }
 
-function Builder({data,action,id,record}:Props&{data:Context}){
+function Builder({data,action,id,record,reload}:Props&{data:Context;reload:()=>void}){
  const {review:r,entries,guide,prior,today}=data;
- const [chosen,pick]=useState<Picked[]>([]);
+ const [saved,store]=useState<Saved>(data.draft??{stamp:null,savedAt:null});
+ const [notice,say]=useState("");
+ const initial=data.draft?.body;
+ const valid=initial?.chosen.every(x=>entries.some(e=>e.id===x.id&&e.updated_at===x.updated_at&&
+  e.observed_on===x.observed_on&&!exclude(e,today,requirements(r)??{},prior,r.events.flatMap(v=>v.data.samples??[]))));
+ const stale=!!data.draft?.stamp&&!valid;
+ const [chosen,pick]=useState<Picked[]>(()=>valid&&initial?initial.chosen.map(x=>({...x,areas:[]})):[]);
+ const initialText=valid?initial:undefined;
  const [preview,show]=useState<ReturnType<typeof packet>>();
  const [continuing,setContinuing]=useState(false);
  const purposes=(guide?.variants[continuing&&guide.profile==="AU-QLD"?"true":"default"]??[])
   .flatMap(v=>v.status==="required"&&v.reuse?[v.reuse]:[]);
- const [notes,setNotes]=useState("");
+ const [notes,setNotes]=useState(initialText?.statement??"");
  const [query,search]=useState("");
  const [problem,warn]=useState("");
  const [busy,lock]=useState(false);
@@ -74,6 +83,29 @@ function Builder({data,action,id,record}:Props&{data:Context}){
  const available=ranked.filter(a=>!a.reason).map(a=>a.x);
  const byArea=coverageByArea(areas,chosen,sent.filter(x=>!periodIssue(x,today,req??{})),available);
  const rows=coverage(r,preview??{samples:chosen,statement:notes});
+ async function persist(mode:"save"|"discard",form?:HTMLFormElement){
+  if(pending.current)return;
+  if(mode==="discard"&&!window.confirm("Delete the private draft and clear current edits?"))return;
+  const values=form?new FormData(form):null;
+  const body=values?{
+   chosen:chosen.map(({id,updated_at,observed_on,title,body})=>({id,updated_at,observed_on,title,body})),
+   statement:String(values.get("statement")??""),parentNote:String(values.get("parentNote")??""),
+   studentNote:String(values.get("studentNote")??"")
+  }:undefined;
+  if(body&&!body.chosen.length&&![body.statement,body.parentNote,body.studentNote].some(v=>v.trim())){
+   say("Choose an observation or add some text before saving.");return
+  }
+  pending.current=true;lock(true);say("");
+  try{
+   const result=await action("portfolio-draft",{id,mode,body,stamp:saved.stamp,token:data.token});
+   if(result.error?.code==="PT409"){say("The draft or case changed elsewhere. Reopen the portfolio to review the latest copy.");return}
+   if(result.error||!result.data)throw Error();
+   if(mode==="discard"){reload();return}
+   store(result.data as Saved);
+   say("Private draft saved. Nothing was shared.");
+  }catch{say("Could not verify the save. Reopen the portfolio before trying again.")}
+  finally{pending.current=false;lock(false)}
+ }
  function change(x:Picked,values:Partial<Picked>){
   pick(chosen.map(item=>item.id===x.id?{...item,...values}:item));
  }
@@ -91,7 +123,7 @@ function Builder({data,action,id,record}:Props&{data:Context}){
   if(!preview||!open||pending.current)return;
   pending.current=true;lock(true);warn("");
   try{
-   const res=await action("share-map",{id,confirm:true,token:data.token,key:key.current,...preview});
+   const res=await action("share-map",{id,confirm:true,stamp:saved.stamp,token:data.token,key:key.current,...preview});
    const version=(res.data as {version?:number}|null)?.version;
    if(res.error||version!==r.version+1)throw Error();
    save(version);show(undefined);
@@ -106,17 +138,23 @@ function Builder({data,action,id,record}:Props&{data:Context}){
   const url=URL.createObjectURL(new Blob([html],{type:"text/html;charset=utf-8"}));
   const a=document.createElement("a");a.href=url;a.download="learning-portfolio.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
  }
+ if(stale)return <section className={s.card}>
+  <h2>Saved selection needs review</h2><p role="alert">The connection, request or source entries changed. This draft cannot be shared.</p>
+  <button className={s.secondary} disabled={busy} onClick={reload}>Check again</button>
+  <button className={s.link} disabled={busy} onClick={()=>void persist("discard")}>Discard outdated draft</button>
+  <p role="status">{notice}</p>
+ </section>;
  if(receipt)return <section className={s.card}><h2>Portfolio received · Revision {receipt}</h2>
-  <p>Awaiting authority review.</p><button className={s.primary} onClick={record}>View submission receipt</button></section>;
+  <p>Awaiting authority review. If you spot an error, open the receipt and request a correction.</p><button className={s.primary} onClick={record}>View submission receipt</button></section>;
  return <>
   <div className={s.card}><h2>{r.learner} · {r.authority}</h2>
-   <p>Protected preview · Fictional records only. Your draft clears when you leave or hide this tab.</p>
+   <p>Fictional records only. Save privately before leaving. On return, recheck area labels and purposes and confirm sharing separately.</p>
    {request?<><h3>{request.focus}</h3><p style={{whiteSpace:"pre-line"}}>{request.prompt}</p>
    {question&&<p>Follow-up · {question}</p>}</>:<p>No evidence request on file. You can prepare a private portfolio.</p>}
    {!open&&<p>Sharing is available only for an open evidence request or follow-up.</p>}
    <button className={s.link} onClick={record}>Open evidence record</button>
   </div>
-  <div className={c.private} hidden={!!preview}>
+  <fieldset style={{minWidth:0,border:0,padding:0,margin:0}} disabled={busy} className={c.private} hidden={!!preview}>
    <LearningTimeline key={id} rows={ranked} selected={chosen} add={sample=>pick([...chosen,sample])}/>
    <div className={c.grid}>
     <div className={s.stack}>
@@ -184,16 +222,22 @@ function Builder({data,action,id,record}:Props&{data:Context}){
          onChange={e=>change(x,{purposes:e.target.checked?[...(x.purposes??[]),label]:x.purposes?.filter(v=>v!==label)})}/>{label}</label>)}</fieldset>}
        <button className={s.link} type="button" onClick={()=>pick(chosen.filter(y=>y.id!==x.id))}>Remove example</button>
       </div>)}
-      <label>What does the work demonstrate?<textarea rows={4} name="statement" required maxLength={limit}/></label>
-      <Reflections review={r}/>
+      <label>What does the work demonstrate?<textarea rows={4} name="statement" defaultValue={initialText?.statement} required maxLength={limit}/></label>
+      <Reflections review={r} initial={initialText}/>
       <label className={s.check}><input type="checkbox" name="labels"/>Include selected learning area labels in the statement</label>
       {!!purposes.length&&<label className={s.check}><input type="checkbox" name="purposes"/>Include selected purposes in the statement. Otherwise they stay in this draft.</label>}
       {problem&&<p role="alert">{problem}</p>}
-      <button className={s.primary} disabled={!chosen.length}>Preview portfolio</button>
+      <p>Save the selected copies, statement and reflections privately. Checkboxes and consent are never saved.</p>
+      {saved.savedAt&&<small>Last saved {new Date(saved.savedAt).toLocaleString("en-AU",{timeZone:"Australia/Hobart"})} Hobart</small>}
+      <div className={s.actions}>
+       <button type="button" className={s.secondary} onClick={e=>void persist("save",e.currentTarget.form!)}>Save private draft</button>
+       {saved.stamp&&<button type="button" className={s.link} onClick={()=>void persist("discard")}>Discard saved draft</button>}
+       <button className={s.primary} disabled={!chosen.length}>Preview portfolio</button>
+      </div><p role="status">{notice}</p>
      </form>
     </div>
    </div>
-  </div>
+  </fieldset>
   {preview&&<section className={c.copy}>
    <div ref={copy}><h2>Learning portfolio · Fictional preview</h2>
     <strong>{r.learner} · {r.authority}</strong><p>{preview.statement}</p>

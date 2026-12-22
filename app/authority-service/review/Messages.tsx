@@ -12,8 +12,9 @@ type Draft={body:string;nonce:string;file?:EvidenceFile;target?:string;due?:stri
 const stamp=(value:string)=>new Date(value).toLocaleString("en-AU",{dateStyle:"medium",timeStyle:"short"});
 const label=(e:Entry)=>e.capacity==="guardian"?"Guardian":"Case officer";
 
-function Composer({row,note,staff,reply,save,close,busy,today}:{row:CaseRow;note:boolean;staff:boolean;reply?:Entry;
+function Composer({row,note,staff,reply,save,close,busy,today,correction}:{correction?:number;row:CaseRow;note:boolean;staff:boolean;reply?:Entry;
  save:(draft:Draft)=>void;close:()=>void;busy:boolean;today:string}){
+ const prefix=correction?"Correction requested for revision "+correction+".\n\n":"";
  const [text,write]=useState("");
  const [draft,preview]=useState<Draft|null>(null);
  const [error,warn]=useState("");
@@ -24,7 +25,7 @@ function Composer({row,note,staff,reply,save,close,busy,today}:{row:CaseRow;note
   work(true);warn("");
   try{
    if(!text.trim())throw new ReviewError("Write a message first.");
-   const result:Draft={body:text.trim(),nonce:crypto.randomUUID()};
+   const result:Draft={body:prefix+text.trim(),nonce:crypto.randomUUID()};
    if(!note){
     if(reply)result.target=reply.id;
     if(fields.get("due"))result.due=String(fields.get("due"));
@@ -51,7 +52,8 @@ function Composer({row,note,staff,reply,save,close,busy,today}:{row:CaseRow;note
       <option disabled value="">Insert wording</option>
       {templates.map(([title],i)=><option key={title} value={i}>{title}</option>)}
      </select></label>}
-    <label>{note?"Private note":"Message"}<textarea rows={6} required maxLength={4000} value={text} onChange={ev=>write(ev.target.value)}/></label>
+    {correction&&<p>{prefix} Explain which detail needs changing and what it should say. You can check your message before sending.</p>}
+    <label>{note?"Private note":"Message"}<textarea rows={6} required maxLength={4000-prefix.length} value={text} onChange={ev=>write(ev.target.value)}/></label>
     {!note&&<><label>Optional attachment · one PDF up to 640 KiB or photo up to 8 MiB
      <input type="file" name="file" accept="application/pdf,image/png,image/webp,image/jpeg"/></label>
      {staff&&<label>Request a reply by (optional, UTC, within 365 days)<input name="due" type="date" min={today}/></label>}</>}
@@ -70,12 +72,12 @@ function Composer({row,note,staff,reply,save,close,busy,today}:{row:CaseRow;note
  </section>
 }
 
-function Conversation({action,row,back,staff}:{action:ReviewAction;row:CaseRow;back:()=>void;staff:boolean}){
+function Conversation({action,row,back,staff,correction}:{correction?:number;action:ReviewAction;row:CaseRow;back:()=>void;staff:boolean}){
  const [thread,set]=useState<Thread|null>(null);
  const [busy,lock]=useState(false);
  const [notice,say]=useState("");
  const [mode,show]=useState("shared");
- const [compose,edit]=useState<{reply?:Entry}|null>(null);
+ const [compose,edit]=useState<{reply?:Entry;correction?:number}|null>(null);
  const gate=useRef(false);
  const alive=useRef(false);
  async function run(command:string,details:object={},file?:Entry){
@@ -130,13 +132,15 @@ function Conversation({action,row,back,staff}:{action:ReviewAction;row:CaseRow;b
     <button disabled={busy} className={s.link} onClick={()=>void run("read")}>Refresh</button></div>}</div>
   {notice&&<p className={s.note} role="status">{notice}</p>}
   {!thread&&busy&&<p role="status">Loading conversation…</p>}
-  {thread&&(compose?<Composer row={row} note={mode==="notes"} staff={staff} reply={compose.reply} busy={busy}
+  {thread&&(compose?<Composer correction={compose.correction} row={row} note={mode==="notes"} staff={staff} reply={compose.reply} busy={busy}
    today={thread.today} close={()=>edit(null)} save={draft=>void run(mode==="notes"?"note":"send",draft)}/>:<>
    {staff&&<nav className={a.tabs} aria-label="Conversation sections">
     {[["shared","Shared messages"],["notes","Private notes"],["audit","Audit history"]].map(([key,title])=>
      <button key={key} aria-pressed={mode===key} onClick={()=>{show(key);say("")}}>{title}</button>)}
    </nav>}
-   {mode!=="audit"&&<div className={s.actions}><button disabled={busy} className={s.primary} onClick={()=>start()}>
+   {!staff&&<p role="status">Case inbox · {entries.length} messages · {entries.filter(e=>acks.has(e.id)).length} acknowledged. Email delivery is tracked separately.</p>}
+   {mode!=="audit"&&<div className={s.actions}>
+    {!staff&&correction&&<button disabled={busy} className={s.secondary} onClick={()=>{say("");edit({correction})}}>Write correction for revision {correction}</button>}<button disabled={busy} className={s.primary} onClick={()=>start()}>
     {mode==="notes"?"New private note":"New message"}</button></div>}
    {!entries.length&&<p>No entries yet.</p>}
    {entries.map(e=>{
@@ -163,7 +167,7 @@ function Conversation({action,row,back,staff}:{action:ReviewAction;row:CaseRow;b
  </div>
 }
 
-export function Messages({action,staff,initialId}:{action:ReviewAction;staff:boolean;initialId?:string}){
+export function Messages({action,staff,initialId,correction}:{correction?:number;action:ReviewAction;staff:boolean;initialId?:string}){
  const target=useRef(initialId);
  const [data,set]=useState<Inbox|null>(null);
  const [selected,choose]=useState<CaseRow|null>(null);
@@ -193,7 +197,7 @@ export function Messages({action,staff,initialId}:{action:ReviewAction;staff:boo
   document.addEventListener("visibilitychange",refresh);
   return ()=>{epoch++;clearInterval(timer);document.removeEventListener("visibilitychange",refresh)};
  },[selected,action,version]);
- if(selected)return <Conversation key={selected.id} row={selected} action={action} staff={staff} back={()=>{set(null);choose(null)}}/>;
+ if(selected)return <Conversation correction={!staff&&selected.id===initialId?correction:undefined} key={selected.id} row={selected} action={action} staff={staff} back={()=>{set(null);choose(null)}}/>;
  const rows=data?.items.filter(r=>[r.name,r.authority,r.id.slice(0,8)].join(" ").toLowerCase().includes(query.trim().toLowerCase()))||[];
  return <>
   <div className={s.title}><div><h1>Messages</h1><p>Fictional records only · In-app delivery · No email or SMS</p></div>
