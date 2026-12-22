@@ -20,19 +20,18 @@ jobs:
           $client.MaxResponseContentBufferSize=5000000
           $client.DefaultRequestHeaders.UserAgent.ParseAdd("MyLearna-Governance/1.0 (public education source monitoring)")
           $probes=@(
-            'GB-SCT-CONTACT-KB|https://www.gov.scot/publications/home-education-guidance-2/pages/4/',
-            'GB-SCT-KB|https://www.gov.scot/publications/home-education-guidance-2/pages/3/',
-            'US-CA-KB|https://www.cde.ca.gov/SP/PS/schoolingathomefaq.asp',
-            'US-CA-ROUTE-KB|https://www.cde.ca.gov/Sp/ps/affidavit.asp',
-            'US-HI-FILING-KB|https://hawaiipublicschools.org/wp-content/uploads/FAQ-02-2026.pdf',
-            'US-WI-FILING-KB|https://dpi.wi.gov/sites/default/files/imce/parental-education-options/pdf/PI-1206_sample_form.pdf',
-            'US-WI-KB|https://dpi.wi.gov/sites/default/files/imce/parental-education-options/Home-Based/home-faq-2022-9.pdf',
-            'US-CA-CASE-FAQ|https://www.cde.ca.gov/sp/ps/schoolingathomefaq.asp',
-            'US-CA-CASE-FILING|https://www.cde.ca.gov/sp/ps/affidavit.asp',
-            'NY-HOME-1|https://www.nysed.gov/nonpublic-schools/home-instruction',
-            'NY-QA-1|https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers',
-            'NY-HOME-2|https://www.nysed.gov/nonpublic-schools/home-instruction',
-            'NY-QA-2|https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers'
+            'AU-ACT-KB|https://www.act.gov.au/education-and-training/find-a-school-and-enrol/home-education-home-schooling',
+            'AU-NT-KB|https://service.nt.gov.au/services/education-training/apply-home-education',
+            'AU-NT-PROGRAM-KB|https://nt.gov.au/learning/primary-and-secondary-students/home-education',
+            'AU-SA-KB|https://www.education.sa.gov.au/students/curriculum-and-learning/home-education',
+            'AU-TAS-ASSURANCE-KB|https://oer.tas.gov.au/wp-content/uploads/2025/07/VD4228-Office-of-the-Education-Registrar_NEW-Registration_FINAL.pdf',
+            'GB-NIR-KB|https://www.eani.org.uk/parents/other-help-for-parents/educating-your-child-at-home',
+            'US-DE-KB|https://education.delaware.gov/families/k12/homeschools-and-private-schools/annual-reporting/',
+            'US-MS-KB|https://mdek12.org/ocsa/home-school/',
+            'NT-APPLICATION-GUIDE|https://education.nt.gov.au/media/docs/policies/curriculum%2C-assessment%2C-reporting-and-certification/home-education2/supporting-documents/home-education-application-procedures.pdf',
+            'SA-APPLICATION-GUIDE|https://www.education.sa.gov.au/docs/sa.gov/guide-to-home-education-in-south-australia.pdf',
+            'MS-FINAL-RULE|https://mdek12.org/wp-content/uploads/sites/29/2026/10/Rule-30.7-Final-10.19.26.pdf',
+            'HI-FAQ-ALTERNATE|https://hawaiipublicschools.org/wp-content/uploads/FAQ-DOE-02-2026.pdf'
           )
           $inspect=@'
           function visible(raw){
