@@ -1,4 +1,4 @@
-name: Publisher evidence 4.8P.21
+name: Staging evidence 21
 on:
   push:
     branches: ['codex/governance-4-8p-21-publications']
@@ -24,7 +24,7 @@ jobs:
                   if c.startswith(b'3') and d.startswith(b'https://docs.legis.wisconsin.gov/'):
                       url=d.decode()
                   else:
-                      emit('status',url,c.decode(),r.returncode);break
+                      emit('status',url,c.decode(),r.returncode,d.decode().split('?')[0][:160]);break
               return b'',url
           def read(b):
               if b.startswith(b'%PDF-'):
@@ -33,13 +33,14 @@ jobs:
               return clean(b.decode('utf8','ignore'))
           
           import concurrent.futures
-          from urllib.parse import urljoin
-          def check(pair):
+          def audit(pair):
               i,url=pair
               b,final=fetch(url)
               if not b:return
               s=' '.join(read(b).split())
-              links=[urljoin(url,html.unescape(x)) for x in re.findall(r'href=["\x27]([^"\x27]+)',b.decode('utf8','ignore'),re.I) if re.search('homeschool|home-school|home_school|home-based|faq|1206|05468|00037|home-ed|regist.*index',x,re.I)][:20] if not b.startswith(b'%PDF') else []
-              emit(i,len(b),hashlib.sha256(b).hexdigest(),s[:115],links,[m.group() for m in re.finditer('home education|home instruction|home school|homeschool|private school affidavit|withdrawal|attendance|enrollment|100[.]10|home educating|notice of intent|annual report|form 4140|declaration of intent',s,re.I)][:5])
-          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as p:list(p.map(check,enumerate(["https://dpi.wi.gov/sms/home-based","https://www3.cde.ca.gov/psa/","https://www.cde.ca.gov/sp/ps/homeschool.asp","https://www.tn.gov/education/families/school-options/home-schooling-in-tn.html","https://www.tn.gov/content/dam/tn/education/nonpublic/hm_sch_intent_to_home_school.pdf","https://nt.gov.au/__data/assets/pdf_file/0007/1564729/exemplar-self-developed-home-education-curriculum-yr4.PDF","https://forms.act.gov.au/smartforms/servlet/SmartForm.html?formCode=1533","https://www.gov.scot/binaries/content/documents/govscot/publications/advice-and-guidance/2025/01/home-education-guidance-2/documents/home-education-guidance/home-education-guidance/govscot%253Adocument/home-education-guidance.pdf","https://prdext2.cga.ct.gov/2026/ACT/PA/PDF/2026PA-00037-R00HB-05468-PA.PDF","https://hawaiipublicschools.org/wp-content/uploads/FAQ-DOE-02-2026.pdf","https://code.wvlegislature.gov/pdf/18-8-1/","https://www.sa.gov.au/topics/education-and-learning/schools/alternative-schooling/home-education","https://portal.ct.gov/SDE/homeschooling/homeschooling-in-connecticut","https://hawaiipublicschools.org/enrolling-in-school/homeschool/","https://education.delaware.gov/wp-content/uploads/2023/07/NEW-NPS-Info-Packet-updated-07102023.pdf","https://www.education-ni.gov.uk/articles/elective-home-education","https://sms.dpi.wi.gov/HomeSchoolParent/","https://www.legislation.act.gov.au/DownloadFile/a/2004-17/20251216-88910/PDF/2004-17.PDF","https://docs.legis.wisconsin.gov/statutes/statutes/118.pdf","https://docs.legis.wisconsin.gov/statutes/prefaces/certificate","https://dos.ny.gov/state-register","https://www.regents.nysed.gov/sites/regents/files/1226brca2.pdf"])))
+              links=re.findall(r'href=["\x27]([^"\x27]+)',b.decode('utf8','ignore'),re.I) if not b.startswith(b'%PDF') else []
+              relevant=[x for x in links if re.search(r'(2025/related/acts/\d+$|/index|nycrr|100-10|2026vol|state-register-2026|statute.*affect)',x,re.I)]
+              if i==0:relevant=sorted(set(relevant),key=lambda x:int(x.split('/')[-1]) if x.split('/')[-1].isdigit() else 0)[-6:]
+              emit(i,final,hashlib.sha256(b).hexdigest(),s[:78],s[-94:],relevant[:7],[s[m.start()-12:m.end()+60] for m in list(re.finditer(r'118\.165\s+History|History: 1983|Section 3 |section 4 |4140|Public Act No. 26-37|home instruction|attendance report|notice of intent|October 1|October 15',s,re.I))[:3]])
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as p:list(p.map(audit,enumerate(["https://docs.legis.wisconsin.gov/2025/related/acts","https://docs.legis.wisconsin.gov/2025/related/acts/247","https://docs.legis.wisconsin.gov/2025/related/acts/248","https://docs.legis.wisconsin.gov/statutes/affected/118","https://docs.legis.wisconsin.gov/statutes/statutes/118/165","https://dpi.wi.gov/sms/home-based","https://dos.ny.gov/state-register","https://www.nysed.gov/nonpublic-schools/home-instruction","https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers","https://www.gov.scot/binaries/content/documents/govscot/publications/advice-and-guidance/2025/01/home-education-guidance-2/documents/home-education-guidance/home-education-guidance/govscot%253Adocument/home-education-guidance.pdf","https://prdext2.cga.ct.gov/2026/ACT/PA/PDF/2026PA-00037-R00HB-05468-PA.PDF","https://hawaiipublicschools.org/wp-content/uploads/FAQ-DOE-02-2026.pdf","https://code.wvlegislature.gov/pdf/18-8-1/","https://www.tn.gov/content/dam/tn/education/nonpublic/hm_sch_intent_to_home_school.pdf","https://www3.cde.ca.gov/psa/","https://education.delaware.gov/wp-content/uploads/2023/07/NEW-NPS-Info-Packet-updated-07102023.pdf"])))
           PY
