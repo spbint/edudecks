@@ -18,7 +18,7 @@ jobs:
           def clean(s):return ' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())
           def fetch(url):
               for i in range(4):
-                  r=subprocess.run(['curl','-q','-s','--proto','=https','--max-time','32','--max-filesize','35000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)','-w','\n%{http_code}\n%{redirect_url}',url],capture_output=True)
+                  r=subprocess.run(['curl','-q','-s','--proto','=https','--max-time','55','--max-filesize','35000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)','-w','\n%{http_code}\n%{redirect_url}',url],capture_output=True)
                   b,c,d=r.stdout.rsplit(b'\n',2)
                   if c==b'200' and not r.returncode:return b,url
                   if c.startswith(b'3') and d.startswith(b'https://docs.legis.wisconsin.gov/'):
@@ -33,6 +33,7 @@ jobs:
               return clean(b.decode('utf8','ignore'))
           
           b,u=fetch('https://docs.legis.wisconsin.gov/2025/related/acts')
+          if not b:raise RuntimeError('No publication received')
           s=' '.join(read(b).split())
           emit('index text',s[220:480],s[-280:])
           links=re.findall(r'href="([^"]+)"',b.decode('utf8','ignore'))
