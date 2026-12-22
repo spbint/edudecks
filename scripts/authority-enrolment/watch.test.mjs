@@ -85,3 +85,20 @@ test("South Australia print date does not hide simultaneous legal text edits",()
  assert.equal(compare(a,b.replace("shall","must"),"AU-SA-PLAN-KB").urgent,true);
 });
 
+test("NYC menu requires an exact terminal delta in either direction",()=>{
+ const a="Reports must be sent within 30 days. homeschool@schools.nyc.gov Other Ways to Graduate Free Student Meals See what's on the menu Transportation See Transportation Overview";
+ const b=a.replace("Free Student","Enrollment Forms Family Welcome Centers Home Schooling Meeting Student Needs New Students Transfers Free Student");
+ for(const [x,y] of [[a,b],[b,a]]){
+  assert.match(compare(x,y,"US-NY-10").detail,/navigation only/);
+  assert.doesNotMatch(compare(x,y,"US-NY-9").detail,/navigation only/);
+  assert.doesNotMatch(compare(x+" more",y+" more","US-NY-10").detail,/navigation only/);
+  assert.equal(compare(x,y.replace("30","20"),"US-NY-10").urgent,true);
+ }
+});
+test("Blocked redirects disclose no destination details and cannot supply a baseline",async()=>{
+ for(const [target,reason] of [["http://www.gov.uk/x","Insecure redirect blocked"],["https://example.com/","Unlisted redirect host blocked"]]){
+  let n=0;
+  const r=await inspect(source,async()=>{n++;return Response.redirect(target,302)});
+  assert.equal(n,1);assert.equal(r.detail,reason);assert.equal(r.digest,undefined);
+ }
+});

@@ -1,5 +1,6 @@
 "use client";
-import {leadFor,changeNote} from "./sourceRecovery";
+import {briefing,coverage} from "./registrarEvidence";
+import {leadFor} from "./sourceRecovery";
 import {useEffect,useState} from "react";
 import type {ReviewAction} from "../workspace";
 import s from "./review.module.css";
@@ -115,11 +116,12 @@ export function Surveillance({action,navigate}:{action:ReviewAction;navigate:(vi
    {shown.map(x=>{
     const source=sources.find(y=>y.source_id===x.source_id&&y.jurisdiction===x.jurisdiction);
     if(!source)return null;
+    const brief=briefing(source,x);
     return <article className={c.signal} key={x.source_id+"-"+x.run_id}>
      <small>{x.jurisdiction} · {x.priority} · {time(x.observed)} · Check #{x.run_id}</small>
      <h3><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a></h3>
      <p>{x.detail} · {source.status==="watch"?"Watch only":"Reference"} · v{x.version}</p>
-     {changeNote(x)&&<p>{changeNote(x)}</p>}
+     {brief&&<aside><strong>{brief[1]} · Independent assessment pending at capture</strong><p>{brief[2]}</p><p>{brief[3]}</p></aside>}
      {x.previous_excerpt&&<div className={c.diff}>
       <div><strong>Previous</strong><p>{x.previous_excerpt}</p></div>
       <div><strong>Revised</strong><p>{x.revised_excerpt}</p></div>
@@ -183,7 +185,8 @@ function RecoveryQueue({report,filter,busy,refresh}:{report:Report;filter:string
      {!r.options.length&&<p>No other registered reference. Check directly with the publisher.</p>}
      {r.options.map(o=><p key={o.source}>
       <a href={index.get(o.source)?.url} target="_blank" rel="noreferrer">{o.source} · {index.get(o.source)?.title}</a>
-      {o.lead&&" · "+o.lead} · {o.eligible?"Available for comparison":"Access or change review needed"}</p>)}
+      {o.lead&&" · "+o.lead} · {o.eligible?"Available for comparison":"Access or change review needed"}
+      {coverage(x,index.get(o.source))&&<><br/>{coverage(x,index.get(o.source))}</>}</p>)}
      {x.jurisdiction===report.region?<form onSubmit={e=>{
       e.preventDefault();
       const recovery=((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement|null)?.value;

@@ -352,6 +352,10 @@ export const primaryGaps = [
         "https://alison.legislature.state.al.us/code-of-alabama?section=16-28-5&tab=code-of-alabama"
       ],
       [
+        "University of Alabama historical code catalogue",
+        "https://guides.library.law.ua.edu/c.php?g=1440661&p=10700441"
+      ],
+      [
         "1943 opinion",
         "https://www.alabamaachieves.org/wp-content/uploads/2021/01/Packet-for-Disposing-of-School-Property.pdf#page=9"
       ]
@@ -360,12 +364,16 @@ export const primaryGaps = [
   {
     "region": "US-NY",
     "title": "New York · 8 NYCRR §100.10",
-    "evidence": "The unofficial text retrieved for §100.10 includes a 15 November 2021 supplement date. The 2026 regulatory agenda identifies a potential assessment-list amendment. An agenda does not establish adoption.",
+    "evidence": "The unofficial text retrieved for §100.10 includes a 15 November 2021 supplement date. The December 2026 Regents agenda for 2027 still lists a possible assessment change to subdivision (h). An agenda does not establish adoption.",
     "need": "Match the official section and supplement to the review date. Check subsequent Register notices for adoption, effective dates and any emergency measures, particularly subdivision (h).",
     "links": [
       [
         "Unofficial text",
         "https://govt.westlaw.com/nycrr/Document/I3652de29c22211ddb29d8bee567fca9f?transitionType=Default"
+      ],
+      [
+        "December 2026 Regents agenda for 2027",
+        "https://www.regents.nysed.gov/sites/regents/files/1226brca2.pdf#page=4"
       ],
       [
         "2026 Register agenda",
@@ -424,3 +432,4 @@ export function releaseReview(region:string,a:Snapshot,manual?:{ids:string[]}[])
   reasons.push("Two independent registrar reviews are required.");
  return {count:scope.length,gap,reasons,releaseAllowed:false as const};
 }
+

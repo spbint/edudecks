@@ -93,6 +93,16 @@ export function compare(old,body,sourceId=""){
   if(old.replace(printDate,"")===body.replace(printDate,"")&&printDate.test(old)&&printDate.test(body))
    return {urgent:false,before_text:old.slice(-250),after_text:body.slice(-250),detail:"SA print date only. Registrar review required"};
  }
+ // Only a reversible, trailing NYC menu edit. Never normalise the stored body.
+ if(sourceId==="US-NY-10" && old!==body){
+  const left="Other Ways to Graduate ",right="Free Student Meals See what's on the menu Transportation See Transportation Overview";
+  const menu="Enrollment Forms Family Welcome Centers Home Schooling Meeting Student Needs New Students Transfers ";
+  const longer=old.length>body.length?old:body, shorter=longer===old?body:old;
+  const pos=longer.lastIndexOf(left+menu+right);
+  if(pos>0 && longer.endsWith(left+menu+right) && longer.slice(0,pos)+left+right===shorter &&
+    shorter.slice(0,pos).includes("homeschool@schools.nyc.gov"))
+   return {urgent:false,before_text:old.slice(-310),after_text:body.slice(-310),detail:"NYC navigation only. Registrar review required"};
+ }
  let start=0,end=0;
  while(start<Math.min(old.length,body.length)&&old[start]===body[start])start++;
  while(end<Math.min(old.length,body.length)-start&&old[old.length-1-end]===body[body.length-1-end])end++;
@@ -106,6 +116,8 @@ async function download(original,request,signal){
 
  for(let hop=0;hop<4;hop++){
   const u=new URL(url);
+  if(hop && u.protocol!=="https:")throw Error("Insecure redirect blocked");
+  if(hop && !hosts.has(u.hostname))throw Error("Unlisted redirect host blocked");
   if(u.protocol!=="https:"||!hosts.has(u.hostname)||u.port||u.username||u.password)throw Error("Unapproved address");
   if(hop && u.pathname==="/" && new URL(original).pathname!=="/" && !u.search)throw Error("Publication moved or missing");
   const r=await request(u,{signal,redirect:"manual",headers:{"User-Agent":"MyLearna-Governance/1.0 (public education source monitoring)"}});
@@ -167,6 +179,8 @@ export async function inspect(s,request=fetch){
   const raw=new TextDecoder().decode(bytes),text=visible(raw);
   if(/<(?:title|h1)\b[^>]*>[^<]{0,100}(?:\b404\b|page (?:not found|has moved)|document (?:not found|removed)|resource gone)/i.test(raw)
     ||/page not found|this publication has moved/i.test(text.slice(0,250)))throw Error("Publication moved or missing");
+  if(text.length<250 && /<(?:iframe|script)\b/i.test(raw) && !/captcha|access denied|just a moment|verify you are human|request rejected|challenge/i.test(raw))
+   throw Error("Script shell needs manual verification");
   if(text.length<250||/captcha|access denied|just a moment|page not found|verify you are human|request rejected|enable javascript to continue/i.test(text.slice(0,600))
     ||!/educat|school|instruct|learning|legislation/i.test(text))throw Error("Content needs manual verification");
   if(direct&&!text.includes("15-"+Number(az)+"."))throw Error("Content needs manual verification");
@@ -177,7 +191,7 @@ export async function inspect(s,request=fetch){
   }
   return {...row,digest:hash,body,...change};
  }catch(e){
-  const reason=/^(HTTP \d+|Publication moved or missing|Unapproved address|Redirect limit|Document over 5 MB|Incomplete PDF|Unexpected document type|Content needs manual verification)$/.test(e.message)?e.message:"Network or timeout";
+  const reason=/^(HTTP \d+|Publication moved or missing|Unapproved address|Insecure redirect blocked|Unlisted redirect host blocked|Redirect limit|Document over 5 MB|Incomplete PDF|Unexpected document type|Script shell needs manual verification|Content needs manual verification)$/.test(e.message)?e.message:"Network or timeout";
   const detail=reason!=="Network or timeout"?reason:
    e.name==="TimeoutError"||e.name==="AbortError"?"Request timed out":
    /certificate|tls/i.test(e.message)?"TLS connection failed":
