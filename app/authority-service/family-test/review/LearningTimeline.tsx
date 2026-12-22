@@ -1,6 +1,7 @@
 "use client";
 import {useState} from "react";
 import type {Source,Picked} from "../evidenceMap";
+import shared from "../family.module.css";
 import c from "./timeline.module.css";
 
 type Row={x:Source;reason:string;hits:{area:string}[]};
@@ -17,8 +18,8 @@ export function LearningTimeline({rows,selected,add}:{rows:Row[];selected:Picked
   (!filter||(filter==="selected"?included(x):filter==="eligible"?!reason:!!reason)));
  const comparing=sorted.filter(({x})=>pair.includes(x.id)).reverse();
  const clear=()=>{setQuery("");setMonth("");setArea("");setFilter("")};
- return <section className={c.panel} aria-label="Learning timeline">
-  <header><div><small>LEARNING PORTFOLIO</small><h2>Evidence timeline</h2></div><strong>{selected.length} of 4 in draft</strong></header>
+ return <section className={shared.card} aria-label="Learning timeline">
+  <header className={c.head}><div><h2>Evidence timeline</h2></div><strong>{selected.length} of 4 in draft</strong></header>
   <div className={c.inner}>
    <p>Browse up to 40 recent samples. Learning areas are keyword suggestions. Comparing work and adding it to your draft won’t send it to anyone.</p>
    <div className={c.tools}>
@@ -44,7 +45,7 @@ export function LearningTimeline({rows,selected,add}:{rows:Row[];selected:Picked
       <p>{x.body}</p>
       <div className={c.line}>
        <label><input type="checkbox" aria-label={"Compare "+x.title} checked={checked} disabled={!checked&&pair.length>=2} onChange={()=>compare(checked?pair.filter(id=>id!==x.id):[...pair,x.id])}/> Compare</label>
-       {reason?<span>{reason}</span>:<button type="button" disabled={picked||selected.length>=4} onClick={()=>add({...x,areas:hits.map(h=>h.area)})}>{picked?"In draft":selected.length>=4?"Draft full":"Add to draft"}</button>}
+       {reason?<span>{reason}</span>:<button data-primary type="button" disabled={picked||selected.length>=4} onClick={()=>add({...x,areas:hits.map(h=>h.area)})}>{picked?"In draft":selected.length>=4?"Draft full":"Add to draft"}</button>}
       </div>
      </article>
     </div>

@@ -1,4 +1,6 @@
 "use client";
+import FamilyNav from "../FamilyNav";
+import s from "../family.module.css";
 import {useState} from "react";
 import {exclude,rank,type Picked} from "../evidenceMap";
 import {LearningTimeline} from "../review/LearningTimeline";
@@ -17,15 +19,14 @@ const rows=examples.map(([observed_on,title,body],i)=>{
 });
 export default function Demo(){
  const [draft,set]=useState<Picked[]>([]);
- return <main style={{padding:"clamp(12px,4vw,48px)",minHeight:"100vh",background:"#eff5f4",color:"#193b43",fontFamily:"system-ui"}}>
-  <div style={{maxWidth:960,margin:"auto"}}>
-   <h1 style={{fontSize:22}}>MyLearna · Avery’s learning portfolio</h1>
-   <p style={{margin:"10px 0 20px"}}>Fictional preview · Try comparing the two Mathematics samples. Drafts clear on refresh.</p>
+ return <main>
+   <FamilyNav portfolio/>
+   <div className={s.intro}><h1 className="family-page-title">Avery’s learning portfolio</h1>
+    <p>Try comparing the two Mathematics samples. Drafts clear on refresh.</p></div>
    <LearningTimeline rows={rows} selected={draft} add={x=>set([...draft,x])}/>
-   <section style={{padding:20,borderRadius:16,background:"white"}}><h2>Private draft ({draft.length})</h2>
+   <section className={s.draft}><h2>Private draft ({draft.length})</h2>
     {!draft.length&&<p>Add up to four eligible samples from the timeline.</p>}
-    {draft.map(x=><p key={x.id} style={{marginTop:10}}>{x.title} <button style={{color:"#14665d",textDecoration:"underline",padding:6}} onClick={()=>set(draft.filter(y=>y.id!==x.id))}>Remove</button></p>)}
+    {draft.map(x=><p key={x.id} style={{marginTop:10}}>{x.title} <button onClick={()=>set(draft.filter(y=>y.id!==x.id))}>Remove</button></p>)}
    </section>
-  </div>
  </main>;
 }

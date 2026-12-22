@@ -2,6 +2,7 @@
 import {useState} from "react";
 import {agenda,calendar,shift} from "../planner";
 import type {FamilyData,Destination} from "../family";
+import shared from "../family.module.css";
 import c from "./planner.module.css";
 
 const format=(day:string)=>new Date(day+"T00:00:00Z").toLocaleDateString("en-AU",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
@@ -18,8 +19,8 @@ export function FamilyPlanner({data,navigate}:{data:FamilyData;navigate:(to:Dest
   const url=URL.createObjectURL(new Blob([calendar(dated,new Date())],{type:"text/calendar;charset=utf-8"}));
   const a=document.createElement("a");a.href=url;a.download="mylearna-family.ics";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
  }
- return <section className={c.panel} aria-label="Family planner">
-  <div className={c.head}><div><small>FAMILY PLANNER</small><h2>What needs attention?</h2>
+ return <section className={shared.card} aria-label="Family planner">
+  <div className={c.head}><div><h2>What needs attention?</h2>
   <p>{format(data.today)} · Record dates use UTC</p></div>
   <label>Show actions for<select value={learner} onChange={e=>choose(e.target.value)}>
    <option value="">All learners</option>
@@ -31,12 +32,12 @@ export function FamilyPlanner({data,navigate}:{data:FamilyData;navigate:(to:Dest
   <div className={c.body} aria-live="polite">
    {tab===2&&<p>Including today through {format(shift(end,-1))}</p>}
    {!shown.length&&<p>No actions in this view.</p>}
-   {shown.map((x,i)=><button type="button" className={c.item} key={x.id+"-"+i} onClick={()=>navigate(x.to,x.id)}>
+   {shown.map((x,i)=><button type="button" data-action className={c.item} key={x.id+"-"+i} onClick={()=>navigate(x.to,x.id)}>
     <span className={x.rank===0?c.late:c.date}>{x.date?<><b>{x.expiry?"Expiry · ":""}{x.rank===0?"Overdue":x.rank===1?"Today":x.expiry?"Upcoming":"Due"}</b>{format(x.date)}</>:"No date"}</span>
     <span><strong>{x.label}</strong><small>{x.name} · {x.authority} · {x.id.slice(0,8)}</small></span><span aria-hidden="true">→</span>
    </button>)}
   </div>
-  <div className={c.foot}><button type="button" disabled={!dated.length} onClick={download}>Download calendar ({dated.length})</button>
+  <div className={c.foot}><button data-primary type="button" disabled={!dated.length} onClick={download}>Download calendar ({dated.length})</button>
    <small>Only dated actions in this view. Names and record IDs are omitted. Import once to avoid duplicates. Dates won’t sync.</small></div>
  </section>;
 }

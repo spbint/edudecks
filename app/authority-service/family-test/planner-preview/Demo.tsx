@@ -1,4 +1,6 @@
 "use client";
+import FamilyNav from "../FamilyNav";
+import s from "../family.module.css";
 import {useState} from "react";
 import {FamilyPlanner} from "../review/FamilyPlanner";
 import {shift} from "../planner";
@@ -14,12 +16,11 @@ export default function Demo({day}:{day:string}){
  b.file.intervention="intervene";b.file.deadline=day;b.unacknowledged=1;b.evidence={state:"asked"};
  const data:FamilyData={role:"guardian",today:day,checked:day,items:[a,b]};
  const destinations:Record<Destination,string>={messages:"Messages",queue:"Evidence record",registrations:"Registration and decisions",mapping:"Evidence map",pathways:"Individual arrangements"};
- return <main style={{background:"#ecf3f3",minHeight:"100vh",padding:"clamp(12px,5vw,64px)",color:"#173843",fontFamily:"system-ui"}}>
-  <div style={{maxWidth:940,margin:"auto"}}>
-   <strong>MyLearna · Family dashboard</strong>
-   <p>Preview with fictional learners. Choose an action to see where it opens in the signed-in workspace.</p>
-   {detail&&<div role="status" style={{padding:14,background:"#fff",borderRadius:10}}>{detail} <button style={{padding:6,textDecoration:"underline"}} onClick={()=>show("")}>Dismiss</button></div>}
+ return <main>
+   <FamilyNav/>
+   <div className={s.intro}><h1 className="family-page-title">Family planner</h1>
+    <p>Choose an action to see where it opens in the signed-in workspace.</p></div>
+   {detail&&<div role="status" className={s.notice}>{detail} <button style={{padding:6,textDecoration:"underline"}} onClick={()=>show("")}>Dismiss</button></div>}
    <FamilyPlanner data={data} navigate={(to,id)=>show(data.items.find(x=>x.file.id===id)?.file.name+" → "+destinations[to])}/>
-  </div>
  </main>;
 }
