@@ -32,17 +32,17 @@ jobs:
                   return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
               return clean(b.decode('utf8','ignore'))
           
-          import concurrent.futures
-          def check(url):
-              b,final=fetch(url)
-              if not b:return
-              if b.startswith(b'%PDF'):
-                  s=' '.join(read(b).split())
-              else:
-                  raw=b.decode('utf-8','ignore')
-                  s=clean(re.sub(r'<(script|style|noscript)\b[^>]*>.*?</\1>',' ',raw,flags=re.I|re.S))
-                  if 'dpi.wi.gov' in url:
-                      emit('media',[raw[x.start()-60:x.end()+175] for x in list(re.finditer('27643',raw))[:2]])
-              emit(url,hashlib.sha256(b).hexdigest(),len(s),s[:144],[s[m.start()-20:m.end()+48] for m in list(re.finditer(r'875 hours|PI-1206|October 1|September 1|withdra[w]|Section 3 |Section 4 |frequently asked|school affidavit|sequentially progressive|sample',s,re.I))[:11]])
-          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as p:list(p.map(check,["https://dpi.wi.gov/media/27643/download?inline","https://dpi.wi.gov/parental-education-options/home-based","https://www3.cde.ca.gov/psa/","https://www.cde.ca.gov/sp/ps/homeschool.asp","https://www.gov.scot/binaries/content/documents/govscot/publications/advice-and-guidance/2025/01/home-education-guidance-2/documents/home-education-guidance/home-education-guidance/govscot%253Adocument/home-education-guidance.pdf"]))
+          import io,zipfile
+          from xml.etree import ElementTree as ET
+          b,_=fetch("https://dpi.wi.gov/media/27643/download?inline")
+          if b.startswith(b'PK'):
+              z=zipfile.ZipFile(io.BytesIO(b))
+              xml=z.read("word/document.xml")
+              t=" ".join("".join(ET.fromstring(xml).itertext()).split())
+              emit('guide',hashlib.sha256(b).hexdigest(),t[:133],len(t),[t[m.start()-22:m.end()+60] for m in list(re.finditer(r'sample|PI-1206|875 hours|religious doctrines|withdrawal|October 15',t,re.I))[:10]])
+          for u in ['https://www3.cde.ca.gov/psa/','https://dpi.wi.gov/parental-education-options/home-based']:
+              b,_=fetch(u)
+              if not b: continue
+              t=clean(re.sub(r'<(script|style|noscript)\b[^>]*>.*?</\1>',' ',b.decode('utf-8','ignore'),flags=re.I|re.S))
+              emit(u,[t[m.start()-22:m.end()+56] for m in list(re.finditer(r'October|15th|September|875 hours|sequentially progressive|religious doctrines|withdraw|sample form',t,re.I))[:11]])
           PY
