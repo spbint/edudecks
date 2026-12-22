@@ -16,9 +16,13 @@
    {
     "url": "https://forms.act.gov.au/smartforms/servlet/SmartForm.html?formCode=1533",
     "tag": "Context · forms.act.gov.au"
+   },
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50982141258/job/157392510971",
+    "tag": "Independent retrieval result"
    }
   ],
-  "note": "The publisher links a reporting form. It does not establish the guidance text or deadline.",
+  "note": "The publisher links a reporting form. It does not establish the guidance text or deadline. An independent direct request also returned HTTP 403.",
   "secondary": null
  },
  {
@@ -67,9 +71,13 @@
    {
     "url": "https://education.nt.gov.au/media/docs/policies/curriculum%2C-assessment%2C-reporting-and-certification/home-education2/supporting-documents/home-education-application-procedures.pdf",
     "tag": "Department application procedure"
+   },
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50982141258/job/157392510971",
+    "tag": "Independent retrieval result"
    }
   ],
-  "note": "Territory Services links the application. Use only as a filing destination. The older PDF needs edition review.",
+  "note": "Territory Services links the application. Use only as a filing destination. The older PDF needs edition review. An independent direct request also returned HTTP 403.",
   "secondary": null
  },
  {
@@ -93,9 +101,13 @@
    {
     "url": "https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=11772",
     "tag": "Same bytes · legislation.nt.gov.au"
+   },
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50982141258/job/157392510971",
+    "tag": "Independent retrieval result"
    }
   ],
-  "note": "The publisher’s Year 4 exemplar illustrates planning. It does not establish the full policy.",
+  "note": "The publisher’s Year 4 exemplar illustrates planning. It does not establish the full policy. An independent direct request also returned HTTP 403.",
   "secondary": null
  },
  {
@@ -191,9 +203,13 @@
    {
     "url": "https://www.education.sa.gov.au/docs/sa.gov/guide-to-home-education-in-south-australia.pdf",
     "tag": "Department home education guide"
+   },
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50982141258/job/157392510971",
+    "tag": "Independent retrieval result"
    }
   ],
-  "note": "Review the linked responsibilities page separately. The legislation cannot stand in for application instructions.",
+  "note": "Review the linked responsibilities page separately. The legislation cannot stand in for application instructions. An independent direct request also returned HTTP 403.",
   "secondary": null
  },
  {
@@ -247,9 +263,13 @@
    {
     "url": "https://www.legislation.tas.gov.au/view/whole/html/inforce/current/sr-2017-042",
     "tag": "Context · www.legislation.tas.gov.au"
+   },
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50982141258/job/157392510971",
+    "tag": "Independent retrieval result"
    }
   ],
-  "note": "The Act and Schedule 1 give the statutory basis. Request the current registrar guide for procedural requirements.",
+  "note": "The Act and Schedule 1 give the statutory basis. Request the current registrar guide for procedural requirements. An independent direct request also returned HTTP 403.",
   "secondary": null
  },
  {
@@ -481,9 +501,13 @@
    {
     "url": "https://www.education-ni.gov.uk/publications/form-sa1-removal-pupil-registration",
     "tag": "Unavailable · www.education-ni.gov.uk"
+   },
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50982141258/job/157392510971",
+    "tag": "Independent retrieval result"
    }
   ],
-  "note": "The department explains the statutory duty. Check Education Authority procedures separately.",
+  "note": "The department explains the statutory duty. Check Education Authority procedures separately. An independent direct request also returned HTTP 403.",
   "secondary": null
  },
  {
@@ -890,9 +914,13 @@
    {
     "url": "https://delcode.delaware.gov/title14/c027/sc01/",
     "tag": "Markers only · delcode.delaware.gov"
+   },
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50982141258/job/157392510971",
+    "tag": "Independent retrieval result"
    }
   ],
-  "note": "The live register and §2704 agree on 31 July for attendance and 30 September for enrolment. The agency’s older October date is superseded. Check the separate opening procedure.",
+  "note": "The live register and §2704 agree on 31 July for attendance and 30 September for enrolment. The agency’s older October date is superseded. Check the separate opening procedure. An independent direct request also returned HTTP 403.",
   "secondary": null
  },
  {
@@ -943,7 +971,7 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": "",
+  "note": "The independent runner confirmed the same PDF fingerprint as primary run 228. This is a separate source edition from the missing filing FAQ.",
   "secondary": null
  },
  {
@@ -962,7 +990,7 @@
   "refs": [
    {
     "url": "https://hawaiipublicschools.org/wp-content/uploads/FAQ-DOE-02-2026.pdf",
-    "tag": "Context · hawaiipublicschools.org"
+    "tag": "Comparison · independently matched alternate FAQ"
    },
    {
     "url": "https://hawaiipublicschools.org/wp-content/uploads/Homeschool-Guidelines.pdf",
@@ -971,9 +999,13 @@
    {
     "url": "https://boe.hawaii.gov/wp-content/uploads/2024/07/12-Compulsory-Attendance-Exceptions.pdf",
     "tag": "Same bytes · boe.hawaii.gov"
+   },
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50982141258/job/157392510971",
+    "tag": "Alternate FAQ fingerprint confirmed"
    }
   ],
-  "note": "The revised February 2026 FAQ includes Form 4140. Compare filing instructions and edition before nomination. The independent check confirmed HTTP 404.",
+  "note": "The revised February 2026 FAQ includes Form 4140. Compare filing instructions and edition before nomination. The independent check confirmed HTTP 404. The alternate FAQ URL returned a PDF whose SHA-256 matched the already-monitored alternate edition in run 228. The missing original remains a failure.",
   "comparison": "US-HI-ASSURANCE-KB",
   "secondary": null
  },
@@ -1393,9 +1425,13 @@
    {
     "url": "https://www.sos.ms.gov/adminsearch/ACCode/00000382c.pdf#page=107",
     "tag": "State administrative code"
+   },
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50982141258/job/157392510971",
+    "tag": "Independent retrieval result"
    }
   ],
-  "note": "The enrolment certificate is a form. Check annual reporting requirements separately. Final Rule 30.7 and the Secretary of State code corroborate the 15 August filing date. Do not apply the ten-day written notice period as the initial deadline.",
+  "note": "The enrolment certificate is a form. Check annual reporting requirements separately. Final Rule 30.7 and the Secretary of State code corroborate the 15 August filing date. Do not apply the ten-day written notice period as the initial deadline. An independent direct request also returned HTTP 403.",
   "secondary": null
  },
  {
