@@ -1,3 +1,4 @@
+import {visible} from "./monitor.mjs";
 // Candidate evidence only. Never add these addresses to the primary redirect allowlist.
 const pins = [
   {
@@ -5,21 +6,24 @@ const pins = [
     "j": "GB-SCT",
     "url": "https://www.gov.scot/publications/home-education-guidance-2/pages/3/",
     "v": 2,
-    "pdf": "https://www.gov.scot/binaries/content/documents/govscot/publications/advice-and-guidance/2025/01/home-education-guidance-2/documents/home-education-guidance/home-education-guidance/govscot%253Adocument/home-education-guidance.pdf"
+    "pdf": "https://www.gov.scot/binaries/content/documents/govscot/publications/advice-and-guidance/2025/01/home-education-guidance-2/documents/home-education-guidance/home-education-guidance/govscot%253Adocument/home-education-guidance.pdf",
+    "expected": "39ffd8de93f6d62f963e86c915c7c073c9c9365cd03cc404f60954688cb9bcc2"
   },
   {
     "id": "GB-SCT-CONTACT-KB",
     "j": "GB-SCT",
     "url": "https://www.gov.scot/publications/home-education-guidance-2/pages/4/",
     "v": 1,
-    "pdf": "https://www.gov.scot/binaries/content/documents/govscot/publications/advice-and-guidance/2025/01/home-education-guidance-2/documents/home-education-guidance/home-education-guidance/govscot%253Adocument/home-education-guidance.pdf"
+    "pdf": "https://www.gov.scot/binaries/content/documents/govscot/publications/advice-and-guidance/2025/01/home-education-guidance-2/documents/home-education-guidance/home-education-guidance/govscot%253Adocument/home-education-guidance.pdf",
+    "expected": "39ffd8de93f6d62f963e86c915c7c073c9c9365cd03cc404f60954688cb9bcc2"
   },
   {
     "id": "US-CT-ROUTE-KB",
     "j": "US-CT",
     "url": "https://www.cga.ct.gov/2026/act/Pa/pdf/2026PA-00037-R00HB-05468-PA.PDF",
     "v": 1,
-    "pdf": "https://prdext2.cga.ct.gov/2026/ACT/PA/PDF/2026PA-00037-R00HB-05468-PA.PDF"
+    "pdf": "https://prdext2.cga.ct.gov/2026/ACT/PA/PDF/2026PA-00037-R00HB-05468-PA.PDF",
+    "expected": "14e78ca905a902612a9310ec6d0e8ca41220fa59316ac473c78cd800db86d3ef"
   },
   {
     "id": "AU-NT-KB",
@@ -41,14 +45,82 @@ const pins = [
     "url": "https://www.tn.gov/content/dam/tn/education/nonpublic/Frequently_Asked_Questions_Home_School.pdf",
     "v": 2,
     "pdf": "https://comptroller.aem.extglb.tn.gov/content/dam/tn/education/nonpublic/Home_School_FAQ.pdf"
+  },
+  {
+    "id": "AU-NT-PROGRAM-KB",
+    "j": "AU-NT",
+    "url": "https://nt.gov.au/learning/primary-and-secondary-students/home-education",
+    "v": 1,
+    "pdf": "https://nt.gov.au/__data/assets/pdf_file/0007/1564729/exemplar-self-developed-home-education-curriculum-yr4.PDF"
+  },
+  {
+    "id": "US-TN-ROUTE-KB",
+    "j": "US-TN",
+    "url": "https://www.tn.gov/content/dam/tn/education/nonpublic/Intent_to_Home_School_Form_updated.pdf",
+    "v": 1,
+    "pdf": "https://www.tn.gov/content/dam/tn/education/nonpublic/hm_sch_intent_to_home_school.pdf",
+    "expected": "8823e513db90c057d282995cba5642f29c8909bdae7eddbcce74666d3c834f8f"
+  },
+  {
+    "id": "US-WI-STATUTE-KB",
+    "j": "US-WI",
+    "url": "https://docs.legis.wisconsin.gov/statutes/statutes/118/165",
+    "v": 1,
+    "pdf": "https://docs.legis.wisconsin.gov/statutes/statutes/118.pdf",
+    "expected": "336fd305081a22db169a2b57905c75c4290c716e70a9d4918a45419834820cf2"
+  },
+  {
+    "id": "US-WI-KB",
+    "j": "US-WI",
+    "v": 2,
+    "url": "https://dpi.wi.gov/sites/default/files/imce/parental-education-options/Home-Based/home-faq-2022-9.pdf",
+    "page": "https://dpi.wi.gov/parental-education-options/home-based",
+    "markers": [
+      "pi-1206",
+      "875 hours",
+      "frequently asked questions"
+    ]
+  },
+  {
+    "id": "US-CA-ROUTE-KB",
+    "j": "US-CA",
+    "v": 1,
+    "url": "https://www.cde.ca.gov/Sp/ps/affidavit.asp",
+    "page": "https://www3.cde.ca.gov/psa/",
+    "markers": [
+      "private school affidavit",
+      "2026-27",
+      "education code"
+    ]
+  },
+  {
+    "id": "US-CA-KB",
+    "j": "US-CA",
+    "v": 2,
+    "url": "https://www.cde.ca.gov/SP/PS/schoolingathomefaq.asp",
+    "page": "https://www.cde.ca.gov/sp/ps/homeschool.asp",
+    "markers": [
+      "schooling at home",
+      "private school affidavit",
+      "curriculum"
+    ]
+  },
+  {
+    "j": "US-WI",
+    "url": "https://dpi.wi.gov/sites/default/files/imce/parental-education-options/Home-Based/home-faq-2022-9.pdf",
+    "id": "US-WI-KB",
+    "v": 2,
+    "docx": "https://dpi.wi.gov/media/27643/download?inline",
+    "expected": "f1fa53ba24f6000c0d48a1156007efb0cf6d3d99df945c852ba335613eb674be"
   }
 ];
 
-async function probe(url, request) {
+async function probe(url, request, markers, docx) {
+ const media=docx?/^application\/(?:vnd\.openxmlformats-officedocument\.wordprocessingml\.document|octet-stream)(?:;|$)/i:markers?/^text\/html(?:;|$)/i:/^application\/pdf(?:;|$)/i;
  try {
   const response=await request(url,{redirect:"error",signal:AbortSignal.timeout(8500),
    headers:{"User-Agent":"MyLearna-Governance/1.0 (public education source monitoring)"}});
-  if(response.status!==200 || !/^application\/pdf(?:;|$)/i.test(response.headers.get("content-type")||"") || !response.body){
+  if(response.status!==200 || !media.test(response.headers.get("content-type")||"") || !response.body){
    await response.body?.cancel();
    return {status:response.status===200?"Unexpected format":"HTTP "+response.status};
   }
@@ -63,7 +135,17 @@ async function probe(url, request) {
   let pos=0;
   for(const c of chunks){bytes.set(c,pos);pos+=c.length}
   const decode=b=>new TextDecoder().decode(b);
-  if(size<1024 || decode(bytes.slice(0,5))!=="%PDF-" || !/%%EOF\s*$/.test(decode(bytes.slice(-2048))))
+  if(markers){
+   const text=visible(decode(bytes)).toLowerCase();
+   if(text.length<350 || /access denied|captcha|page not found|verify you are human|request rejected|just a moment/.test(text.slice(0,650)) ||
+      !markers.every(m=>text.includes(m)))return {status:"Manual check required"};
+   const hash=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
+   return {status:"Page markers found",bytes:size,textSha256:Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join("")};
+  }
+  // Treat DOCX as opaque bytes. Only an exact match to the offline reviewed archive is meaningful.
+  if(docx){
+   if(size<1024||bytes[0]!==80||bytes[1]!==75||bytes[2]!==3||bytes[3]!==4)return {status:"Unexpected format"};
+  }else if(size<1024 || decode(bytes.slice(0,5))!=="%PDF-" || !/%%EOF\s*$/.test(decode(bytes.slice(-2048))))
    return {status:"Invalid PDF envelope"};
   const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
   return {status:"Candidate only",bytes:size,sha256:Array.from(digest,b=>b.toString(16).padStart(2,"0")).join("")};
@@ -75,7 +157,11 @@ export async function evidence(sources,request=fetch){
  const checks=new Map();
  return Promise.all(pins.filter(p=>sources.some(s=>s.source_id===p.id&&s.jurisdiction===p.j&&
   s.version===p.v&&s.url===p.url)).map(async p=>{
-   if(!checks.has(p.pdf))checks.set(p.pdf,probe(p.pdf,request));
-   return {id:p.id,version:p.v,pdf:p.pdf,...await checks.get(p.pdf)};
+   const target=p.page??p.docx??p.pdf;
+   if(!checks.has(target))checks.set(target,probe(target,request,p.markers,p.docx));
+   const result=await checks.get(target);
+   const comparison=result.textSha256?"Markers only":!result.sha256?"Unavailable":!p.expected?"Uncompared":
+    result.sha256===p.expected?"Same bytes":"Edition differs";
+   return {id:p.id,version:p.v,...(p.page?{page:p.page}:p.docx?{docx:p.docx}:{pdf:p.pdf}),...result,comparison};
  }));
 }
