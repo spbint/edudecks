@@ -1,8 +1,8 @@
-name: Staging evidence 22
+name: Staging evidence 23
 on:
   push:
-    branches: ['codex/governance-4-8p-22-publications']
-    paths: ['.github/workflows/governance-publications-22.yml']
+    branches: ['codex/governance-4-8p-23-publications']
+    paths: ['.github/workflows/governance-publications-23.yml']
 permissions: {}
 jobs:
   evidence:
