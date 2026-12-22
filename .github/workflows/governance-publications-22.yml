@@ -11,6 +11,7 @@ jobs:
     steps:
       - name: Read public publications
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
           python3 - <<'PY'
           import re,subprocess,json,hashlib,html,urllib.parse,shutil
           def emit(*a):print('PUBLICATION18 '+json.dumps(a),flush=True)
@@ -37,14 +38,16 @@ jobs:
               req=urllib.request.Request(url,headers={'User-Agent':'MyLearna-Governance/1.0 (public education source monitoring)'})
               with urllib.request.urlopen(req,timeout=22) as r:
                   return r.read(24000000)
-          for q in ['identifier:alabamaschoolcod0000vari','title:("Code of Alabama") AND year:1940','title:("Code of Alabama") AND year:[1940 TO 1958] AND (title:(7) OR title:(8) OR title:(9) OR title:(52))']:
-              try:
-                  docs=json.loads(public('https://archive.org/advancedsearch.php?'+urlencode({'q':q,'fl[]':'identifier,title,volume','output':'json','rows':45})))['response']['docs']
-                  emit('catalogue',q,docs)
-                  if not q.startswith('identifier'):continue
-                  key='alabamaschoolcod0000vari'
-                  b=public('https://archive.org/download/'+key+'/'+key+'_djvu.txt')
-                  text=' '.join(b.decode('utf8','ignore').split())
-                  emit('code',hashlib.sha256(b).hexdigest(),[(m.start(),text[m.start()-28:m.start()+216]) for m in re.finditer(r'private tutor|proclamation|September 1, 1927|thirtieth day after|Section 303\b|303\. ',text,re.I)][:26])
-              except Exception as e:emit('error',str(e)[:85])
+          url='https://archive.org/download/alabamaschoolcod0000vari/alabamaschoolcod0000vari_djvu.txt'
+          b=public(url)
+          t=' '.join(b.decode('utf8','ignore').split())
+          emit('date',t[35268:35840])
+          emit('tutor',t[216439:217400])
+          for q in ['title:("Code of Alabama") AND year:[1940 TO 1956]','title:(Alabama AND code) AND year:[1940 TO 1943]']:
+              docs=json.loads(public('https://archive.org/advancedsearch.php?'+urlencode({'q':q,'fl[]':'identifier,title,volume','output':'json','rows':40})))['response']['docs']
+              emit('catalogue',docs[:16])
+          for u in ['https://dos.ny.gov/march-4-2026vol-xlviii-issue-9-0','https://dos.ny.gov/system/files/documents/2026/01/010726.pdf','https://dos.ny.gov/system/files/documents/2026/06/060326.pdf']:
+              b=public(u)
+              s=' '.join(read(b).split())
+              emit('issue',u,b[:5].decode(),len(s),hashlib.sha256(b).hexdigest(),[s[m.start()-47:m.end()+75] for m in re.finditer(r'100\s*\.\s*10\b|home.instruct|home.school|annual assessments|100\.10',s,re.I)][:10])
           PY
