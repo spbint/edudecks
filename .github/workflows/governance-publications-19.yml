@@ -1,0 +1,54 @@
+name: Staging editions checks
+on:
+  push:
+    branches: ['codex/governance-4-8p-19-publications']
+    paths: ['.github/workflows/governance-publications-19.yml']
+permissions: {}
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Read public publications
+        run: |
+          python3 - <<'PY'
+          import re,subprocess,json,hashlib,html,urllib.parse,shutil
+          def emit(*a):print('PUBLICATION18 '+json.dumps(a),flush=True)
+          def clean(s):return ' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())
+          def fetch(url):
+              for i in range(4):
+                  r=subprocess.run(['curl','-q','-s','--proto','=https','--max-time','28','--max-filesize','35000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)','-w','\n%{http_code}\n%{redirect_url}',url],capture_output=True)
+                  b,c,d=r.stdout.rsplit(b'\n',2)
+                  if c==b'200' and not r.returncode:return b,url
+                  if c.startswith(b'3') and d.startswith(b'https://docs.legis.wisconsin.gov/'):
+                      url=d.decode()
+                  else:
+                      emit('status',url,c.decode(),r.returncode);break
+              return b'',url
+          def read(b):
+              if b.startswith(b'%PDF-'):
+                  if not shutil.which('pdftotext'):return ''
+                  return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
+              return clean(b.decode('utf8','ignore'))
+          
+          from html.parser import HTMLParser
+          class Extract(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.skip=False
+                  self.chunks=[]
+                  self.hints=[]
+              def handle_starttag(self,name,attrs):
+                  if name in ('script','style','noscript'): self.skip=True
+                  if name=='link' and dict(attrs).get('rel')=='alternate': self.hints.append(dict(attrs).get('href','')[:150])
+              def handle_endtag(self,name):
+                  if name in ('script','style','noscript'):self.skip=False
+              def handle_data(self,data):
+                  if not self.skip:self.chunks.append(data)
+          for u in ['https://gadoe.org/parent-family-resources/home-school/','https://code.wvlegislature.gov/18-8-1/','https://heinonline.org/HOL/P?h=hein.sstatutes/alaschco0001&i=1','https://heinonline.org/HOL/P?h=hein.sstatutes/cdfalaba0001&i=1']:
+              b,_=fetch(u)
+              if not b: continue
+              t=b.decode('utf8','ignore'); parser=Extract();parser.feed(t)
+              visible=" ".join(" ".join(parser.chunks).split())
+              emit(u,len(b),len(visible),visible[:110],parser.hints[:3],[(a,t.lower().count(a),visible.lower().count(a)) for a in ['declaration of intent','home school','private tutor','home instruction','<main','<footer','<nav','<header','<script','captcha','access denied','18-8-1']],hashlib.sha256(b).hexdigest())
+          PY
