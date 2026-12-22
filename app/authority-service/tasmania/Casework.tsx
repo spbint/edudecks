@@ -73,9 +73,12 @@ export default function Casework({run,initial,children}:{run:Run;initial:Item[]|
  const [message,note]=useState(initial?"":"Unable to check access. Refresh to try again.");
  const [busy,lock]=useState(false);
  const epoch=useRef(0);
+ // In-memory only, scoped to this actor-keyed component. Never restore consent.
+ const [restored,restore]=useState<Details>({});
+ const draft=useRef<{id:string;revision:number;action:string;values:Details}|null>(null);
  const active=items?.find(i=>i.id===file?.id);
  useEffect(()=>{
-  const clear=()=>{if(document.hidden){epoch.current++;list(null);set(null);choose("");lock(false);note("Refresh to check access again.")}};
+  const clear=(event:Event)=>{if(event.type==="pagehide"||document.hidden){if(event.type==="pagehide")draft.current=null;epoch.current++;list(null);set(null);restore({});choose("");lock(false);note("Refresh the queue and reopen your case to check access again.")}};
   document.addEventListener("visibilitychange",clear);
   window.addEventListener("pagehide",clear);
   return ()=>{epoch.current++;document.removeEventListener("visibilitychange",clear);window.removeEventListener("pagehide",clear)};
@@ -87,15 +90,30 @@ export default function Casework({run,initial,children}:{run:Run;initial:Item[]|
   try{
    const result=await run(id,action,file?.revision??null,payload);
    if(token!==epoch.current)return;
-   if(result.error==="22023"){note("Check every required field and shorten long entries.");return}
+   if(writing&&!result.error)draft.current=null;
+   if(result.error==="22023"&&writing){note("Check every required field and shorten long entries.");return}
    if(result.error)throw Error(result.error);
-   choose("");set(null);
-   if(action==="read"){set(result.data as FileData);return}
+   choose("");set(null);restore({});
+   if(action==="read"){
+    const next=result.data as FileData;
+    const saved=draft.current;
+    if(saved&&next.id===saved.id&&next.id===id&&next.role==="family"&&
+       next.revision===saved.revision&&next.actions.includes(saved.action)){
+     restore(saved.values);choose(saved.action);
+     note("Unsubmitted text restored. Review it and confirm again before saving.");
+    }else if(saved){
+     draft.current=null;
+     note("Draft cleared because the case, access or revision changed.");
+    }
+    set(next);return
+   }
    const refreshed=writing?await run(null,"list",null,{}):result;
    if(token!==epoch.current)return;
    const queue=refreshed.data as {items?:Item[];mfa?:boolean}|null;
-   if(queue?.mfa){location.reload();return}
+   if(queue?.mfa){draft.current=null;location.reload();return}
    if(!queue?.items)throw Error();
+   const saved=draft.current;
+   if(saved&&!queue.items.some(i=>i.id===saved.id&&i.role==="family"))draft.current=null;
    list(queue.items);
    if(writing){
     note("Saved to the fictional pilot. No external message was sent.");
@@ -106,7 +124,8 @@ export default function Casework({run,initial,children}:{run:Run;initial:Item[]|
    }
   }catch(err){
    if(token!==epoch.current)return;
-   list(null);set(null);choose("");
+   draft.current=null;
+   list(null);set(null);restore({});choose("");
    note(err instanceof Error&&err.message==="PT409"?"The case changed. Refresh and review the latest entry.":"Access or connection changed. Refresh and check the history before retrying.");
   }finally{if(token===epoch.current)lock(false)}
  }
@@ -137,15 +156,22 @@ export default function Casework({run,initial,children}:{run:Run;initial:Item[]|
     {file.provisional&&<p>Provisional approval active. Assess the final program independently.</p>}
     <p className={a.next}>{handover(file)}</p>
     {file.actions.length>0&&<h3>Available actions</h3>}
-    {file.actions.map(k=><button className={a.option} key={k} disabled={busy} aria-pressed={op===k} onClick={()=>choose(k)}>{labels[k]}</button>)}
+    {file.actions.map(k=><button className={a.option} key={k} disabled={busy} aria-pressed={op===k} onClick={()=>{if(op!==k){draft.current=null;restore({})}choose(k)}}>{labels[k]}</button>)}
     {op&&<form key={op} onSubmit={submit} className={a.form}>
      <h3>{labels[op]}</h3>
      {["conditional","refuse","approve"].includes(op)&&<p>This records the determination and creates a draft notice. Check it before releasing it separately.</p>}
      {op==="release"&&<pre>{wording(file.history[file.history.length-1])}</pre>}
      {fields[op].map(k=><label key={k}>{names[k]}<textarea name={k} required maxLength={5000} rows={k==="program"?7:4}
-      defaultValue={op==="revise"?file.history.filter(e=>e.details.program).at(-1)?.details[k]:""}/></label>)}
+      onChange={e=>{
+       if(file.role!=="family"||!(op==="apply"||op==="revise"))return;
+       const values=Object.fromEntries(new FormData(e.currentTarget.form!).entries());
+       draft.current={id:file.id,revision:file.revision,action:op,values:Object.fromEntries(fields[op].map(key=>[key,String(values[key]??"")]))};
+      }}
+      defaultValue={restored[k]??(op==="revise"?file.history.filter(e=>e.details.program).at(-1)?.details[k]:"")}/></label>)}
      <label><input type="checkbox" required/> {confirmation(op)}</label>
-     <p>Refresh or switching tabs clears unsaved text.</p>
+     <p>{file.role==="family"&&(op==="apply"||op==="revise")
+      ?"After switching tabs, refresh the queue and reopen this same case to recover text. Leaving or reloading the page, opening another case or a change in access or revision clears the draft."
+      :"Refresh or switching tabs clears unsaved text."}</p>
      <button disabled={busy} className={s.primary}>Confirm and save</button>
     </form>}
    </article>
