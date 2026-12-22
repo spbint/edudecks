@@ -1,0 +1,56 @@
+name: Publisher checks 25
+on:
+  push:
+    branches: ['codex/governance-4-8p-25-publications']
+    paths: ['.github/workflows/governance-publications-25.yml']
+permissions: {}
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Read public publications
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils tesseract-ocr
+          python3 - <<'PY'
+          import re,subprocess,json,hashlib,html,urllib.parse,shutil
+          def emit(*a):print('PUBLICATION18 '+json.dumps(a),flush=True)
+          def clean(s):return ' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())
+          def fetch(url):
+              for i in range(4):
+                  r=subprocess.run(['curl','-q','-s','--proto','=https','--max-time','32','--max-filesize','35000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)','-w','\n%{http_code}\n%{redirect_url}',url],capture_output=True)
+                  b,c,d=r.stdout.rsplit(b'\n',2)
+                  if c==b'200' and not r.returncode:return b,url
+                  if c.startswith(b'3') and d.startswith(b'https://docs.legis.wisconsin.gov/'):
+                      url=d.decode()
+                  else:
+                      emit('status',url,c.decode(),r.returncode,d.decode().split('?')[0][:160]);break
+              return b'',url
+          def read(b):
+              if b.startswith(b'%PDF-'):
+                  if not shutil.which('pdftotext'):return ''
+                  return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
+              return clean(b.decode('utf8','ignore'))
+          
+          import tempfile,pathlib
+          for url in ["https://www.cga.ct.gov/2026/act/Pa/pdf/2026PA-00037-R00HB-05468-PA.PDF","https://www.nysed.gov/nonpublic-schools/home-instruction","https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers"]:
+              b,u=fetch(url)
+              if b:
+                  s=' '.join(read(b).split())
+                  emit(url,len(b),hashlib.sha256(b).hexdigest(),s[:110],[k for k in ['annual assessment','individualized home instruction','100.10','Home Instruction','26-37','home instruction'] if k.lower() in s.lower()])
+          for path in ['1983/statutes/statutes/991.pdf','1989/related/acts/336.pdf','1983/related/acts/512.pdf']:
+              b,u=fetch('https://docs.legis.wisconsin.gov/'+path)
+              if not b:continue
+              pages=subprocess.check_output(['pdftotext','-layout','-','-'],input=b).decode('utf8','ignore').split('\f')
+              for i,t in enumerate(pages,1):
+                  if '336.pdf' in path and 'pupils in the institution' not in ' '.join(t.lower().split()):continue
+                  if '991.pdf' in path and i>2:continue
+                  if not t.strip():continue
+                  with tempfile.TemporaryDirectory() as tmp:
+                      for x in ([0,1250] if '991.pdf' in path else [0]):
+                          cmd=['pdftoppm','-f',str(i),'-l',str(i),'-scale-to-x','2500','-scale-to-y','-1','-singlefile','-x',str(x),'-W',str(1250 if '991.pdf' in path else 2500),'-',tmp+'/scan']
+                          subprocess.run(cmd,input=b,check=True)
+                          o=' '.join(subprocess.check_output(['tesseract',tmp+'/scan.ppm','stdout','--psm','6'],stderr=subprocess.DEVNULL).decode().split())
+                          m=[o[max(0,v.start()-45):v.end()+85] for v in re.finditer(r'227d|pupils in the institution|991\s*\.?\s*11|day after|publication|takes effect|effective date|875 hours|section\s+5\b',o,re.I)]
+                          emit(path,i,x,len(o),m[:8])
+          PY
