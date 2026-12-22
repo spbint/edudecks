@@ -32,18 +32,16 @@ jobs:
                   return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
               return clean(b.decode('utf8','ignore'))
           
-          for path in ['statutes/statutes/118.pdf','statutes/statutes/115.pdf','statutes/prefaces/certificate','2025/related/acts']:
-              b,u=fetch('https://docs.legis.wisconsin.gov/'+path)
-              if not b:continue
-              s=' '.join(read(b).split())
-              emit(path,len(b),hashlib.sha256(b).hexdigest(),s[:180])
-              if path.endswith('.pdf'):
-                  for pattern in [r'118\.165 Private schools\. \(1\)',r'118\.165 \(1\) may be substituted',r'Home.based private educational program. means',r'The program provides at least 875',r'1983 a\. 512; 1989 a\. 336']:
-                      m=re.search(pattern,s,re.I)
-                      if m:emit(path,s[m.start()-62:m.end()+130])
-              elif 'acts' in path:
-                  ids=set(int(p) for p in re.findall(r'/2025/(?:related/)?acts/([0-9]+)',b.decode('utf8','ignore')))
-                  emit(path,len(ids),min(ids,default=0),max(ids,default=0),s[:220])
-              else:
-                  emit(path,[s[m.start()-41:m.end()+53] for m in list(re.finditer('act 247|december 4|2026 act|2025 wisconsin act',s,re.I))[:3]])
+          b,u=fetch('https://docs.legis.wisconsin.gov/2025/related/acts')
+          s=' '.join(read(b).split())
+          emit('index text',s[220:480],s[-280:])
+          links=re.findall(r'href="([^"]+)"',b.decode('utf8','ignore'))
+          emit('sample',[v for v in links if '247' in v][:4])
+          for pattern in [r'(?:^|/)(\d+)(?:\.pdf)?(?:#.*)?$',r'(?:^|/)(\d+)(?:\.pdf)?(?:\?.*)?$']:
+              ids=set(int(m[1]) for k in links if (m:=re.search(pattern,k)))
+              emit('links',len(ids),sorted(ids)[-10:],sorted(set(range(1,248))-ids)[:5])
+          for pattern in [r'Act\s+(\d+)\b',r'2025\s+(?:Wisconsin\s+)?Act\s+(\d+)',r'(\d+)\s+(?:AB|SB)']:
+              ids=set(int(v) for v in re.findall(pattern,s,re.I))
+              emit('text',len(ids),sorted(ids)[-8:],sorted(set(range(1,248))-ids)[:5])
+          emit('references',s.count('118.165'),s.count('118.15 '))
           PY
