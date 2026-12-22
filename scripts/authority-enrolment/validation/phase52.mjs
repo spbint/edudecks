@@ -1,0 +1,87 @@
+// Component checks use fictional records and no external services.
+import packed from '@sparticuz/chromium';
+import {chromium} from 'playwright-core';
+import {build} from 'esbuild';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const bundle=await build({stdin:{resolveDir:process.cwd(),loader:"tsx",contents:`
+import {createRoot} from "react-dom/client";
+import Demo from "./app/learning-preview/Demo";
+import {individual,validDay} from "./app/components/clean/learning-studio/model";
+import {saveUnifiedLearningCapture} from "./lib/clean/evidence/unifiedCapture";
+window.check=async()=>{
+ const x={familyId:"f",learnerId:"a",includeInPortfolio:true,observedOn:"2026-01-01",whatHappened:"Shared"};
+ const draft={...x,activityDate:x.observedOn,includeInReport:false,sourceType:"my-pathways",availableLearners:[{id:"a",familyId:"f"}],learnerContext:{familyId:"f",sourceFamilyId:"f",selectedLearnerId:"a",sourceLearnerId:"a"}};
+ let writes=0;
+ const options={createEntry:async(familyId,input)=>{writes++;return {...input,familyId}}};
+ const {entry}=await saveUnifiedLearningCapture(draft,options);
+ let blocked=false;
+ try{await saveUnifiedLearningCapture({...draft,learnerContext:{...draft.learnerContext,sourceFamilyId:"other"}},options)}catch{blocked=true}
+ return [individual(entry,"f","a"),entry.includeInReport,writes,blocked,validDay("2026-02-30"),
+ ...[{familyId:"b"},{learnerId:"z"},{participantLearnerCount:2},{participantLearnerIds:["a","z"]},{includeInPortfolio:false}].map(p=>individual({...x,...p},"f","a"))];
+};
+createRoot(document.querySelector("#root")).render(<Demo/>); `},bundle:true,alias:{"@":process.cwd()},jsx:"automatic",write:false,outdir:"unused",define:{"process.env.NODE_ENV":'"production"'},
+plugins:[{name:'isolated',setup(b){
+ b.onResolve({filter:/\/(evidence\/client|pathways\/pathwayStepState)$/},args=>({path:args.path,namespace:"fixture"}));
+ b.onLoad({filter:/.*/,namespace:"fixture"},()=>({contents:'export const createCleanEvidenceEntry=()=>{throw Error()},updateCleanEvidenceEntry=createCleanEvidenceEntry,normalizeProgressJudgementValue=()=>null'}));
+}}]});
+const browser=await chromium.launch({args:packed.args,executablePath:await packed.executablePath()});
+try{
+ const page=await browser.newPage({viewport:{width:320,height:760}});page.setDefaultTimeout(3000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route("https://fixture.test/",route=>route.fulfill({contentType:"text/html",body:'<!doctype html><html lang="en"><title>MyLearna test</title><body><div id="root"></div></body></html>'}));await page.goto("https://fixture.test/");
+ await page.addStyleTag({content:"body{margin:0}*{box-sizing:border-box}main{padding:10px;--ml-heading:#17204b;--ml-action:#2149ab;--ml-tint:#edf3ff;--ml-accent:#204aad}"});
+ for(const f of bundle.outputFiles)if(f.path.endsWith(".css"))await page.addStyleTag({content:f.text});else await page.addScriptTag({content:f.text});
+ await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
+ const scan=async()=>{const issues=await page.evaluate(async()=>(await window.axe.run(document.querySelector("main"))).violations.filter(v=>["critical","serious"].includes(v.impact)).map(v=>[v.id,v.nodes.map(n=>n.target)]));assert.deepEqual(issues,[])};
+ const click=name=>page.getByRole("button",{name,exact:true}).click();
+ const fit=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await page.getByText("Why this step?").waitFor();
+ assert.deepEqual(await page.evaluate(()=>window.check()),[true,false,1,true,false,false,false,false,false,false]);
+ await scan();await fit();
+ await page.getByLabel("Communication choice").check();
+ await click("3 · Learning story");
+ await page.getByText(/4 of 6 selected/).waitFor();
+ assert(await page.getByLabel(/Practice note/).isDisabled());
+ await page.getByLabel("From",{exact:true}).fill("2026-01-15");
+ await page.getByText(/1 of 1 selected/).waitFor();
+ await page.getByLabel("From",{exact:true}).fill("2026-01-01");
+ await page.getByLabel(/Family reflection/).fill("Check for transfer.");
+ await click("Preview parent report");
+ await scan();await fit();
+ const result=page.waitForEvent("download");
+ await click("Download text report");
+ const report=require("node:fs").readFileSync(await (await result).path(),"utf8");
+ for(const phrase of ["Sharing apples","Harvest","Communication choice","Check for transfer."])assert(report.includes(phrase));
+ assert(!/Portfolio-only|Folding paper|Morgan/.test(report));
+ await page.getByLabel(/Family reflection/).fill("Edited");
+ assert.equal(await page.getByText("Download text report").count(),0);
+ await click("2 · Observe");
+ await scan();await fit();
+ await page.evaluate(()=>{window.SpeechRecognition=undefined});
+ await click("Dictate observation");await page.getByText(/unavailable/).waitFor();
+ await page.evaluate(()=>{window.SpeechRecognition=class{
+  processLocally=false;
+  start(){if(!this.processLocally)throw Error();this.onresult({resultIndex:0,results:[{isFinal:true,0:{transcript:"Dictated draft"}}]});this.onend()}
+  abort(){}
+ }});
+ await click("Dictate observation");
+ const field=page.getByLabel(/What did Avery/);
+ assert.equal(await field.inputValue(),"Dictated draft");
+ await field.fill("Reviewed draft");
+ const opt=page.getByLabel(/Include this/);
+ assert(!await opt.isChecked());await opt.check();
+ await click("Add fictional observation");
+ await page.getByText(/Added to this fictional/).waitFor();
+ await click("Review learning story");
+ await page.getByText(/4 of 7 selected/).waitFor();
+ await click("Preview parent report");
+ assert((await page.locator("article").innerText()).includes("Reviewed draft"));
+ await page.setViewportSize({width:1280,height:900});
+ await page.getByLabel("Fictional learner").selectOption("Morgan");
+ await click("3 · Learning story");await click("Preview parent report");
+ assert(!/Avery|Reviewed draft|Edited|Communication choice/.test(await page.locator("article").innerText()));
+ await scan();await fit();assert.deepEqual(errors,[]);
+ console.log("5.2 passed • capture guard, draft isolation, simulated dictation, report eligibility and export, layout and axe");
+}finally{await browser.close()}

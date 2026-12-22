@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import Studio from "./learning-studio/Studio";
+import {individual,type Goal,type Sample} from "./learning-studio/model";
+import {encodePathwayContextNodeIds} from "@/lib/clean/evidence/curriculumContext";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCleanFamilyWorkspace } from "@/app/components/clean/CleanFamilyWorkspaceProvider";
@@ -156,7 +159,7 @@ function candidateToNextStep(candidate: ReturnType<typeof selectCurrentLearningC
   };
 }
 
-function pathwayPath(learnerId: string, nextStep: NextStep | null) {
+function pathwayPath(learnerId: string, nextStep: Pick<NextStep,"subjectKey"|"strandKey"|"stageKey"|"pathwayStepId"> | null) {
   const params = new URLSearchParams();
   if (learnerId) params.set("learnerId", learnerId);
   if (nextStep) {
@@ -787,6 +790,32 @@ export default function CleanMyLearnaWorkspace() {
     }),
     [visibleAssessmentStatuses, visibleEntries],
   );
+  const studio = useMemo(()=>{
+    const goals=new Map<string,Goal>();
+    const samples:Sample[]=[];
+    const used=new Set<string>();
+    for(const step of summary.nextLearningSteps){
+      goals.set(step.pathwayStepId,{id:step.pathwayStepId,subject:step.subjectTitle,strand:step.strandTitle,
+        stage:step.stageTitle,title:step.stepTitle,description:step.stepDescription,reason:step.reason,
+        judgement:pathwayStepIndex.get(step.pathwayStepId)?.assessmentConfidence,href:pathwayPath(selectedLearnerId,step)});
+    }
+    for(const state of pathwayStepIndex.values()){
+      const step=state.registryItem;
+      const eligible=state.linkedEvidenceEntries.filter(entry=>individual(entry,profileId,selectedLearnerId));
+      if(!eligible.length&&!state.assessmentConfidence)continue;
+      if(!goals.has(step.id))goals.set(step.id,{id:step.id,title:step.stepTitle,description:step.stepDescription,
+        subject:step.subjectTitle,strand:step.strandTitle,stage:step.stageTitle,judgement:state.assessmentConfidence,
+        reason:eligible.length?"This step has linked portfolio work to revisit.":"This step has a saved assessment to revisit.",
+        href:pathwayPath(selectedLearnerId,{subjectKey:step.subjectKey,strandKey:step.strandKey,stageKey:step.stageKey,pathwayStepId:step.id})});
+      for(const entry of eligible){
+        if(used.has(entry.id))continue;
+        used.add(entry.id);
+        samples.push({id:entry.id,date:entry.observedOn,title:entry.title||step.stepTitle,text:entry.whatHappened,
+          goal:step.id,report:entry.includeInReport===true});
+      }
+    }
+    return {goals:Array.from(goals.values()),samples};
+  },[pathwayStepIndex,summary.nextLearningSteps,profileId,selectedLearnerId]);
   const latestEntry = visibleEntries[0] ?? null;
   const latestJudgement = summary.progressJudgementObservations[0] ?? null;
   const readOnlyIntelligence = useMemo(
@@ -956,6 +985,25 @@ export default function CleanMyLearnaWorkspace() {
           {LEARNING_INTELLIGENCE_LOOP.map((label) => <span key={label} style={{ padding: "9px 10px", borderRadius: 12, border: "1px solid #e2e8f0", background: "#f8fafc", color: "#334155", textAlign: "center", fontSize: 13, fontWeight: 800 }}>{label}</span>)}
         </div>
       </section>
+      {selectedLearner&&evidenceKey&&!workspace.error&&!entriesError&&!assessmentError&&!entriesLoading&&!assessmentLoading&&
+        loadedEvidenceKeyRef.current===evidenceKey&&loadedAssessmentKeyRef.current===evidenceKey&&
+        <Studio key={evidenceKey} name={selectedLearnerName} {...studio} save={async note=>{
+          const step=pathwayStepIndex.get(note.goal)?.registryItem ?? getAllPathwaySteps().find(item=>item.id===note.goal);
+          if(!step||selectedLearner.familyId!==profileId||!studio.goals.some(g=>g.id===step.id))throw Error();
+          const context=buildPathwayCaptureContext({subjectKey:step.subjectKey,subjectLabel:step.subjectTitle,
+            pathwayKey:step.strandKey,pathwayLabel:step.strandTitle,stageKey:step.stageKey,stageLabel:step.stageTitle,
+            pathwayStepId:step.id,stepKey:step.stepKey,stepTitle:step.stepTitle,stepMeaning:step.stepDescription});
+          if(!context)throw Error();
+          const {saveUnifiedLearningCapture}=await import("@/lib/clean/evidence/unifiedCapture");
+          const result=await saveUnifiedLearningCapture({familyId:profileId,learnerId:selectedLearnerId,
+            learnerContext:{familyId:profileId,selectedLearnerId,sourceLearnerId:selectedLearnerId,sourceFamilyId:profileId,sourceType:"my-pathways",sourceId:step.id},
+            availableLearners:workspace.learners,activityDate:note.date,title:step.stepTitle,whatHappened:note.text,
+            learningArea:step.subjectTitle,subjectKey:step.subjectKey,strandKey:step.strandKey,stageKey:step.stageKey,
+            pathwayStepId:step.id,stepKey:step.stepKey,stepTitle:step.stepTitle,sourceType:"my-pathways",
+            curriculumNodeIds:encodePathwayContextNodeIds([],context),includeInPortfolio:true,includeInReport:note.report});
+          if(result.entry.learnerId!==selectedLearnerId||result.entry.familyId!==profileId)throw Error();
+          if(loadedEvidenceKeyRef.current===evidenceKey)void reloadLearnerData({force:true});
+        }}/>}
       <WhereWeAreSection
         learnerName={selectedLearnerName}
         summaries={whereWeAreSummaries}
