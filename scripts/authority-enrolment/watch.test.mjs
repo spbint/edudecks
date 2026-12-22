@@ -102,3 +102,18 @@ test("Blocked redirects disclose no destination details and cannot supply a base
   assert.equal(n,1);assert.equal(r.detail,reason);assert.equal(r.digest,undefined);
  }
 });
+test("Extended PDF allowance stays on the exact Alabama attendance manual",async()=>{
+ const al={source_id:"US-AL-KB",jurisdiction:"US-AL",version:2,url:"https://www.alabamaachieves.org/wp-content/uploads/2022/02/PS_202224_AmendedAlabamaAttendanceManual2422_V1.0.pdf"};
+ const pdf=(size,contentType="application/pdf")=>{
+  const bytes=new Uint8Array(size);
+  bytes.set(new TextEncoder().encode("%PDF-1.7"));
+  bytes.set(new TextEncoder().encode("%%EOF"),size-5);
+  return new Response(bytes,{headers:{"content-type":contentType}});
+ };
+ assert.ok((await inspect(al,async()=>pdf(5674278))).digest);
+ assert.equal((await inspect(al,async()=>pdf(6000001))).detail,"Document over 6 MB");
+ assert.equal((await inspect({...al,url:al.url+"?other"},async()=>pdf(5674278))).detail,"Document over 5 MB");
+ assert.equal((await inspect(al,async()=>pdf(5674278,"text/html"))).detail,"Document over 5 MB");
+ let i=0;
+ assert.equal((await inspect(al,async()=>i++?pdf(5674278):Response.redirect(al.url))).detail,"Document over 5 MB");
+});

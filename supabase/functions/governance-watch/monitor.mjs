@@ -125,9 +125,13 @@ async function download(original,request,signal){
    await r.body?.cancel();url=new URL(r.headers.get("location"),u).href;continue;
   }
   if(r.status!==200||!r.body){await r.body?.cancel();throw Error("HTTP "+r.status)}
+  // The 22 December attendance manual was 5,674,278 bytes. This allowance
+  // never transfers to a redirect, another file or a non-PDF response.
+  const manual="https://www.alabamaachieves.org/wp-content/uploads/2022/02/PS_202224_AmendedAlabamaAttendanceManual2422_V1.0.pdf";
+  const limit=hop===0&&url===manual&&/^application\/pdf(?:;|$)/i.test(r.headers.get("content-type")??"")?6000000:5000000;
   const chunks=[];let size=0;
   for await(const part of r.body){
-   size+=part.length;if(size>5000000)throw Error("Document over 5 MB");chunks.push(part);
+   size+=part.length;if(size>limit)throw Error(limit===6000000?"Document over 6 MB":"Document over 5 MB");chunks.push(part);
   }
   const bytes=new Uint8Array(size);let at=0;
   for(const part of chunks){bytes.set(part,at);at+=part.length}
@@ -191,7 +195,7 @@ export async function inspect(s,request=fetch){
   }
   return {...row,digest:hash,body,...change};
  }catch(e){
-  const reason=/^(HTTP \d+|Publication moved or missing|Unapproved address|Insecure redirect blocked|Unlisted redirect host blocked|Redirect limit|Document over 5 MB|Incomplete PDF|Unexpected document type|Script shell needs manual verification|Content needs manual verification)$/.test(e.message)?e.message:"Network or timeout";
+  const reason=/^(HTTP \d+|Publication moved or missing|Unapproved address|Insecure redirect blocked|Unlisted redirect host blocked|Redirect limit|Document over [56] MB|Incomplete PDF|Unexpected document type|Script shell needs manual verification|Content needs manual verification)$/.test(e.message)?e.message:"Network or timeout";
   const detail=reason!=="Network or timeout"?reason:
    e.name==="TimeoutError"||e.name==="AbortError"?"Request timed out":
    /certificate|tls/i.test(e.message)?"TLS connection failed":

@@ -1,4 +1,5 @@
 "use client";
+import {publicationEvidence} from "./publicationEvidence";
 import {briefing,coverage} from "./registrarEvidence";
 import {leadFor} from "./sourceRecovery";
 import {useEffect,useState} from "react";
@@ -218,9 +219,18 @@ function RecoveryQueue({report,filter,busy,refresh}:{report:Report;filter:string
 
 function RecoveryLead({source}:{source:Source}){
  const lead=leadFor(source);
+ const evidence=publicationEvidence(source);
  if(!lead)return null;
  const [,,,kind,url,note]=lead;
  return <aside><strong>22 December 2026 · {kind}</strong>
+  {evidence&&<details>
+   <summary>Supplemental check · Document markers found</summary>
+   <p>{time(evidence.checked)} · {evidence.bytes.toLocaleString("en-AU")} bytes · {evidence.markers.join(" · ")}</p>
+   {source.source_id==="US-WI-STATUTE-KB"&&<p>Hold for date review. The retrieved page carries a 1 January 2027 publication date, after the observation.</p>}
+   <p style={{overflowWrap:"anywhere"}}>File SHA-256 · {evidence.raw}<br/>Text SHA-256 · {evidence.normalised}</p>
+   <a href={"https://github.com/spbint/edudecks/actions/runs/"+evidence.run} target="_blank" rel="noreferrer">Inspect check log ↗</a>
+   <p>Compare the complete publication and its effective date. This separate retrieval cannot resolve a failed scheduled check.</p>
+  </details>}
   <p>{note}</p>
   {url!==source.url&&<a href={url} target="_blank" rel="noreferrer">Compare supporting publication ↗</a>}
   <p>This research lead does not close the monitoring failure or count as a registrar decision.</p>

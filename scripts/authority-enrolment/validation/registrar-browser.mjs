@@ -1,4 +1,4 @@
-// 4.8P.14. Isolated Linux x64 browser test for the Knowledge component.
+// 4.8P.17. Isolated Linux x64 browser test for the Knowledge component.
 // Requires the pinned auth and postgrest binaries alongside the validation helpers,
 // pg, @embedded-postgres/linux-x64, esbuild, playwright-core and @sparticuz/chromium.
 // Uses only disposable Auth, PostgREST and PostgreSQL. No hosted URL or credentials.
@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 let auth,rest,browser;
 import {nativeDatabase} from './pg.mjs';
 import {postgres} from '@embedded-postgres/linux-x64';
+import {fileURLToPath} from 'node:url';
 import {dirname} from 'node:path';
 import {readFileSync} from 'node:fs';
 import {randomBytes} from 'node:crypto';
@@ -119,7 +120,7 @@ try{
  const bundle=await build({stdin:{contents:`import {createRoot} from 'react-dom/client';
  import {Knowledge} from './app/authority-service/review/Knowledge';
  createRoot(document.getElementById("root")).render(<Knowledge action={window.registrarCall} watch={()=>{}}/>);`,
- resolveDir:process.cwd()+'/../../..',loader:'tsx'},bundle:true,jsx:'automatic',write:false,outdir:'unused'});
+ resolveDir:dirname(fileURLToPath(import.meta.url))+'/../../..',loader:'tsx'},bundle:true,jsx:'automatic',write:false,outdir:'unused'});
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||await packagedChrome.executablePath(),headless:true});
  const pages=[],errors=[];
  for(const session of sessions){
@@ -190,5 +191,52 @@ try{
  assert.equal(await button(peer,'Stage US-NY').count(),0);
  assert.deepEqual(errors,[]);
  console.log('PASS independent confirmation, staging, withdrawal, restaging, source quarantine');
+ // Exercise the protected surveillance RPC independently of button visibility.
+ const call=async(session,data={},authority=org,expected=200)=>{
+  const response=await fetch(rest.url+'/rpc/authority_surveillance',{method:'POST',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},
+   body:JSON.stringify({p_authority_id:authority,p_data:data})});
+  const result=await response.json();
+  assert.equal(response.status,expected,result.code||'Unexpected authority response');
+  if(expected===403)assert.equal(result.code,'42501');
+  return result;
+ };
+ const [owner,second]=sessions;
+ assert.notEqual(owner.user.id,second.user.id);
+ await db.query("insert into authority_enrolment_private.legislative_events(authority_id,seq,actor,operation,jurisdiction) values($1,1,$2,'map','US-HI')",[org,owner.user.id]);
+ const sample=async outcome=>db.exec(`with w as (insert into authority_enrolment_private.watch_runs(receipt) values(sha256(uuid_send(gen_random_uuid()))) returning id)
+ insert into authority_enrolment_private.watch_log(run_id,jurisdiction,source_id,version,outcome)
+ select id,'US-HI','US-HI-ASSURANCE-KB',1,'${outcome}' from w`);
+ await sample('baseline');
+ await db.exec(`with w as (insert into authority_enrolment_private.watch_runs(receipt) values(sha256(uuid_send(gen_random_uuid()))) returning id)
+ insert into authority_enrolment_private.watch_log(run_id,jurisdiction,source_id,version,outcome,detail)
+ select id,'US-HI','US-HI-FILING-KB',1,'failed','HTTP 404' from w`);
+ const row=r=>r.recovery.find(x=>x.source==='US-HI-FILING-KB');
+ const data=(r,recovery)=>{
+  const {source,seq,run,version,options}=row(r);
+  const alt=options.find(x=>x.source==='US-HI-ASSURANCE-KB');
+  return {source,seq,run,version,recovery,register:r.register,alternate:alt.source,checked:alt.run,
+    reason:'Fictional comparison of the filing section in a disposable fixture.'};
+ };
+ const nomination=data(await call(owner),'nominate');
+ await call(owner.beforeMfa,nomination,org,403);
+ await call(owner,nomination,randomUUID(),403);
+ const pending=await call(owner,nomination);
+ assert.equal(row(pending).state,'Awaiting second reviewer');
+ const confirmation=data(pending,'verify');
+ await call(owner,confirmation,org,403);
+ await call(second,nomination,org,403);
+ await call(second,{...confirmation,checked:0},org,403);
+ await db.query('update authority_enrolment_private.staff set is_registrar=false where user_id=$1',[second.user.id]);
+ await call(second,confirmation,org,403);
+ await db.query('update authority_enrolment_private.staff set is_registrar=true where user_id=$1',[second.user.id]);
+ const verified=await call(second,confirmation);
+ assert.equal(row(verified).state,'Verified fallback');
+ assert.equal(row(verified).successes,0);
+ assert.equal(row(verified).urgent,true);
+ await call(second,confirmation,org,403);
+ await sample('changed');
+ assert.equal(row(await call(second)).state,'Recheck');
+ console.log('PASS MFA, authority scope, registrar role, self-review, stale nomination, wrong run, independent confirmation, replay and changed fallback');
 } catch(e){console.error(e.message.slice(0,650),e.stack?.split('\n').slice(-2),e.where);process.exitCode=1}
 finally{await browser?.close();await rest?.close();await auth?.close();await db?.close()}
