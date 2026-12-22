@@ -1,0 +1,45 @@
+name: Staging wisconsin checks
+on:
+  push:
+    branches: ['codex/governance-4-8p-17-wisconsin']
+    paths: ['.github/workflows/governance-wisconsin-17.yml']
+permissions: {}
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Read public publications
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y poppler-utils
+          python3 - <<'PY'
+          import re,subprocess,json,hashlib,html,urllib.parse,shutil
+          def emit(*a):print('PUBLICATION17 '+json.dumps(a),flush=True)
+          def clean(s):return ' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())
+          def fetch(url):
+              for i in range(4):
+                  r=subprocess.run(['curl','-q','-s','--proto','=https','--max-time','15','--max-filesize','35000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)','-w','\n%{http_code}\n%{redirect_url}',url],capture_output=True)
+                  b,c,d=r.stdout.rsplit(b'\n',2)
+                  if c==b'200' and not r.returncode:return b,url
+                  if c.startswith(b'3') and d.startswith(b'https://docs.legis.wisconsin.gov/'):
+                      url=d.decode()
+                  else:
+                      emit('status',url,c.decode(),r.returncode);break
+              return b'',url
+          def read(b):
+              if b.startswith(b'%PDF-'):
+                  if not shutil.which('pdftotext'):return ''
+                  return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
+              return clean(b.decode('utf8','ignore'))
+          
+          import concurrent.futures
+          def process(path):
+              b,u=fetch('https://docs.legis.wisconsin.gov/'+path)
+              t=' '.join(read(b).split())
+              hits=[t[m.start()-40:m.end()+125] for m in re.finditer(r'118\.\s*165\b',t)]
+              emit(path,u,len(b),len(t),hashlib.sha256(b).hexdigest() if b else '',t[:105],hits[:8] if '/acts/' in path else t[-440:],re.findall(r'.{0,35}875 hours.{0,45}',t)[:1],re.findall('(?i).{0,30}(?:date of publication|date published|published:).{0,45}',t)[:2])
+          with concurrent.futures.ThreadPoolExecutor(2) as pool:
+              list(pool.map(process,['document/acts/1983/512','document/acts/1989/336','document/acts/1995/27','document/acts/1997/27','document/acts/2009/41','2023/statutes/statutes/118/165','document/statutes/certificate','statutes/statutes/118/165']))
+          
+          PY
