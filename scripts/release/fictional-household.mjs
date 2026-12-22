@@ -55,24 +55,25 @@ try{
  out('portfolio snapshot', (await page.locator('h1,h2,[role=alert]').allTextContents()).join(' ').replaceAll(t.email,'fictional').slice(0,270),Array.from(errors).join(','));
  await page.reload();await page.waitForTimeout(1800);out('session refresh',new URL(page.url()).pathname,(await body()).includes('Counting shells'));
  step='navigation';
- for(const route of ['my-day','my-calendar','my-portfolio','my-reports','my-pathways','my-learna','my-skills','my-assessments','my-settings','my-profile','my-capture?mode=quick']){
+ for(const route of ['my-day','my-calendar','my-portfolio','my-reports','my-pathways','my-learna','my-skills','my-learna?studio=week','my-learna?studio=ilp&learner_id='+t.l,'my-settings','my-profile','my-capture?mode=quick']){
   try{
    await visit('/'+route);
    await page.waitForFunction(()=>document.querySelectorAll('button').length>3,null,{timeout:4000}).catch(()=>{});
    await page.waitForTimeout(1800);
    const b=await body();
-   out('route',route,new URL(page.url()).pathname,b.length,(await page.locator('h1,h2,[role=alert]').allTextContents()).join(' ').replaceAll(t.email,'fictional').slice(0,85),/Indigo|Rowan/.test(b),/unable to|couldn.t load|something went wrong|failed to load/i.test(b),'errors',Array.from(errors).slice(-5).join(','));
+   out('route',route.split('&')[0],new URL(page.url()).pathname,b.length,(await page.locator('h1,h2,[role=alert]').allTextContents()).join(' ').replaceAll(t.email,'fictional').slice(0,85),/Indigo|Rowan/.test(b),/unable to|couldn.t load|something went wrong|failed to load/i.test(b),'errors',Array.from(errors).slice(-5).join(','));
    errors.clear();
   }catch(e){out('route-error',route,e.name)}
  }
  step='capture';
  try{
  const input=page.getByPlaceholder('What did your learner notice, make or try?');
+ await page.locator('fieldset label').filter({hasText:'Indigo'}).locator('input').check();
  await input.fill('Fictional practice: counted twelve blue counters.');
  await page.getByRole('button',{name:'Save learning moment',exact:true}).click();
  await page.waitForTimeout(2200);
  const saved=await api(client.from('evidence_entries').select('id').eq('family_id',t.f).eq('what_happened','Fictional practice: counted twelve blue counters.'));
- out('capture saved',saved.length);
+ out('capture saved',saved.length,Array.from(errors).join(','),(await page.locator('[role=alert]').allTextContents()).join(' ').slice(0,100));
  }catch(e){out('capture',e.name)}
  step='mobile';
  await page.setViewportSize({width:390,height:844});
@@ -82,11 +83,28 @@ try{
  const pdf=await page.pdf({format:'A4'});out('print bytes',pdf.length);
  out('controls', (await page.getByRole('button').allTextContents()).filter(x=>/report|pdf|print|sign out|log out/i.test(x)).map(x=>x.slice(0,45)).slice(0,12));
  await page.setViewportSize({width:1300,height:900});
- await visit('/my-day'); await page.waitForTimeout(1800);
+ step='report';
+ try{
+ const click=async re=>page.locator('button:visible').filter({hasText:re}).first().click({timeout:3500});
+ await click(/Show historical reports/);
+ await click(/Continue report|Preview learning record/);
+ for(let i=0;i<4;i++){
+ await page.waitForTimeout(900);
+ const buttons=await page.locator('button:visible').allTextContents();
+ out('report options',buttons.filter(x=>/pdf|preview|ready|finish|review|prepare/i.test(x)).join('|').slice(0,220));
+ if(buttons.includes('Download report PDF')){
+ const dl=page.waitForEvent('download',{timeout:5000}).catch(()=>null);
+ await click(/^Download report PDF$/);
+ const d=await dl;
+ if(d){const buf=await (await import('node:fs/promises')).readFile(await d.path());out('report pdf',buf.length,buf.subarray(0,5).toString());break}
+ }else await click(/Preview learning record|Preview report|Prepare report PDF|Mark as ready|Review report/i);
+ }
+ }catch(e){out('report',e.name,Array.from(errors).join(','))}
+ await visit('/my-profile'); await page.waitForTimeout(2800);
  step='logout';
- await page.getByRole('button',{name:'Open account menu'}).first().click();
- await page.getByRole('button',{name:'Sign out',exact:true}).first().click();
- await page.waitForTimeout(2000);await visit('/my-portfolio');
+ await page.locator('button[aria-label="Open account menu"]:visible').first().click();
+ await page.getByRole('menuitem',{name:'Sign out',exact:true}).first().click();
+ await page.waitForTimeout(2000);await visit('/my-portfolio');await page.waitForTimeout(2400);
  out('after logout',new URL(page.url()).pathname);
 } catch(e){out('browser-failed',step,e.name,e.message.split('\n')[0].replace(/https?:.*/,'').slice(0,110))}
 finally{await browser?.close();server.kill();await client.auth.signOut({scope:'local'});out('finished')}
