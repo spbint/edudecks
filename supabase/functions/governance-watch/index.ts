@@ -1,3 +1,4 @@
+import {evidence} from "./evidence.mjs";
 import {inspect} from "./monitor.mjs";
 // Module-local runtime declaration keeps the Next build independent of the Edge SDK.
 declare const Deno:{env:{get:(key:string)=>string|undefined};serve:(handler:(req:Request)=>Promise<Response>)=>unknown};
@@ -19,6 +20,8 @@ Deno.serve(async(req:Request)=>{
  if(!job.sources?.length)return Response.json({saved:0});
  // Refill each of six slots as soon as a source finishes, including uneven batches.
  const rows:Awaited<ReturnType<typeof inspect>>[]=[];
+ const diagnostics=Deno.env.get("SUPABASE_URL")==="https://owvxggviughmpursepof.supabase.co"
+  ? evidence(job.sources).catch(()=>[]) : Promise.resolve([]);
  let next=0;
  await Promise.all(Array.from({length:Math.min(job.sources.length,6)},async()=>{
   while(next<job.sources.length){
@@ -27,5 +30,5 @@ Deno.serve(async(req:Request)=>{
   }
  }));
  const saved=await rpc("record",{p_run:job.run,p_rows:rows});
- return Response.json({saved},{status:saved===rows.length?200:500});
+ return Response.json({saved,run:job.run,candidates:await diagnostics},{status:saved===rows.length?200:500});
 });
