@@ -1,0 +1,82 @@
+<!doctype html><html lang="en-AU"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>MyLearna · Evidence workbench</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f2;color:#162e32;font:15px/1.55 system-ui,sans-serif}
+header{color:white;background:#103337;padding:25px max(5vw,16px)}header p{color:#c2dcda;margin:4px 0}h1,h2,h3,p{margin:0 0 10px}h1{font:normal clamp(29px,4vw,44px) Georgia;margin-top:16px}
+small,.meta{font-size:12px;letter-spacing:.09em;font-weight:650;text-transform:uppercase;color:#4b6d6c}header small{color:#8bdfc6}
+main{width:min(90%,1330px);margin:18px auto 60px}.bar,.stats{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.stats{margin:24px 0 5px;gap:10px 30px}.stats b{font-size:23px;color:#9be9d0;margin-right:6px}
+input,select,button,textarea,.import{font:inherit;border-radius:7px;border:1px solid #b5c8c5;background:white;color:inherit;padding:9px 12px;max-width:100%}
+button,.import{cursor:pointer;font-weight:600}button:hover,.import:hover{background:#dbf3ea}button.primary{background:#136b5c;color:white}button.primary:hover{background:#0b5247}
+section{display:grid;grid-template-columns:minmax(265px,35%) 1fr;gap:18px;margin-top:14px}nav,article{background:white;border:1px solid #d6dfdb;border-radius:13px;min-width:0;overflow-wrap:anywhere}
+nav{align-self:start;overflow:auto;max-height:78vh;padding:7px}nav button{display:block;width:100%;text-align:left;border:none;font-size:14px;padding:12px}nav button+button{border-top:1px solid #e9eeea}nav button[aria-current=true]{background:#ddf3eb;box-shadow:inset 4px 0 #197563}nav span{display:block;font-size:12px;color:#456464;font-weight:500}
+article{padding:clamp(15px,3vw,34px)}h2{font-size:23px;line-height:1.22;margin-top:9px}
+aside{padding:16px;background:#fbf3df;border-radius:9px;margin:15px 0}aside.good{background:#edf5f4}a{color:#12695f}
+label:not(.import){font-weight:650;display:block;margin:13px 0 6px}textarea,article input{display:block;width:100%;resize:vertical}textarea{min-height:115px}
+details{margin:13px 0}summary{font-weight:650;cursor:pointer}li{margin:7px 0}#msg{min-height:24px;margin:10px 0;color:#795212}#count{margin-left:auto}hr{border:none;border-top:1px solid #d4e0dc;margin:21px 0}
+@media(max-width:740px){section{grid-template-columns:1fr}nav{max-height:230px}main{width:94%}.stats{font-size:13px;gap:7px 14px}.stats b{font-size:18px}#count{margin-left:0}input,select{min-width:0}#search{width:100%}}
+</style>
+<header><small>MyLearna &nbsp; / &nbsp; Governance &nbsp; / &nbsp; 4.8P.25</small><h1>Evidence workbench</h1>
+<p>Staging snapshot · 22 December 2026 · Runs 194–199</p>
+<div class="stats" id="stats"></div></header>
+<main><p>All 63 jurisdictions remain quarantined. Drafts stay in this browser tab until you export them. No sign-in or connection to live records is required. Use public information only.</p>
+<div class="bar"><button id="export" class="primary">Export drafts</button><button id="open">Import drafts</button><input hidden type="file" accept=".json" id="file"><span id="total"></span></div>
+<div id="msg" role="status"></div>
+<div class="bar"><select id="filter" aria-label="Queue"><option value="issue">Monitoring failures</option><option value="law">Legislative gaps</option><option value="change">Latest changes</option><option value="pairs">Document comparisons</option><option value="draft">My drafts</option><option value="all">All records</option></select><select id="region" aria-label="Jurisdiction"><option value="">All jurisdictions</option></select><input type="search" placeholder="Find a source or rule" aria-label="Search" id="search"><span id="count"></span></div>
+<section><nav id="list" aria-label="Records"></nav><article id="panel"></article></section></main>
+<script type="application/json" id="snapshot">__DATA__</script>
+<script>
+const $=s=>document.getElementById(s), rows=JSON.parse($('snapshot').textContent), drafts=new Map(), byId=new Map(rows.map(x=>[x.id,x]));
+const pairs={'US-CT-ROUTE-KB':'US-CT-PA26-37-P22','US-HI-FILING-KB':'US-HI-ASSURANCE-KB','US-WI-KB':'US-WI-DPI-FAQ-P22'};
+const tag=r=>r.law?'Open evidence':r.issue?r.detail:r.outcome==='changed'?'Change detected':r.id.endsWith('-P22')?'Supplemental':'Retrieved';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const link=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+esc(label)+' ↗</a>';
+const valid=s=>{try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&!!u.hostname}catch{return false}};
+let current,dirty=false;
+const pending=new Map();
+const tell=t=>$('msg').textContent=t;
+const summary=()=>$('total').textContent=drafts.size+' saved in tab'+(pending.size?' · '+pending.size+' unsaved':'')+(dirty?' · Export to keep changes':'');
+const sources=rows.filter(r=>!r.law&&!r.id.endsWith('-P22'));
+$('stats').innerHTML='<span><b>'+sources.filter(r=>!r.issue).length+' / '+sources.length+'</b>retrieved</span><span><b>'+sources.filter(r=>r.issue).length+'</b>failures</span><span><b>'+rows.filter(r=>r.law).length+'</b>legislative gaps</span><span><b>2</b>supplemental references</span>';
+for(const j of [...new Set(rows.map(r=>r.j))].sort())$('region').add(new Option(j,j));
+function list(){
+ const mode=$('filter').value,term=$('search').value.trim().toLowerCase(),region=$('region').value;
+ const filtered=rows.filter(r=>(!region||region===r.j)&&[r.id,r.j,r.title,r.detail,r.note].join(' ').toLowerCase().includes(term)&&({all:true,law:r.law,issue:r.issue,pairs:!!pairs[r.id],draft:drafts.has(r.id),change:r.outcome==='changed'})[mode]);
+ $('count').textContent=filtered.length+' records';
+ if(!filtered.includes(current))current=filtered[0];
+ $('list').replaceChildren(...filtered.map(r=>{const b=document.createElement('button');b.setAttribute('aria-current',String(r===current));b.innerHTML='<span>'+esc(r.j)+' · '+esc(tag(r))+(drafts.has(r.id)?' · Draft':'')+'</span>'+esc(r.title);b.onclick=()=>{current=r;render()};return b}));
+}
+function render(){
+ list();summary();const r=current;
+ if(!r){$('panel').textContent='No matching records. Clear the search or change the queue.';return}
+ const d=drafts.get(r.id),alt=byId.get(pairs[r.id]);
+ const action=r.law?r.question:({'HTTP 403':'Seek publisher-supported access or a maintained publication.','HTTP 404':'Locate the successor edition and compare its coverage.','HTTP 202':'Await a completed response in the delayed retry.','TLS connection failed':'Verify the publisher’s certificate chain before retrieval.','Unlisted redirect host blocked':'Confirm a stable publisher URL. Keep validation services blocked.'})[r.detail]||'Check scope and edition before relying on this source.';
+ $('panel').innerHTML='<div class="meta">'+esc(r.id)+' · '+(r.law?'Evidence review':'Edition '+r.v+' · Run '+r.run_id)+'</div><h2>'+esc(r.title)+'</h2>'+link(r.url,'Original publication')+
+ '<aside class="'+(!r.law&&!r.issue?'good':'')+'"><strong>'+esc(r.detail)+'</strong><br>'+esc(action)+(r.law?'':'<br>'+r.successes+' successful checks in the last '+r.attempts+' attempts.')+'</aside><p>'+esc(r.note)+'</p>'+
+ (alt?'<aside class="good"><strong>Compare with</strong><br>'+link(alt.url,alt.title)+'<br>'+esc(tag(alt))+' · '+esc(alt.id)+' · No substitution applied.</aside>':'')+
+ (r.refs.length?'<details><summary>Supporting evidence ('+r.refs.length+')</summary><ol>'+r.refs.map(x=>'<li>'+link(x.url,new URL(x.url).hostname+' · '+decodeSafe(x.url))+'<br>'+esc(x.tag)+'</li>').join('')+'</ol></details>':'')+
+ '<hr><h3>Working draft</h3><label for="url">Proposed publication URL</label><input id="url" maxlength="2000" type="url" placeholder="https://"><label for="text">Proposed wording and evidence notes</label><textarea id="text" maxlength="6000" placeholder="Record the section, edition, proposed rule and remaining uncertainty."></textarea><div class="bar" style="margin-top:12px"><button id="save" class="primary">Save revision</button><button id="back">Undo revision</button><button id="discard">Discard unsaved text</button></div><p id="state" role="status"></p>';
+ const latest=pending.get(r.id)||d?.edits.at(-1);$('url').value=latest?.url||'';$('text').value=latest?.text||'';$('state').textContent=d?'Revision '+d.edits.length+' · '+d.edits.at(-1).when:'No saved draft';
+ const changed=()=>{pending.set(r.id,{url:$('url').value,text:$('text').value});summary();$('state').textContent='Unsaved. Save this revision before exporting.'};
+ $('url').oninput=changed;$('text').oninput=changed;
+ $('save').onclick=()=>{const url=$('url').value.trim(),text=$('text').value.trim();if((url&&!valid(url))||(!text&&!url))return $('state').textContent='Enter a note or a valid HTTPS URL.';
+ const edits=d?.edits.slice()||[];if(edits.length>=30)return $('state').textContent='Revision limit reached. Export a copy first.';
+ pending.delete(r.id);edits.push({url,text,when:new Date().toISOString()});drafts.set(r.id,{id:r.id,version:r.v,original:r.url,edits});dirty=true;tell('Draft saved in this tab. Export a copy before closing.');render()};
+ $('discard').onclick=()=>{pending.delete(r.id);render();tell('Unsaved text discarded.')};
+ $('back').disabled=!d;$('back').onclick=()=>{if(!d)return;pending.delete(r.id);d.edits.pop();if(!d.edits.length)drafts.delete(r.id);dirty=true;tell('Last revision removed.');render()};
+}
+function decodeSafe(url){try{return decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop()||'Publisher')}catch{return 'Publisher'}}
+for(const id of ['filter','search','region'])$(id).oninput=()=>{if(id==='filter'){$('region').value='';$('search').value=''}render();$('list').scrollTop=0};
+$('export').onclick=()=>{if(pending.size){$('filter').value='all';$('search').value='';$('region').value='';current=byId.get(pending.keys().next().value);render();tell('Save or discard the unsaved text first.');return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'mylearna-drafts-1',records:[...drafts.values()]},null,2)],{type:'application/json'}));a.download='MyLearna-drafts.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);dirty=false;summary();tell('Export requested. Check your downloads before closing.')};
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;try{
+ if(f.size>40000000)throw Error();const data=JSON.parse(await f.text());if(data.format!=='mylearna-drafts-1'||!Array.isArray(data.records)||data.records.length>rows.length)throw Error();
+ const incoming=new Map();
+ for(const d of data.records){const r=byId.get(d.id);if(!r||d.original!==r.url||d.version!==r.v||incoming.has(d.id)||drafts.has(d.id)||pending.has(d.id)||!Array.isArray(d.edits)||!d.edits.length||d.edits.length>30)throw Error();
+ const edits=d.edits.map(({text,url,when})=>{if(typeof text!=='string'||text.length>6000||typeof url!=='string'||url.length>2000||(url&&!valid(url))||(!url&&!text)||typeof when!=='string'||new Date(when).toISOString()!==when)throw Error();return {text,url,when}});
+ incoming.set(r.id,{id:r.id,version:r.v,original:r.url,edits})}
+ for(const [k,d] of incoming)drafts.set(k,d);$('filter').value='draft';$('region').value='';$('search').value='';tell(incoming.size+' drafts imported.');render()
+ }catch{tell('Import refused. Check the format, duplicate drafts, source editions and URLs. No changes applied.')}finally{$('file').value=''}};
+window.onbeforeunload=e=>{if(dirty||pending.size){e.preventDefault();e.returnValue=''}};
+render()
+</script></html>
