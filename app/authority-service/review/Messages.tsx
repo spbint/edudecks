@@ -138,7 +138,7 @@ function Conversation({action,row,back,staff,correction}:{correction?:number;act
     {[["shared","Shared messages"],["notes","Private notes"],["audit","Audit history"]].map(([key,title])=>
      <button key={key} aria-pressed={mode===key} onClick={()=>{show(key);say("")}}>{title}</button>)}
    </nav>}
-   {!staff&&<p role="status">Case inbox · {entries.length} messages · {entries.filter(e=>acks.has(e.id)).length} acknowledged. Email delivery is tracked separately.</p>}
+   {!staff&&<p role="status">Case inbox · {entries.length} messages · {entries.filter(e=>acks.has(e.id)).length} acknowledged. In-app messages only. No email or SMS.</p>}
    {mode!=="audit"&&<div className={s.actions}>
     {!staff&&correction&&<button disabled={busy} className={s.secondary} onClick={()=>{say("");edit({correction})}}>Write correction for revision {correction}</button>}<button disabled={busy} className={s.primary} onClick={()=>start()}>
     {mode==="notes"?"New private note":"New message"}</button></div>}

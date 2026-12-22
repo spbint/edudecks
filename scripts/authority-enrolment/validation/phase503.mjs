@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 const ui=await build({stdin:{resolveDir:process.cwd(),loader:"tsx",contents:`
 import {createRoot} from "react-dom/client";
 import {EvidenceMap} from "./app/authority-service/review/EvidenceMap";
+import {Messages} from "./app/authority-service/review/Messages";
+import {Registrations} from "./app/authority-service/review/Registration";
 const root=createRoot(document.body);
 let revision=0;
 window.sent=0;
@@ -22,6 +24,14 @@ const action=async (op,args)=>{
  today:"2026-12-22",guide:null,prior:[],token:{},entries:[{title:"Garden",body:"Measured beans",observed_on:"2026-12-01",id:"a",updated_at:window.changed?"v2":"v1"}],draft:window.saved}}
 };
 window.reopen=()=>root.render(<EvidenceMap action={action} key={++revision} id="x"/>);
+const row={id:"x",name:"Test",authority:"Example",version:0};
+const caseAction=async(op,args)=>{
+ if(args.command==="list")return {data:{role:"guardian",items:[row],today:"2026-12-22"}};
+ if(args.command!=="read")window.sent++;
+ return {data:{role:"guardian",reference:"x",history:[],today:"2026-12-22"}}
+};
+window.inbox=()=>root.render(<Messages action={caseAction} staff={false} initialId="x" correction={2}/>);
+window.apply=()=>root.render(<Registrations visible action={caseAction} initialId="x"/>);
 window.reopen();`},bundle:true,jsx:"automatic",write:false,outdir:"unused",define:{"process.env.NODE_ENV":'"production"'},
 plugins:[{name:"fixture",setup(b){
  b.onResolve({filter:/review-backend$/},()=>({path:"fixture",namespace:"test"}));
@@ -58,4 +68,17 @@ try{
  await p.getByText("Portfolio received · Revision 2").waitFor();
  assert.equal(await p.evaluate(()=>window.sent),1);
  console.log("PASS private restore, stale source, 320px, explicit consent and receipt");
+ await p.evaluate(()=>window.inbox());
+ await click("Write correction for revision 2");
+ await p.locator("textarea").fill("Please check the date.");
+ await click("Preview");
+ await p.getByText("Correction requested for revision 2. Please check the date.",{exact:true}).waitFor();
+ await p.getByText("Send to case officer").waitFor();
+ await p.evaluate(()=>window.apply());
+ await click("Apply for registration");
+ await field("message").fill("Count seeds weekly.");
+ await click("Preview application for Test");
+ await p.locator("details p").filter({hasText:"Count seeds weekly."}).waitFor();
+ assert.equal(await p.evaluate(()=>window.sent),1);
+ console.log("PASS correction and application previews without transmission");
 }finally{await b.close()}

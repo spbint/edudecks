@@ -58,7 +58,7 @@ function Builder({data,action,id,record,reload}:Props&{data:Context;reload:()=>v
   e.observed_on===x.observed_on&&!exclude(e,today,requirements(r)??{},prior,r.events.flatMap(v=>v.data.samples??[]))));
  const stale=!!data.draft?.stamp&&!valid;
  const [chosen,pick]=useState<Picked[]>(()=>valid&&initial?initial.chosen.map(x=>({...x,areas:[]})):[]);
- const initialText=valid?initial:undefined;
+ const initialText=valid && initial ? initial : undefined;
  const [preview,show]=useState<ReturnType<typeof packet>>();
  const [continuing,setContinuing]=useState(false);
  const purposes=(guide?.variants[continuing&&guide.profile==="AU-QLD"?"true":"default"]??[])
