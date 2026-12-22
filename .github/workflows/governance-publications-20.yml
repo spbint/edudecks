@@ -32,16 +32,17 @@ jobs:
                   return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
               return clean(b.decode('utf8','ignore'))
           
-          paths=['statutes/statutes/118.pdf','1983/related/acts/512.pdf','1983/statutes/statutes/991.pdf','1981/statutes/statutes/991.pdf','statutes/prefaces/certificate']
-          def compare(path):
-              b,final=fetch('https://docs.legis.wisconsin.gov/'+path)
+          import concurrent.futures
+          def verify(path):
+              b,_=fetch('https://docs.legis.wisconsin.gov/'+path)
               if not b:return
               s=' '.join(read(b).split())
-              flat=re.sub('[^a-z0-9]','',s.lower())
-              t=flat.find('875hoursofinstruction')
-              p=flat.find('99111')
-              m=re.search(r'875\s+hours',s)
-              emit(path,hashlib.sha256(b).hexdigest(),hashlib.sha256(flat[t:t+495].encode()).hexdigest() if t>=0 else None,flat[t:t+560] if t>=0 else '',s[m.start()-35:m.start()+835] if m else s[:320], [s[max(0,x.start()-40):x.end()+260] for x in re.finditer(r'takes? effect|effective date|day after|day following',s,re.I)][:6])
-          import concurrent.futures
-          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(compare,paths))
+              if '991.pdf' in path:
+                  layout=subprocess.run(['pdftotext','-layout','-','-'],input=b,capture_output=True).stdout.decode('utf8','ignore')
+                  emit(path,[line[:69] for line in layout.splitlines() if re.search('publication|effective date of acts|day after|take effect|prescribe|in force|published|governor|expressly|takes effect|provides|shall be in|succeeding|published',line,re.I)][-18:])
+              else:
+                  m=re.search(r'\(c\) The program provides at least 875.*?\(e\)',s)
+                  t=re.sub('[^a-z0-9]','',m.group(0)[:-3].lower()) if m else ''
+                  emit(path,len(t),hashlib.sha256(t.encode()).hexdigest(),[s[x.start()-32:x.end()+82] for x in re.finditer(r'effect|commenc|appl(?:y|icability)|in force',s,re.I)] if '512.pdf' in path else [])
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(verify,['1983/statutes/statutes/991.pdf','1981/statutes/statutes/991.pdf','1983/related/acts/512.pdf','statutes/statutes/118.pdf']))
           PY
