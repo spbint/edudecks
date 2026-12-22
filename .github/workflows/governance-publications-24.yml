@@ -32,14 +32,16 @@ jobs:
                   return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
               return clean(b.decode('utf8','ignore'))
           
-          import concurrent.futures
-          def inspect(url):
-              b,u=fetch(url)
-              if not b:return
+          for p in ['statutes/statutes/118.pdf','1989/related/acts/336.pdf','1983/related/acts/512.pdf','statutes/statutes/991.pdf']:
+              b,u=fetch('https://docs.legis.wisconsin.gov/'+p)
               s=' '.join(read(b).split())
-              m=re.search(r'\(c\) The program provides at least 875.*?\(e\)',s)
-              t=re.sub('[^a-z0-9]','',m.group(0)[:-3].lower()) if m else ''
-              emit(url,len(b),len(t),hashlib.sha256(t.encode()).hexdigest() if t else '',s[:100],[s[x.start()-38:x.end()+110] for x in list(re.finditer(r'118\s*\.\s*165\b',s))[:10]],s[-380:] if '512.pdf' in url else '')
-          urls=['https://docs.legis.wisconsin.gov/'+p for p in ['1983/related/acts/512.pdf','1989/related/acts/336.pdf','1995/related/acts/27.pdf','1997/related/acts/27.pdf','2009/related/acts/41.pdf','statutes/statutes/118.pdf','statutes/prefaces/certificate']]+["https://www.cde.ca.gov/SP/PS/schoolingathomefaq.asp","https://www.cde.ca.gov/Sp/ps/affidavit.asp"]
-          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as p:list(p.map(inspect,urls))
+              if p.endswith('118.pdf'):
+                  s=s[s.index('118.165 Private schools. (1)'):]
+                  emit(p,s[s.index('History:'):s.index('History:')+230])
+              elif p.endswith('336.pdf'):
+                  emit(p,[s[m.start()-70:m.end()+120] for m in re.finditer(r'118\s*\.\s*165\b',s)])
+              elif p.endswith('512.pdf'):
+                  emit(p,s[:480], [s[m.start()-55:m.end()+98] for m in re.finditer('effective|takes effect|publication',s,re.I)])
+              else:
+                  emit(p,[s[m.start():m.end()+290] for m in re.finditer(r'991\.11\b',s)][:3])
           PY
