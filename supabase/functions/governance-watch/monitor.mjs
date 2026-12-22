@@ -84,6 +84,17 @@ export function visible(raw){
 // Keep the original hashes and the independent review requirement on every change.
 const virginiaFooter=" Virginia Law Library The Code of Virginia, Constitution of Virginia, Charters, Authorities, Compacts and Uncodified Acts are available in both PDF and CSV formats. Helpful Resources Virginia Code Commission Virginia Register of Regulations U.S. Constitution For Developers The Virginia Law website data is available via a web service.";
 export function compare(old,body,sourceId=""){
+ // Only the date in the chapter heading. Preserve the change and both fingerprints.
+ if(sourceId==="US-VA-KB" && old!==body && old.length<145000 && body.length<145000){
+  const heading=/Chapter 14\. Pupils (\d{1,2})\/(\d{1,2})\/(20\d{2}) § 22\.1-254\.1 \. Declaration of policy; requirements for home instruction of children\./;
+  const a=old.match(heading),b=body.match(heading);
+  const valid=m=>{
+   const d=new Date(Date.UTC(+m[3],+m[1]-1,+m[2]));
+   return d.getUTCFullYear()===+m[3]&&d.getUTCMonth()===+m[1]-1&&d.getUTCDate()===+m[2];
+  };
+  if(a&&b&&valid(a)&&valid(b)&&a.index===b.index&&old.replace(heading,b[0])===body)
+   return {urgent:false,before_text:a[0],after_text:b[0],detail:"Virginia chapter heading date only. Registrar review required"};
+ }
  if(sourceId==="US-WV-KB" && old!==body && [old,body].every(t=>t.includes("18-8-1")&&/home instruction/i.test(t))){
   const timing=/Loading Articles 0\.[0-9]{5,20} Bill History/;
   const a=old.match(timing), b=body.match(timing);
@@ -242,4 +253,5 @@ export async function inspect(s,request=fetch){
   return {...row,detail};
  }
 }
+
 

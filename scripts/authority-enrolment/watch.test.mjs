@@ -147,3 +147,15 @@ test("Georgia accepts only the exact official embedded article",async()=>{
  for(const get of [serve("/other"),serve(undefined,"School ".repeat(100)),serve(undefined,content,"Access denied")])assert.equal((await inspect(s,get)).digest,undefined);
  assert.equal((await inspect({...s,version:3},serve())).digest,undefined);
 });
+
+test("Virginia heading dates require review and cannot hide a rule change",()=>{
+ const page=(date,days=15)=>"Chapter 14. Pupils "+date+" § 22.1-254.1 . Declaration of policy; requirements for home instruction of children. Must report within "+days+" days.";
+ const a=page("12/21/2026"),b=page("12/22/2026");
+ const result=compare(a,b,"US-VA-KB");
+ assert.match(result.detail,/heading date only.*Registrar review/);
+ assert.equal(result.urgent,false);
+ assert.notEqual(result.before_text,result.after_text);
+ assert.equal(compare(a,page("12/22/2026",16),"US-VA-KB").urgent,true);
+ for(const [before,after,id] of [[a,b,"US-NY-9"],[a,page("2/30/2026"),"US-VA-KB"],[a+"x".repeat(145000),b+"x".repeat(145000),"US-VA-KB"]])
+  assert.doesNotMatch(compare(before,after,id).detail,/heading date only/);
+});

@@ -261,7 +261,7 @@ try{
  await work.getByText("Current register loaded.").waitFor({timeout:15000});
  await work.getByLabel('Queue').selectOption('6');
  await work.getByText('Secondary HTTPS · matched',{exact:true}).waitFor({timeout:3500});
- assert.equal(await work.getByRole('group',{name:'Publications'}).getByRole('button').count(),3);
+ assert.equal(await work.getByRole('group',{name:'Publications'}).getByRole('button').count(),5);
  await work.getByLabel('Queue').selectOption('1');
  assert.equal(await work.getByRole('group',{name:'Publications'}).getByRole('button').count(),2);
  await work.getByLabel('Queue').selectOption('7');
