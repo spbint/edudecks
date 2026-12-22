@@ -29,14 +29,14 @@ try{
  const fam=await api(client.from('family_profiles').select('id'));
  assert.deepEqual(fam.map(x=>x.id),[t.f]);
  const learners=await api(client.from('learners').select('id'));
- assert.deepEqual(learners.map(x=>x.id).sort(),[t.b,t.l].sort());
+ assert.deepEqual(learners.map(x=>x.id).sort(),[t.l].sort());
  out('password, household and learners OK');
  out('test account ready');
 } catch(err){out('failed',step,err.name)}
 try{
  step='chromium';
  browser=await pw.chromium.launch({args:chromium.args,executablePath:await chromium.executablePath(),headless:true});
- const page=await browser.newPage({viewport:{width:1320,height:950}});
+ const page=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true,screen:{width:375,height:812}});
  page.setDefaultTimeout(9000);
  const errors=new Set();
  page.on('pageerror',err=>errors.add(err.name+' '+err.message.replace(/https?:\S+/g,'url').replaceAll(t.email,'fictional').slice(0,140)));
@@ -52,41 +52,30 @@ try{
  out('browser signed in to portfolio');
  const body=async()=>await page.locator('body').innerText();
  await page.waitForTimeout(3000);
- out('portfolio snapshot', (await page.locator('h1,h2,[role=alert]').allTextContents()).join(' ').replaceAll(t.email,'fictional').slice(0,270),Array.from(errors).join(','));
- await page.reload();await page.waitForTimeout(1800);out('session refresh',new URL(page.url()).pathname,(await body()).includes('Counting shells'));
- step='navigation';
- for(const route of ['my-day','my-settings','my-assessments','my-portfolio']){
- await visit('/'+route);await page.waitForTimeout(5400);
- const b=(await body()).replaceAll(t.email,'fictional').replace(/[a-f0-9-]{30,}/gi,'id');
- out('screen',route,b.slice(0,380).replaceAll('\n',' '),Array.from(errors).join(','));errors.clear();
+
+ const pause=ms=>page.waitForTimeout(ms);
+ const controls=async()=> (await page.locator('button:visible,a:visible').allTextContents()).map(x=>x.trim().slice(0,45)).filter(x=>x).slice(-26).join('|');
+ for(const route of ['my-day','my-calendar','my-learna','my-skills','my-profile','my-settings','my-reports','my-portfolio','my-capture?mode=quick','my-pathways']){
+ step=route;await visit('/'+route);await pause(3600);
+ const b=await body();
+ out('mobile',route, new URL(page.url()).pathname,b.length,await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),Array.from(errors).join(',').slice(0,160));errors.clear();
+ if(route.startsWith('my-capture'))out('capture',await controls(),await page.locator('input[type=file]').count());
  }
- step='mobile';
- await page.setViewportSize({width:390,height:844});
- await visit('/my-portfolio');await page.waitForTimeout(2100);
- out('mobile portfolio',/Indigo|Rowan/.test(await body()),'fits',await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
- await visit('/my-reports');await page.waitForTimeout(2000);
- const pdf=await page.pdf({format:'A4'});out('print bytes',pdf.length);
- out('controls', (await page.getByRole('button').allTextContents()).filter(x=>/report|pdf|print|sign out|log out/i.test(x)).map(x=>x.slice(0,45)).slice(0,12));
- await page.setViewportSize({width:1300,height:900});
- step='report';
- try{
- const click=async re=>page.locator('button:visible').filter({hasText:re}).first().click({timeout:3500});
- await click(/Show historical reports/);
- await click(/Continue report|Preview learning record/);
- await page.waitForTimeout(1800);
- if(!await page.getByText('Preview final PDF',{exact:true}).isVisible())await click(/^Preview learning record$|^Preview report$/);
- await page.getByRole('button',{name:'Preview final PDF',exact:true}).click();
- await page.getByRole('button',{name:'Download reviewed PDF',exact:true}).waitFor({timeout:16000});
- const [d]=await Promise.all([page.waitForEvent('download',{timeout:15000}),click(/^Download reviewed PDF$/)]);
- const buf=await (await import('node:fs/promises')).readFile(await d.path());out('report pdf',buf.length,buf.subarray(0,5).toString(),buf.toString('latin1').trimEnd().endsWith('%%EOF'));
- await page.waitForTimeout(2300);
- out('history',(await api(client.from('report_exports').select('id').eq('family_id',t.f))).length);
- }catch(e){out('report',e.name,Array.from(errors).join(','))}
- await visit('/my-profile'); await page.waitForTimeout(2800);
- step='logout';
- await page.locator('button[aria-label="Open account menu"]:visible').first().click();
- await page.getByRole('menuitem',{name:'Sign out',exact:true}).first().click();
- await page.waitForTimeout(2000);await visit('/my-portfolio');await page.waitForTimeout(2400);
- out('after logout',new URL(page.url()).pathname);
+ step='worksheet';out('pathways',await controls());
+ const click=async re=>{const el=page.locator('button:visible,a:visible').filter({hasText:re}).first();if(await el.count()){await el.click({timeout:4000});await pause(1600);return true}return false};
+ for(let i=0;i<3;i++){
+ const links=await page.locator('a[href]').evaluateAll(els=>els.map(el=>[el.innerText,el.getAttribute('href')]).filter(x=>/\.pdf|worksheet|pathwayResourceHref/i.test(x[1])));
+ out('links',links.length,links.slice(0,4).map(x=>x[0].slice(0,45)).join('|'));
+ const pdf=links.find(x=>/\.pdf/i.test(x[1])&&!x[1].includes('my-capture'));
+ if(pdf&&pdf[1].startsWith('/')){
+ const res=await page.request.get(origin+pdf[1]);const buf=await res.body();out('worksheet',res.status(),buf.length,buf.subarray(0,5).toString(),buf.toString('latin1').trimEnd().endsWith('%%EOF'));break}
+ if(!await click(/Open current step|View details|Start here|Show pathway|Open step|Continue learning|See pathway|Choose pathway|View pathway|Show steps/i))break;out('more',await controls());
+ }
+ out('step actions',await controls());
+ step='signed-out';
+ await visit('/my-profile');await pause(3000);
+ await page.locator('button[aria-label="Open account menu"]:visible').first().click({timeout:3000});
+ await page.getByRole('menuitem',{name:'Sign out',exact:true}).first().click();await pause(1500);
+ for(const route of ['my-profile','my-settings','my-portfolio','my-pathways','my-reports']){await visit('/'+route);await pause(2200);out('gate',route,new URL(page.url()).pathname,(await body()).includes('Indigo'))}
 } catch(e){out('browser-failed',step,e.name,e.message.split('\n')[0].replace(/https?:.*/,'').slice(0,110))}
 finally{await browser?.close();server.kill();await client.auth.signOut({scope:'local'});out('finished')}

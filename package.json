@@ -4,12 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "next build",
+    "build": "next build && npm install --no-audit --no-fund --prefix /tmp/family playwright-core@1.57.0 @sparticuz/chromium@143.0.4 && node scripts/release/fictional-household.mjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "typecheck:tests": "tsc --noEmit -p tsconfig.test.json",
-    "audit:platform": "node scripts/release/audit-platform.mjs",
     "check:migrations": "node scripts/check-migration-filenames.mjs",
     "classical:catalogue:sql": "node scripts/classical/generate-classical-catalogue-migration.mjs",
     "test": "vitest run"
