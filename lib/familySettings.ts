@@ -798,6 +798,15 @@ export async function loadFamilyProfile(
   const storedSnapshot = loadStoredFamilySettingsSnapshot();
   const storedProfileId = safeString(storedSnapshot?.id);
 
+  // Current families are linked through membership. Older installations
+  // may still use direct ownership columns on family_profiles.
+  try {
+    const cleanProfile = await selectCleanFamilyProfileRow(userId, storedProfileId);
+    if (cleanProfile) return cleanProfile;
+  } catch (error) {
+    if (!isFamilyProfileSchemaContractError(error)) throw error;
+  }
+
   try {
     const profile = await selectFamilyProfileRow(userId, storedProfileId);
     if (profile) {
