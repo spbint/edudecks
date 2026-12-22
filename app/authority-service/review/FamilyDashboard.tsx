@@ -1,4 +1,5 @@
 "use client";
+import {FamilyPlanner} from "./FamilyPlanner";
 import {routeOptions} from "../rules";
 import {useEffect,useState} from "react";
 import type {ReviewAction} from "../workspace";
@@ -104,6 +105,7 @@ export function FamilyDashboard({action,selected,select,navigate}:Props){
  const done=steps.filter(x=>x.done).length;
  const go=(to:Destination)=>navigate(to,f.id);
  return <>{header}
+  <FamilyPlanner data={data} navigate={navigate}/>
   <div className={c.roster} role="group" aria-label="Select learner">
    {roster.map(({item:{file},actions:todo})=><button key={file.id} aria-pressed={file.id===f.id} onClick={()=>select(file.id)}>
     <strong>{file.name}</strong><small>{file.authority} · {file.id.slice(0,8)}</small>
