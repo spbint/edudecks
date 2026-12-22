@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { privateLearningPath } from "@/lib/clean/privateLearningPath";
 import { isAuthorityServicePath } from "@/lib/authority-enrolment/privacy";
 import { AuthUserProvider } from "@/app/components/AuthUserProvider";
 import GoogleAnalyticsPageTracker from "@/app/components/GoogleAnalyticsPageTracker";
@@ -18,19 +19,22 @@ export default function ApplicationSurface({
   guidanceLauncher,
 }: { children: ReactNode; structuredData: ReactNode; guidanceLauncher: ReactNode }) {
   const pathname = usePathname();
-  const authority = isAuthorityServicePath(pathname) || pathname === "/learning-preview" || pathname === "/learning-preview/";
-  const [initialAuthority] = useState(authority);
-  const crossedBoundary = pathname !== null && authority !== initialAuthority;
+  const authority = isAuthorityServicePath(pathname);
+  const studio=pathname==="/learning-preview" || pathname==="/learning-preview/";
+  const boundary=authority?"authority":studio?"studio":privateLearningPath(pathname)?"family":"public";
+  const [initialBoundary]=useState(boundary);
+  const crossedBoundary=pathname!==null && boundary!==initialBoundary;
   useEffect(() => {
     // Installed scripts and a CSP belong to a document, even after a client
     // navigation. A future Next Link must also cross this boundary by document.
     if (crossedBoundary) window.location.reload();
   }, [crossedBoundary]);
   if (crossedBoundary) return null;
-  if (!pathname || authority) return <>{children}</>;
+  if (!pathname || authority || studio) return <>{children}</>;
 
   return (
     <>
+      {boundary==="public"&&<>
       {structuredData}
       <script
         async
@@ -63,6 +67,7 @@ export default function ApplicationSurface({
       <Suspense fallback={null}>
         <MetaPixel />
       </Suspense>
+      </>}
       <AuthUserProvider>
         <GuidanceProvider>
           <Suspense fallback={<div />}>{children}</Suspense>
