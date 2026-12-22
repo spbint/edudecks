@@ -11,6 +11,7 @@ jobs:
     steps:
       - name: Read public publications
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
           python3 - <<'PY'
           import re,subprocess,json,hashlib,html,urllib.parse,shutil
           def emit(*a):print('PUBLICATION18 '+json.dumps(a),flush=True)
@@ -35,5 +36,5 @@ jobs:
               b,final=fetch(url)
               if not b:continue
               s=' '.join(read(b).split())
-              emit(final,len(b),hashlib.sha256(b).hexdigest(),s[:185],s[-300:], [s[max(0,m.start()-40):m.end()+105] for m in list(re.finditer(r'875 hours|effective date|takes effect|Published [0-9]|EDU-13-21-00014-A|100\.10 and 175\.5|public act no. 26-37',s,re.I))[:9]])
+              emit(final,len(b),hashlib.sha256(b).hexdigest(),s[:320],s[-300:], [s[max(0,m.start()-40):m.end()+105] for m in list(re.finditer(r'875 hours|effective date|takes effect|Published [0-9]|EDU-13-21-00014-A|100\.10 and 175\.5|public act no. 26-37',s,re.I))[:9]])
           PY
