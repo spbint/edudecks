@@ -5,7 +5,7 @@ import { familyReturnPath } from "./lib/auth/familyReturnPath";
 
 // The authority pages are dynamic so their Next bootstrap scripts can receive a per-request nonce.
 export const config = {
-  matcher: ["/authority-service/:path*", "/api/authority-service/:path*", "/my-day", "/my-capture", "/my-pathways", "/my-portfolio", "/my-reports", "/my-calendar", "/my-skills", "/my-settings", "/my-profile"],
+  matcher: ["/authority-service/:path*", "/api/authority-service/:path*", "/my-assessments","/my-community","/my-outputs","/my-programs","/my-day", "/my-capture", "/my-pathways", "/my-portfolio", "/my-reports", "/my-calendar", "/my-skills", "/my-settings", "/my-profile"],
 };
 
 export function proxy(request: NextRequest) {

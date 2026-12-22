@@ -1,5 +1,5 @@
 // The layout also checks the header on requests outside the proxy matcher.
-const routes=new Set(["/my-day","/my-capture","/my-pathways","/my-portfolio","/my-reports","/my-calendar","/my-skills","/my-settings","/my-profile"]);
+const routes=new Set(["/my-assessments","/my-community","/my-outputs","/my-programs","/my-day","/my-capture","/my-pathways","/my-portfolio","/my-reports","/my-calendar","/my-skills","/my-settings","/my-profile"]);
 export function familyReturnPath(raw:string|null){
  if(!raw||raw.length>4096||/[\\#\u0000-\u001f]/.test(raw))return "/my-day";
  const [path,query]=raw.split("?",2);
