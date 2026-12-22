@@ -32,16 +32,9 @@ jobs:
                   return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
               return clean(b.decode('utf8','ignore'))
           
-          for p in ['statutes/statutes/118.pdf','1989/related/acts/336.pdf','1983/related/acts/512.pdf','statutes/statutes/991.pdf']:
+          for p in ['1983/related/acts/36.pdf','2013/related/acts/5.pdf','1983/statutes/statutes/991.pdf','1983/statutes/statutes/118.pdf']:
               b,u=fetch('https://docs.legis.wisconsin.gov/'+p)
+              if not b:continue
               s=' '.join(read(b).split())
-              if p.endswith('118.pdf'):
-                  s=s[s.index('118.165 Private schools. (1)'):]
-                  emit(p,s[s.index('History:'):s.index('History:')+230])
-              elif p.endswith('336.pdf'):
-                  emit(p,[s[m.start()-70:m.end()+120] for m in re.finditer(r'118\s*\.\s*165\b',s)])
-              elif p.endswith('512.pdf'):
-                  emit(p,s[:480], [s[m.start()-55:m.end()+98] for m in re.finditer('effective|takes effect|publication',s,re.I)])
-              else:
-                  emit(p,[s[m.start():m.end()+290] for m in re.finditer(r'991\.11\b',s)][:3])
+              emit(p,s[:180],[s[m.start()-32:m.end()+340] for m in re.finditer(r'991\s*\.\s*11\b|118\s*\.\s*165\s+Private schools|day after',s,re.I)][:5])
           PY
