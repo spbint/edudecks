@@ -1,5 +1,3 @@
-import {pathwaysCheck} from "./pathways-check.mjs";
-import {configurationCheck} from "./configuration-check.mjs";
 import {tasCheck} from "./tas-check.mjs";
 import {requestDefaults,sentGuidance} from "../../../app/authority-service/framework.ts";
 import {summariseRoster} from "../../../app/authority-service/overview.ts";
@@ -32,37 +30,7 @@ const migrations=[
 '20261218110000_governance_case_record',
 '20261218123000_governance_workflow',
 '20261218140000_governance_assurance',
-'20261220090000_governance_tas_cases',
-'20261220140000_tas_intake',
-'20261220160000_governance_case_routing',
-'20261220180000_governance_lifecycle',
-'20261220200000_governance_rules',
-'20261220220000_governance_jurisdictions',
-'20261220230000_governance_configuration',
-'20261221000000_governance_pathways',
-'20261221010000_governance_family',
-'20261221020000_governance_evidence_map',
-'20261221030000_governance_assessment',
-'20261221040000_governance_monitoring',
-'20261221050000_governance_executive',
-'20261221060000_governance_changes',
-'20261221070000_governance_surveillance',
-'20261221071000_governance_watch_targets',
-'20261221080000_governance_knowledge',
-'20261221081000_governance_manual_checks',
-'20261221090000_governance_harmonisation',
-'20261221100000_governance_australia',
-'20261221110000_governance_uk',
-'20261221120000_governance_us_oversight',
-'20261221130000_governance_us_assessment',
-'20261221140000_governance_us_notification',
-'20261221141000_governance_us_filing_sources',
-'20261221150000_governance_us_independent',
-'20261221160000_governance_us_completion',
-'20261221170000_governance_regulatory_assurance',
-'20261221180000_governance_four_frameworks',
-'20261221190000_governance_source_resilience',
-'20261221200000_governance_statutory_audit'];
+'20261220090000_governance_tas_cases'];
 let db,auth,rest;
 const pass=label=>console.log("PASS",label);
 const id=()=>uuid();
@@ -93,32 +61,6 @@ try{
   await db.exec(/^begin;/im.test(src)?src:'begin;\n'+src+'\ncommit;');
  }
  pass(migrations.length+' Governance migrations applied to disposable PostgreSQL');
- await db.exec(sql('routing-check.sql'));pass('Routing and closure isolation');
- await db.exec(sql('lifecycle-check.sql'));pass('Lifecycle history and transitions');
- await db.exec(sql('rules-check.sql'));pass('Compliance rules and snapshots');
- await db.exec(sql('jurisdictions-check.sql'));pass('Jurisdiction register and source versions');
- await db.exec(sql('configuration-check.sql'));pass('Configuration review and isolation');
- await db.exec(sql('pathways-check.sql'));pass('Pathways and learner isolation');
- await db.exec(sql('family-check.sql'));pass('Family guidance and dashboard access');
- await db.exec(sql('evidence-map-check.sql'));pass('Evidence mapping grants and anonymous denial');
- await db.exec(sql('assessment-check.sql'));pass('Assessment access and action boundary');
- await db.exec(sql('monitoring-check.sql'));pass('Monitoring signals and support boundaries');
- await db.exec(sql('executive-check.sql'));pass('Executive suppression, outcomes and forecasts');
- await db.exec(sql('changes-check.sql'));pass('Legislative change checks');
- await db.exec(sql('watch-check.sql'));pass('Surveillance checks');
- await db.exec(sql('knowledge-check.sql'));pass('Coverage checks');
- await db.exec(sql('harmonisation-check.sql'));pass('Harmonisation checks');
- await db.exec(sql('australia-check.sql'));pass('Australian coverage checks');
- await db.exec(sql('uk-check.sql'));pass('UK coverage checks');
- await db.exec(sql('us-oversight-check.sql'));pass('US oversight checks');
- await db.exec(sql('us-assessment-check.sql'));pass('US assessment checks');
- await db.exec(sql('us-notification-check.sql'));pass('US notification checks');
- await db.exec(sql('us-independent-check.sql'));pass('US independent checks');
- await db.exec(sql('us-completion-check.sql'));pass('US completion checks');
- await db.exec(sql('regulatory-check.sql'));pass('International assurance');
- await db.exec(sql('four-frameworks-check.sql'));pass('Four framework checks');
- await db.exec(sql('resilience-check.sql'));pass('Source resilience');
- await db.exec(sql('statutory-check.sql'));pass('Statutory audit');
  const assurance=who=>rpc(who.registrar,'assurance',{p_authority_id:who.org});
  for(const command of ['update authority_enrolment_private.workflow_rules set revision=revision',
    'delete from authority_enrolment_private.workflow_rules','truncate authority_enrolment_private.workflow_rules'])
@@ -158,28 +100,6 @@ try{
   return {tag,org,child,fam,entry,stamp,manage,...users};
  }
  const offices=[await createOffice('north'),await createOffice('south')];
- {
-  const [a,b]=offices;
-  const catalogue=x=>rpc(x.registrar,'rule_preview',{p_authority_id:x.org});
-  const change=(who,seq,op,region=null,key=null)=>rpc(who,'legislative_change',{
-   p_authority_id:a.org,p_expected:seq,p_operation:op,p_jurisdiction:region,p_source_id:key,p_version:key?1:null});
-  for(const who of [a.guardian,a.officer,b.registrar,a.registrar.beforeMfa])await denied(change(who,0,'map','AU-TAS'));
-  await denied(change(a.registrar,0,'map','US-XX'),['22023']);
-  await change(a.registrar,0,'map','AU-TAS');
-  await denied(change(a.registrar,0,'clear'),['PT409']);
-  assert.equal((await catalogue(a)).directory.mapped,'AU-TAS');
-  assert.equal((await catalogue(b)).directory.mapped,null);
-  await denied(change(a.registrar,1,'checked','GB-ENG','GB-ENG-7'),['22023']);
-  await change(a.registrar,1,'flag','AU-TAS','AU-TAS-1');
-  const saved=await rpc(a.registrar,'rule_preview',{p_authority_id:a.org,p_command:'save',p_profile:'AU-TAS',p_revision:1,p_day:'2027-01-01'});
-  assert.equal(saved.result.enforceable,false);
-  assert.equal(saved.result.sources[0].operation,'flag');
-  assert.equal((await catalogue(b)).history.length,0);
-  await configurationCheck({a,b,rpc,denied});
-  await change(a.registrar,2,'clear');
-  assert.equal((await catalogue(a)).directory.mapped,null);
-  pass('Registrar mapping, version conflicts, watch items and isolated snapshots');
- }
 
  const workerKey=randomBytes(32).toString('hex');
  await db.query("insert into authority_enrolment_private.notification_worker(verifier) values(sha256(convert_to($1,'UTF8')))",[workerKey]);
@@ -259,26 +179,12 @@ try{
   await denied(rpc(y.guardian,'claim_invitation',claim));
   assert.equal(await rpc(guardian,'claim_invitation',claim),eid);
   await denied(rpc(guardian,'claim_invitation',claim));
-  const pilotInvite=await rpc(officer,'open_enrolment',{...params,p_request_id:id()});
-  const pilotId=x.pilotId=await rpc(guardian,'claim_invitation',{p_token:pilotInvite.invitation_token});
-  const pilotOffice={...x,eid:pilotId};
   if(process.argv.includes("--tas-browser")&&tag==="north"){
    const {tasBrowser}=await import("./tas-browser.mjs");
-   await tasBrowser({x:pilotOffice,db,auth,rest});
-  }else await tasCheck({x:pilotOffice,y,db,rpc,denied});
-  const pilot=(await stats()).pilot;
-  assert.equal(pilot.total,1);
-  assert.equal(pilot.registered,tag==='north'?1:0);
-  assert.equal(pilot.refused,tag==='south'?1:0);
-  assert.equal((await figures()).files,1);
-  assert.equal((await assurance(x)).uncovered,0);
-  await denied(rpc(guardian,'registration',{p_authority_id:null,p_id:pilotId,p_action:'read'}));
-  const links=await rpc(guardian,'my_workspaces');
-  assert.deepEqual(links.guardian_enrolments.map(i=>i.id),[eid]);
-  assert.deepEqual(links.tasmania_enrolments.map(i=>i.id),[pilotId]);
+   await tasBrowser({x,db,auth,rest});
+  }else await tasCheck({x,y,db,rpc,denied});
   pass(tag+' persistent fictional applications, independent advice, decisions and notices');
   const future=n=>new Date(Date.now()+86400000*n).toISOString().slice(0,10);
-  await pathwaysCheck({x,y,rpc,denied,future});pass(tag+' learner pathways and independent reconsideration');
   for(const who of [officer.beforeMfa,y.guardian,y.officer,registrar])await denied(chat(who));
   await denied(chat(guardian,'note',{body:'private'}));
   const note=(await chat(officer,'note',{body:'Officer only'})).history[0];
@@ -328,13 +234,9 @@ try{
   assert.ok(await task('apply',registrar));
   assert.equal(await task('apply'),undefined);
   assert.equal((await task('cycle')).target,future(21));
-  // Backdate the fixture at insertion. Historical registration events are immutable.
-  await db.query(`insert into authority_enrolment_private.registration_events
-    (enrolment_id,seq,action,actor,capacity,occurred,message,deadline,framework,authority_name,learner)
-    select enrolment_id,2,'intervene',$2,'officer',now()-interval '2 days','Follow up',
-     (now() at time zone 'UTC')::date-1,framework,authority_name,learner
-    from authority_enrolment_private.registration_events where enrolment_id=$1 and seq=1`,[eid,officer.uid]);
+  await registration(officer,'intervene',1,future(7));
   assert.equal((await figures()).waiting,1);
+  await db.query("update authority_enrolment_private.registration_events set deadline=(now() at time zone 'UTC')::date-1 where enrolment_id=$1 and seq=2",[eid]);
   assert.ok((await task('intervention',registrar)).escalated);
   assert.equal(await task('apply',registrar),undefined);
   assert.equal((await figures()).overdue,1);
@@ -352,47 +254,8 @@ try{
   assert.equal(await task('prepare'),undefined);
   assert.ok(renewed.history.every(h=>!('actor' in h)));
   const pending=(await list(guardian)).items[0];
-  const monitor=(who=officer,p_command='read',p_data={},p_id=eid)=>rpc(who,'monitoring',{p_authority_id:org,p_command,p_id,p_data});
-  for(const user of [guardian,officer.beforeMfa,y.registrar,successor])await denied(monitor(user));
-  await denied(monitor(registrar,'read',{},pilotId));
-  const limits={version:0,settings:{warning:30,capacity:30,window:180,occurrences:2}};
-  await denied(monitor(officer,'settings',limits,null));
-  await monitor(registrar,'settings',limits,null);
-  await denied(monitor(admin,'settings',limits,null),['PT409']);
-  const board=await monitor(registrar,'list',{},null);
-  assert.deepEqual(board.cases.map(c=>c.id),[eid]);
-  assert.ok(board.cases[0].signals.some(s=>s.kind==='renewal'));
-  assert.ok(!JSON.stringify(board).includes('fictional statement'));
-  const noteData={reason:'Local support decision',date:future(4),token:(await monitor()).token};
-  await monitor(officer,'watch',noteData);
-  await denied(monitor(officer,'support',noteData),['PT409']);
-  await monitor(officer,'support',{...noteData,token:(await monitor()).token});
-  await monitor(officer,'refer',{...noteData,token:(await monitor()).token});
-  const referred=await monitor();
-  assert.equal(referred.cases[0].priority,3);
-  assert.deepEqual(referred.actions,[]);
-  await denied(monitor(officer,'resolve',{...noteData,token:referred.token}));
-  await monitor(registrar,'resolve',{reason:'Local support completed',token:(await monitor(registrar)).token});
-  const closedSupport=await monitor();
-  assert.equal(closedSupport.history.length,4);
-  assert.ok(closedSupport.cases[0].signals.some(s=>s.kind==='condition'));
-  assert.ok(!JSON.stringify(await rpc(guardian,'family_dashboard')).includes(noteData.reason));
-  pass(tag+' monitoring thresholds, referral control and separate support history');
   assert.equal(pending.pending,'renew');assert.equal(pending.outcome,'conditional');
   assert.equal(pending.expiry,future(30));
-  const briefing=(who=registrar,p_format='view')=>rpc(who,'executive',{p_authority_id:org,p_format});
-  for(const who of [y.registrar,officer,guardian,registrar.beforeMfa])await denied(briefing(who));
-  const masked=await briefing();
-  assert.equal(masked.summary.files,null);
-  assert.equal(masked.regions,null);
-  assert.equal(masked.trend.length,6);
-  assert.equal(masked.forecast.length,3);
-  for(const marker of [eid,guardian.email,officer.email,'fictional statement'])assert.ok(!JSON.stringify(masked).includes(marker));
-  const printed=await briefing(registrar,'print');
-  assert.ok(printed.reference);
-  assert.deepEqual(printed.summary,masked.summary);
-  await denied(db.exec('delete from authority_enrolment_private.executive_exports'),['PT409']);
-  pass(tag+' executive access, suppression and export record');
   const snapshot=await stats();
   const all=snapshot.rows.find(r=>r.kind==='all');
   assert.equal(all.conditional,1);
@@ -407,16 +270,11 @@ try{
   assert.ok(!JSON.stringify(snapshot).includes('fictional statement'));
   for(const kind of ['region','officer','cohort'])assert.equal(snapshot.rows.find(r=>r.kind===kind).files,1);
   await denied(registration(registrar,'approve',6,future(29)),['PT409']);
-  assert.ok(await task('condition',registrar));
-  await denied(registration(officer,'verify',6));
-  await denied(registration(registrar,'approve',6,future(365)),['PT409']);
-  await registration(registrar,'verify',6);
-  assert.equal((await figures()).checks_open,0);
-  const competing=await Promise.allSettled([registration(registrar,'approve',7,future(365)),registration(admin,'approve',7,future(365))]);
+  const competing=await Promise.allSettled([registration(registrar,'approve',6,future(365)),registration(admin,'approve',6,future(365))]);
   assert.equal(competing.filter(x=>x.status==='fulfilled').length,1);
   const events=(await registration(registrar)).history;
-  assert.equal(events.length,8);assert.ok([admin.uid,registrar.uid].includes(events[0].actor));
-  assert.equal(events[2].action,'renew');assert.equal(events[3].conditions,'Provide a term update');
+  assert.equal(events.length,7);assert.ok([admin.uid,registrar.uid].includes(events[0].actor));
+  assert.equal(events[1].action,'renew');assert.equal(events[2].conditions,'Provide a term update');
   assert.equal((await list(officer)).items[0].outcome,'approve');
   pass(tag+' registration, interventions, conditional decision, renewal and concurrent approval');
   const proposal=await rpc(guardian,'propose_pairing',{p_enrolment:eid,p_family:x.fam,p_child:x.child});
@@ -449,48 +307,19 @@ try{
   const share={...key,p_version:1,p_key:id(),p_child:x.child,p_sources:[{id:'e'+x.entry,updatedAt:x.stamp.updated_at}],p_statement:tag+' response',
     p_samples:[{title:'Place value',body:tag+' sample',observed_on:x.stamp.observed_on}],p_files:[]};
   await denied(rpc(guardian,'review_share',{...share,p_child:y.child}),['PT409','42501']);
-  const context=()=>rpc(guardian,'evidence_context',{p_id:eid});
-  for(const user of [officer,registrar,y.guardian])await denied(rpc(user,'evidence_context',{p_id:eid}));
-  await denied(rpc(guardian,'evidence_context',{p_id:pilotId}));
-  const mapped=await context();
-  assert.equal(mapped.child,x.child);
-  assert.equal(mapped.review.version,1);
-  assert.ok(!JSON.stringify(mapped).includes('PRIVATE JOURNAL'));
-  const entries=await rpc(guardian,'review_samples',{...key,p_learner_id:mapped.child});
-  assert.equal(entries.length,1);
-  assert.equal(entries[0].id,x.entry);
-  const submitMap=overrides=>rpc(guardian,'share_evidence_map',{p_id:eid,p_token:mapped.token,p_key:share.p_key,
-    p_sources:[{id:'e'+x.entry,updatedAt:entries[0].updated_at}],p_statement:share.p_statement,p_samples:share.p_samples,...overrides});
-  await denied(submitMap({p_token:{...mapped.token,version:0}}),['PT409']);
-  await denied(submitMap({p_sources:[{id:'e'+y.entry,updatedAt:entries[0].updated_at}]}),['PT409']);
-  if(tag==='north'){
-   assert.equal((await submitMap({})).version,2);
-   await denied(submitMap({}),['PT409']);
-  }else{
-   assert.equal((await rpc(guardian,'review_share',share)).version,2);
-   assert.equal((await rpc(guardian,'review_share',share)).version,2);
-  }
-  assert.deepEqual((await context()).prior,[x.entry]);
+  assert.equal((await rpc(guardian,'review_share',share)).version,2);
+  assert.equal((await rpc(guardian,'review_share',share)).version,2);
   assert.equal((await figures()).ready,1);
   await checkMail('submit',officer.email);
   assert.equal(await task('evidence',registrar),undefined);
   assert.equal((await task('assess')).due,future(21));
-  const assess=(who,p_version,opts={})=>rpc(who,'review_assessment',{p_authority_id:org,p_enrolment_id:eid,p_version,...opts});
-  for(const user of [guardian,officer.beforeMfa,y.officer,registrar,successor])await denied(assess(user,2));
-  const assessment=await assess(officer,2);
-  assert.equal(assessment.projection,null);
-  assert.ok(!JSON.stringify(assessment).includes('PRIVATE JOURNAL'));
-  const question={p_action:'question',p_key:id(),p_data:{text:'What changed?'},p_token:assessment.token};
-  await denied(assess(officer,2,{...question,p_token:{}}),['PT409']);
-  assert.equal((await assess(officer,2,question)).version,3);
-  assert.equal((await assess(officer,2,question)).version,3);
+  await write(officer,'question',2,{text:'What changed?'});
   assert.equal((await figures()).late,0);
   assert.equal((await task('clarify')).due,future(21));
   await checkMail('question',guardian.email);
   await write(guardian,'reply',3,{text:'Independent grouping.'});
   const read=who=>rpc(who,'review_read',key);
   const before=await read(officer);
-  const beforeTransfer=await assess(officer,4);
   assert.equal(before.version,4);
   assert.equal((await x.manage('read',{},supervisor)).open,1);
   for(const user of [y.officer,y.guardian,y.registrar,y.admin,admin,registrar,supervisor,successor,officer.beforeMfa]){
@@ -527,13 +356,9 @@ try{
   const from=roster.staff.find(s=>s.id===officer.uid);
   const move=await x.manage('handover',{version:roster.version,user:officer.uid,to:successor.uid,count:1,batch:from.batch});
   assert.equal(move.moved,1);
-  await denied(rpc(officer,'tas_cases',{p_id:pilotId,p_action:'read'}));
-  assert.equal((await stats()).pilot.blocked,1);
-  await rpc(registrar,'reassign_enrolment',{p_enrolment_id:pilotId,p_new_officer_id:successor.uid,p_expected_revision:0});
-  assert.equal((await rpc(successor,'tas_cases',{p_id:pilotId,p_action:'read'})).role,'officer');
+  await denied(rpc(officer,'tas_cases',{p_id:eid,p_action:'read'}));
+  assert.equal((await rpc(successor,'tas_cases',{p_id:eid,p_action:'read'})).role,'officer');
   await denied(read(officer));
-  await denied(monitor(officer));
-  assert.equal((await monitor(successor)).history.length,4);
   await denied(flow());
   assert.ok(await task('follow',successor));
   await denied(caseFile(officer));
@@ -560,16 +385,12 @@ try{
   await assert.rejects(db.query('delete from authority_enrolment_private.visit_events where enrolment_id=$1',[eid]),e=>e.code==='PT409');
   pass(tag+' visit schedule, race, checklist, evidence, corrective plan, follow-up, reassignment and preserved history');
   await denied(registration(officer));
-  assert.equal((await registration(successor)).history.length,8);
+  assert.equal((await registration(successor)).history.length,7);
   await checkMail('reply',successor.email);
   const finding=tag==='north'?'sufficient':'visit';
   const outcome={finding,reason:sentGuidance(sent)[finding]+' · '+tag+' review finding'};
   await denied(write(officer,'record',4,outcome));
-  const decision={p_action:'record',p_data:outcome,p_key:id(),p_token:beforeTransfer.token};
-  await denied(assess(officer,4,decision));
-  await denied(assess(successor,4,decision),['PT409']);
-  const currentAssessment=await assess(successor,4);
-  assert.equal((await assess(successor,4,{...decision,p_token:currentAssessment.token})).version,5);
+  await write(successor,'record',4,outcome);
   await checkMail('record',guardian.email);
   pass(tag+' notification routing and acknowledgement before and after transfer');
   assert.ok((await task('cycle',successor)).due>future(160));
@@ -580,15 +401,6 @@ try{
   assert.equal(finalCase.visits.length,8);
   assert.equal(finalCase.assignment,rev);
   assert.ok(finalCase.enrolment.some(e=>e.action==='reassigned'));
-  await denied(registration(guardian,'suspend',8));
-  await registration(registrar,'suspend',8);
-  assert.equal((await figures()).current_count,0);
-  await denied(registration(guardian,'renew',9),['PT409']);
-  await registration(registrar,'resume',9);
-  await registration(registrar,'close',10);
-  assert.equal((await figures()).registration_closed,1);
-  await registration(registrar,'reopen',11);
-  assert.equal((await figures()).current_count,1);
   pass(tag+' single case, scoped evidence, messages, registration, visits and handover');
   const record=await read(successor);
   assert.equal(record.version,5);
@@ -632,13 +444,12 @@ try{
 
  if(process.argv.includes('--browser'))await (await import('./browser.mjs')).browserCheck(offices,rpc);
  const [held,other]=offices;
- await db.query("insert into authority_enrolment_private.review_holds(enrolment_id,reason) values($1,'validation'),($2,'validation')",[held.eid,held.pilotId]);
+ await db.query("insert into authority_enrolment_private.review_holds(enrolment_id,reason) values($1,'validation')",[held.eid]);
  for(const user of [held.guardian,held.successor]){
   assert.deepEqual(await rpc(user,'review_queue'),[]);
   await denied(rpc(user,'review_read',{p_enrolment_id:held.eid}));
   await denied(rpc(user,'review_files',{p_enrolment_id:held.eid,p_revision:2}));
  }
- for(const who of [held.successor,held.registrar])assert.deepEqual((await rpc(who,'monitoring',{p_authority_id:held.org})).cases,[]);
  for(const who of [held.successor,held.registrar])assert.deepEqual((await rpc(who,'workflow',{p_authority_id:held.org})).tasks,[]);
  await denied(rpc(held.successor,'case_record',{p_authority_id:held.org,p_id:held.eid}));
  await denied(rpc(held.guardian,'correspondence',{p_authority_id:null,p_id:held.eid,p_command:'read'}));
@@ -650,7 +461,7 @@ try{
  await denied(rpc(held.registrar,'review_audit',{p_enrolment_id:held.eid}));
  const restricted=await assurance(held);
  assert.equal(restricted.checked+restricted.threads+restricted.attachments+restricted.reviews,0);
- for(const u of [held.guardian,held.registrar,held.successor,held.council])await denied(rpc(u,'tas_cases',{p_id:held.pilotId,p_action:'read'}));
+ for(const u of [held.guardian,held.registrar,held.successor,held.council])await denied(rpc(u,'tas_cases',{p_id:held.eid,p_action:'read'}));
  const current=await rpc(other.successor,'review_read',{p_enrolment_id:other.eid});
  assert.equal(current.version,process.argv.includes('--browser')?8:5);
  assert.equal(current.seals[2],other.detail.record.seals[2]);
@@ -669,7 +480,7 @@ try{
    (select jsonb_agg(encode(digest,'hex') order by revision) from authority_enrolment_private.revision_seals where enrolment_id=e.id) seals
    from authority_enrolment_private.enrolments e order by e.id`)).rows;
  const original=await manifest();
- assert.equal(original.length,4);
+ assert.equal(original.length,2);
  await rest.close();rest=null;
  await db.restoreCopy();
  assert.deepEqual(await manifest(),original);
@@ -677,7 +488,7 @@ try{
  assert.equal((await assurance(other)).missing,0);
  assert.equal((await assurance(held)).checked,0);
  await denied(rpc(other.successor,'assurance',{p_authority_id:other.org}));
- assert.equal((await rpc(other.guardian,'tas_cases',{p_id:other.pilotId,p_action:'read'})).history.at(-1).details.supplement,'Final wording');
+ assert.equal((await rpc(other.guardian,'tas_cases',{p_id:other.eid,p_action:'read'})).history.at(-1).details.supplement,'Final wording');
  const recovered=await rpc(other.guardian,'review_read',{p_enrolment_id:other.eid});
  assert.deepEqual(recovered.seals,current.seals);
  assert.deepEqual(recovered.events,current.events);

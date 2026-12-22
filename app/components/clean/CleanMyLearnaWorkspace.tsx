@@ -1,15 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import {helpNodes,readHelp} from "./learning-studio/progress";
-import {familyCycles} from "./learning-studio/familyCycles";
-import {resolveStudio} from "./learning-studio/navigation";
-import FamilyWeek from "./learning-studio/FamilyWeek";
-import type {Destination} from "./learning-studio/week";
-import {loadWeek} from "./learning-studio/loadWeek";
-import Studio from "./learning-studio/Studio";
-import {individual,type Goal,type Sample} from "./learning-studio/model";
-import {encodePathwayContextNodeIds} from "@/lib/clean/evidence/curriculumContext";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCleanFamilyWorkspace } from "@/app/components/clean/CleanFamilyWorkspaceProvider";
@@ -165,7 +156,7 @@ function candidateToNextStep(candidate: ReturnType<typeof selectCurrentLearningC
   };
 }
 
-function pathwayPath(learnerId: string, nextStep: Pick<NextStep,"subjectKey"|"strandKey"|"stageKey"|"pathwayStepId"> | null) {
+function pathwayPath(learnerId: string, nextStep: NextStep | null) {
   const params = new URLSearchParams();
   if (learnerId) params.set("learnerId", learnerId);
   if (nextStep) {
@@ -520,7 +511,6 @@ export default function CleanMyLearnaWorkspace() {
   const workspace = useCleanFamilyWorkspace();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [jump,setJump]=useState<(Destination&{scope:string;version:number})|undefined>();
   const [selectedLearnerId, setSelectedLearnerId] = useState("");
   const [entries, setEntries] = useState<CleanEvidenceEntry[]>([]);
   const [assessmentStatuses, setAssessmentStatuses] = useState<CleanAssessmentSkillStatus[]>([]);
@@ -555,14 +545,6 @@ export default function CleanMyLearnaWorkspace() {
   const pathname = usePathname();
   const pathwaysPathBase = pathname.startsWith("/clean-my-learna") ? "/clean-my-pathways" : "/my-pathways";
   const profileId = workspace.profile?.id ?? "";
-  const launch=useMemo(()=>resolveStudio(searchParams,
-    workspace.learners.filter(l=>l.familyId===profileId).map(l=>l.id),
-    id=>getAllPathwaySteps().some(s=>s.id===id)),[searchParams,profileId,workspace.learners]);
-  const requested=launch&&typeof launch==="object"?launch:undefined;
-  const requestedGoal=requested?.goal;
-  const appliedLaunch=useRef<string|undefined>(undefined);
-  const launchKey=requested?JSON.stringify([profileId,requested]):undefined;
-  const linkedGoal=useMemo(()=>requestedGoal?{goal:requestedGoal}:undefined,[requestedGoal]);
   const selectedLearner = workspace.learners.find((learner) => learner.id === selectedLearnerId) ?? null;
   const selectedLearnerName = learnerDisplayName(selectedLearner);
 
@@ -571,15 +553,11 @@ export default function CleanMyLearnaWorkspace() {
       setSelectedLearnerId("");
       return;
     }
-    if(appliedLaunch.current!==launchKey){
-      appliedLaunch.current=launchKey;
-      if(requested?.learner){setSelectedLearnerId(requested.learner);return}
-    }
     if (selectedLearnerId && workspace.learners.some((learner) => learner.id === selectedLearnerId)) return;
     const queryLearner = workspace.learners.find((learner) => learner.id === queryLearnerId);
     const defaultLearner = workspace.learners.find((learner) => learner.id === workspace.profile?.defaultLearnerId);
     setSelectedLearnerId(queryLearner?.id || defaultLearner?.id || workspace.learners[0]?.id || "");
-  }, [launchKey, requested?.learner, queryLearnerId, selectedLearnerId, workspace.learners, workspace.profile?.defaultLearnerId]);
+  }, [queryLearnerId, selectedLearnerId, workspace.learners, workspace.profile?.defaultLearnerId]);
 
   useEffect(() => {
     if (!selectedLearnerId) {
@@ -809,40 +787,6 @@ export default function CleanMyLearnaWorkspace() {
     }),
     [visibleAssessmentStatuses, visibleEntries],
   );
-  const cycles = useMemo(()=>familyCycles(profileId,selectedLearnerId),[profileId,selectedLearnerId]);
-  const studio = useMemo(()=>{
-    const goals=new Map<string,Goal>();
-    const samples:Sample[]=[];
-    const used=new Set<string>();
-    for(const step of summary.nextLearningSteps){
-      goals.set(step.pathwayStepId,{id:step.pathwayStepId,subject:step.subjectTitle,strand:step.strandTitle,
-        stage:step.stageTitle,title:step.stepTitle,description:step.stepDescription,reason:step.reason,
-        judgement:pathwayStepIndex.get(step.pathwayStepId)?.assessmentConfidence,href:pathwayPath(selectedLearnerId,step)});
-    }
-    if(requestedGoal&&!goals.has(requestedGoal)){
-      const step=getAllPathwaySteps().find(s=>s.id===requestedGoal);
-      if(step)goals.set(step.id,{id:step.id,title:step.stepTitle,description:step.stepDescription,
-        subject:step.subjectTitle,strand:step.strandTitle,stage:step.stageTitle,
-        judgement:pathwayStepIndex.get(step.id)?.assessmentConfidence,reason:"You opened this curriculum step directly.",
-        href:pathwayPath(selectedLearnerId,{subjectKey:step.subjectKey,strandKey:step.strandKey,stageKey:step.stageKey,pathwayStepId:step.id})});
-    }
-    for(const state of pathwayStepIndex.values()){
-      const step=state.registryItem;
-      const eligible=state.linkedEvidenceEntries.filter(entry=>individual(entry,profileId,selectedLearnerId));
-      if(!eligible.length&&!state.assessmentConfidence)continue;
-      if(!goals.has(step.id))goals.set(step.id,{id:step.id,title:step.stepTitle,description:step.stepDescription,
-        subject:step.subjectTitle,strand:step.strandTitle,stage:step.stageTitle,judgement:state.assessmentConfidence,
-        reason:eligible.length?"This step has linked portfolio work to revisit.":"This step has a saved assessment to revisit.",
-        href:pathwayPath(selectedLearnerId,{subjectKey:step.subjectKey,strandKey:step.strandKey,stageKey:step.stageKey,pathwayStepId:step.id})});
-      for(const entry of eligible){
-        if(used.has(entry.id))continue;
-        used.add(entry.id);
-        samples.push({id:entry.id,date:entry.observedOn,title:entry.title||step.stepTitle,text:entry.whatHappened,
-          goal:step.id,level:readHelp(step.id,entry.curriculumNodeIds),report:entry.includeInReport===true});
-      }
-    }
-    return {goals:Array.from(goals.values()),samples};
-  },[pathwayStepIndex,summary.nextLearningSteps,profileId,selectedLearnerId,requestedGoal]);
   const latestEntry = visibleEntries[0] ?? null;
   const latestJudgement = summary.progressJudgementObservations[0] ?? null;
   const readOnlyIntelligence = useMemo(
@@ -934,13 +878,9 @@ export default function CleanMyLearnaWorkspace() {
         ? { label: "Building", copy: "Your learning record is taking shape." }
         : { label: "Attention", copy: "A recent note or photo would make this learning picture clearer." };
 
-  const familyScope=JSON.stringify([workspace.currentUserId,profileId,workspace.learners.map(l=>l.id)]);
-  const destination=jump?.scope===familyScope&&jump.learner===selectedLearnerId?jump:undefined;
-  const handleLearnerChange = (learnerId: string, target?:Destination) => {
-    setJump(old=>target?{...target,scope:familyScope,version:(old?.version??0)+1}:undefined);
+  const handleLearnerChange = (learnerId: string) => {
     setSelectedLearnerId(learnerId);
     const params = new URLSearchParams(searchParams.toString());
-    params.delete("studio");params.delete("goal");params.delete("learnerId");
     if (learnerId) params.set("learner_id", learnerId);
     else params.delete("learner_id");
     router.replace(`/my-learna${params.toString() ? `?${params.toString()}` : ""}`);
@@ -980,8 +920,6 @@ export default function CleanMyLearnaWorkspace() {
     return <EmptyWorkspace title="Add a learner to begin" body="Add a learner before My Learna can show a personal learning story." href="/my-profile" label="Add a learner" />;
   }
 
-  if(launch==="unavailable")return <EmptyWorkspace title="Learning link unavailable" body="Choose a learner and curriculum step from your family workspace." href="/my-learna" label="Choose learner" />;
-  if(requested?.learner&&selectedLearnerId!==requested.learner)return <V2LoadingState title="Opening learner" body="Checking your learning records." />;
   return (
     <main aria-labelledby="my-learna-heading" data-my-learna-workspace="true" style={{ display: "grid", gap: 16, maxWidth: 1120, margin: "0 auto", minWidth: 0 }}>
       <style jsx global>{`
@@ -1012,36 +950,12 @@ export default function CleanMyLearnaWorkspace() {
           <span style={{ color: "#6c4df6", fontSize: 13, fontWeight: 800 }}>{entriesLoading ? "Refreshing recent records" : `${visibleEntries.length} learning records · ${summary.progressJudgementObservations.length} progress judgements`}</span>
         </aside>
       </section>
-      {profileId&&workspace.currentUserId&&!workspace.error&&!workspace.loading&&<FamilyWeek
-        initialOpen={requested?.view==="week"} key={familyScope}
-        people={workspace.learners.filter(l=>l.familyId===profileId).map(l=>({id:l.id,name:learnerDisplayName(l)}))}
-        load={id=>loadWeek(profileId,id)}
-        open={target=>handleLearnerChange(target.learner,target)}/>}
       <section aria-label="Learning intelligence loop" style={{ ...cardStyle, display: "grid", gap: 10 }}>
         <p style={{ margin: 0, color: "#64748b", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>The learning story</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 130px), 1fr))", gap: 8 }}>
           {LEARNING_INTELLIGENCE_LOOP.map((label) => <span key={label} style={{ padding: "9px 10px", borderRadius: 12, border: "1px solid #e2e8f0", background: "#f8fafc", color: "#334155", textAlign: "center", fontSize: 13, fontWeight: 800 }}>{label}</span>)}
         </div>
       </section>
-      {selectedLearner&&evidenceKey&&!workspace.error&&!entriesError&&!assessmentError&&!entriesLoading&&!assessmentLoading&&
-        loadedEvidenceKeyRef.current===evidenceKey&&loadedAssessmentKeyRef.current===evidenceKey&&
-        <Studio cycles={cycles} learnerId={selectedLearnerId} initialView={requested?.view} destination={destination??linkedGoal} key={JSON.stringify([workspace.currentUserId,evidenceKey,destination?.version,requested?.view,requestedGoal])} name={selectedLearnerName} {...studio} save={async note=>{
-          const step=pathwayStepIndex.get(note.goal)?.registryItem ?? getAllPathwaySteps().find(item=>item.id===note.goal);
-          if(!step||selectedLearner.familyId!==profileId||!studio.goals.some(g=>g.id===step.id))throw Error();
-          const context=buildPathwayCaptureContext({subjectKey:step.subjectKey,subjectLabel:step.subjectTitle,
-            pathwayKey:step.strandKey,pathwayLabel:step.strandTitle,stageKey:step.stageKey,stageLabel:step.stageTitle,
-            pathwayStepId:step.id,stepKey:step.stepKey,stepTitle:step.stepTitle,stepMeaning:step.stepDescription});
-          if(!context)throw Error();
-          const {saveUnifiedLearningCapture}=await import("@/lib/clean/evidence/unifiedCapture");
-          const result=await saveUnifiedLearningCapture({familyId:profileId,learnerId:selectedLearnerId,
-            learnerContext:{familyId:profileId,selectedLearnerId,sourceLearnerId:selectedLearnerId,sourceFamilyId:profileId,sourceType:"my-pathways",sourceId:step.id},
-            availableLearners:workspace.learners,activityDate:note.date,title:step.stepTitle,whatHappened:note.text,
-            learningArea:step.subjectTitle,subjectKey:step.subjectKey,strandKey:step.strandKey,stageKey:step.stageKey,
-            pathwayStepId:step.id,stepKey:step.stepKey,stepTitle:step.stepTitle,sourceType:"my-pathways",
-            curriculumNodeIds:encodePathwayContextNodeIds(helpNodes(step.id,note.level),context),includeInPortfolio:true,includeInReport:note.report});
-          if(result.entry.learnerId!==selectedLearnerId||result.entry.familyId!==profileId)throw Error();
-          if(loadedEvidenceKeyRef.current===evidenceKey)void reloadLearnerData({force:true});
-        }}/>}
       <WhereWeAreSection
         learnerName={selectedLearnerName}
         summaries={whereWeAreSummaries}

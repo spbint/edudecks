@@ -37,23 +37,3 @@ test("renewal preserves prior status and prevents duplicate requests",()=>{
  assert.equal(status(renewal,"2028-03-01"),"Expired · Renewal pending");
  assert.deepEqual(actions(renewal,"guardian"),[]);
 });
-test("condition verification gates a second decision and follows configured escalation",()=>{
- const f={...active,phase:"open",check_due:"2028-02-10",pending:"renew",escalated:true};
- assert.deepEqual(actions(f,"registrar"),["intervene","verify","suspend","close"]);
- assert.deepEqual(actions(f,"officer"),["intervene"]);
- assert.deepEqual(actions({...f,intervention:"respond"},"registrar"),["resolve","suspend"]);
- assert.ok(actions({...f,check_due:null},"registrar").includes("approve"));
- assert.ok(reminders(f,"2028-02-12").includes("Condition check overdue"));
- assert.ok(reminders(f,"2028-02-12").includes("Escalated for registrar review"));
-});
-test("paused registrations retain expiry and require the corresponding registrar action",()=>{
- for(const [phase,command] of [["suspended","resume"],["closed","reopen"]]){
-  const f={...active,phase,intervention:"intervene"};
-  assert.deepEqual(actions(f,"guardian"),[]);
-  assert.deepEqual(actions(f,"officer"),[]);
-  assert.deepEqual(actions(f,"registrar"),[command]);
-  assert.equal(status(f,"2029-01-01"),"Registration "+phase);
-  assert.deepEqual(reminders(f,"2029-01-01"),[]);
-  assert.equal(status({...f,phase:"open"},"2029-01-01"),"Expired");
- }
-});

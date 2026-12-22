@@ -1,5 +1,4 @@
 import type {Assistance} from "./progress";
-import type {CleanEvidenceEntry} from "@/lib/clean/evidence/types";
 
 export type Goal = {
  id:string; subject:string; strand:string; stage:string; title:string; description:string;
@@ -9,12 +8,6 @@ export type Sample = {level?:Assistance;id:string;date:string;title:string;text:
 export type Observation = {level?:Assistance;goal:string;date:string;text:string;report:boolean};
 export function validDay(day:string){
  return /^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day;
-}
-export function individual(entry:CleanEvidenceEntry,family:string,learner:string){
- return entry.verifiedIndividual===true&&!!family&&!!learner&&entry.familyId===family&&entry.learnerId===learner&&entry.includeInPortfolio===true
-  &&entry.participantLearnerCount===1
-  &&entry.participantLearnerIds?.length===1&&entry.participantLearnerIds[0]===learner
-  &&validDay(entry.observedOn)&&!!entry.whatHappened.trim();
 }
 export function timeline(samples:Sample[],goal:string,from:string,to:string){
  if(!validDay(from)||!validDay(to)||to<from)return [];

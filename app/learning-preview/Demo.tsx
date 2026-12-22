@@ -44,8 +44,11 @@ export default function Demo({query=""}:{query?:string}){
  if(start==="unavailable"||(requested?.goal&&!goals[name]?.some(g=>g.id===requested.goal)))return <main><p role="alert">Learning link unavailable</p><a href="/learning-preview">Choose a fictional learner</a></main>;
  return <main style={{background:"#f6f7fe",minHeight:"100vh",padding:"clamp(10px,4vw,48px)",color:"#17204b",font:"16px/1.5 var(--ml-font,system-ui)"}}>
   <div style={{maxWidth:950,margin:"auto"}}>
-   <h1 style={{fontSize:26,fontWeight:750}}>MyLearna Homeschool</h1>
-   <p>Fictional preview only. Open Individual plan and choose a past baseline date to try a follow-up today. Switching learners clears drafts. Refresh to reset all examples.</p>
+   <nav aria-label="Studio navigation" style={{display:"flex",flexWrap:"wrap",gap:20,fontWeight:650,marginBottom:22}}>
+    <a href="/">← MyLearna Homeschool</a><a href="/demo">Family demo</a><a href="/pricing">Pricing</a><a href="/login">Sign in</a>
+   </nav>
+   <h1 style={{fontSize:"clamp(26px,4vw,36px)",fontWeight:750}}>Learning Studio</h1>
+   <p>Try a fictional family’s week, record an observation or explore an individual plan. Use made-up details only. Switching learners clears drafts. Refresh to reset the examples.</p>
    <FamilyWeek initialOpen={requested?.view==="week"} people={Object.keys(goals).map(id=>({id,name:id}))}
     load={async id=>({evidence:{samples:work[id],goals:goals[id]},cycles:await stores[id].list()})}
     open={target=>{reset(false);go(old=>({...target,version:(old?.version??0)+1}));setName(target.learner)}}/>

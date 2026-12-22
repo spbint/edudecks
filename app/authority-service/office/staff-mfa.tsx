@@ -1,6 +1,6 @@
 "use client";
 
-import React, { type FormEvent, useEffect, useRef, useState } from "react";
+import React, { type FormEvent, useEffect, useState } from "react";
 import { useAuthorityFormReady } from "@/lib/authority-enrolment/form-ready";
 import { supabase } from "@/lib/supabaseClient";
 import styles from "./office.module.css";
@@ -16,7 +16,6 @@ export default function StaffMfa() {
   const [setup, setSetup] = useState<{ qr: string; secret: string } | null>(null);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const input=useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -40,11 +39,8 @@ export default function StaffMfa() {
     return () => { active = false; };
   }, []);
 
-  useEffect(()=>{
-    if(phase==="verify"&&ready&&!busy)input.current?.focus();
-  },[phase,ready,busy,message]);
   async function enrol() {
-    if (!ready || busy) return;
+    if (busy) return;
     setBusy(true); setMessage("");
     try {
       const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", issuer: "MyLearna" });
@@ -68,7 +64,7 @@ export default function StaffMfa() {
       }
       setSetup(null); setCode("");
       window.location.reload();
-    } catch { setCode(""); setMessage("Could not verify the code. Try again."); }
+    } catch { setMessage("Could not verify the code. Try again."); }
     finally { setBusy(false); }
   }
 
@@ -76,7 +72,7 @@ export default function StaffMfa() {
     <h2 id="mfa-title">Verify your staff sign-in</h2>
     {phase === "loading" && <p role="status">Checking your sign-in methods…</p>}
     {phase === "unavailable" && <p>Contact your authority administrator to verify your second factor or recover access.</p>}
-    {phase === "can-enrol" && <><p>Set up an authenticator app for your own staff sign-in before opening the register.</p><button disabled={busy || !ready} onClick={() => void enrol()}>Set up authenticator</button></>}
+    {phase === "can-enrol" && <><p>Set up an authenticator app for your own staff sign-in before opening the register.</p><button disabled={busy} onClick={() => void enrol()}>Set up authenticator</button></>}
     {phase === "verify" && <>
       {setup && <div>
         <p>Scan this code with your authenticator app, then enter its six-digit code below.</p>
@@ -86,16 +82,11 @@ export default function StaffMfa() {
         <details><summary>Enter a setup key manually</summary><code>{setup.secret}</code></details>
       </div>}
       <form method="post" action="/authority-service/office" onSubmit={verify}>
-        {factors.length > 1 && <label>Authenticator<select disabled={busy || !ready} value={factorId} onChange={(event) => {setFactorId(event.target.value);setCode("");setMessage("")}}>{factors.map((factor) => <option key={factor.id} value={factor.id}>{factor.name}</option>)}</select></label>}
-        <label>Authenticator code<input ref={input} id="staff-authenticator-code" aria-invalid={!!message} aria-describedby="mfa-status" disabled={busy || !ready} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(event) => setCode(event.target.value)} /></label>
+        {factors.length > 1 && <label>Authenticator<select disabled={busy || !ready} value={factorId} onChange={(event) => setFactorId(event.target.value)}>{factors.map((factor) => <option key={factor.id} value={factor.id}>{factor.name}</option>)}</select></label>}
+        <label>Authenticator code<input id="staff-authenticator-code" disabled={busy || !ready} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={code} onChange={(event) => setCode(event.target.value)} /></label>
         <button type="submit" disabled={busy || !ready}>Verify and open register</button>
       </form>
     </>}
-    <p role="status" id="mfa-status">{message}</p>
-    <details><summary>Lost access to your authenticator?</summary>
-      <p>If you have another enrolled authenticator, select it above. Otherwise contact your authority administrator through your usual verified channel and request an identity check. Include the authority and affected role. Keep your codes, setup key and QR image private.</p>
-      <p>If a device is missing, ask the administrator to review active sessions and arrange cover for pending cases. Sign in again with your own account after recovery.</p>
-      <a href="/authority-service/access">Return to account and sign out</a>
-    </details>
+    <p role="status">{message}</p>
   </section>;
 }

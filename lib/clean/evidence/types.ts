@@ -4,7 +4,6 @@ export type CleanEvidenceEntry = {
   learnerId: string;
   participantLearnerIds?: string[];
   participantLearnerCount?: number;
-  verifiedIndividual?: boolean;
   programId: string | null;
   calendarItemId: string | null;
   observedOn: string;

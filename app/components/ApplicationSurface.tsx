@@ -20,7 +20,8 @@ export default function ApplicationSurface({
 }: { children: ReactNode; structuredData: ReactNode; guidanceLauncher: ReactNode }) {
   const pathname = usePathname();
   const authority = isAuthorityServicePath(pathname);
-  const boundary=authority?"authority":privateLearningPath(pathname)?"family":"public";
+  const studio=pathname==="/learning-preview" || pathname==="/learning-preview/";
+  const boundary=authority?"authority":studio?"studio":privateLearningPath(pathname)?"family":"public";
   const [initialBoundary]=useState(boundary);
   const crossedBoundary=pathname!==null && boundary!==initialBoundary;
   useEffect(() => {
@@ -29,7 +30,7 @@ export default function ApplicationSurface({
     if (crossedBoundary) window.location.reload();
   }, [crossedBoundary]);
   if (crossedBoundary) return null;
-  if (!pathname || authority) return <>{children}</>;
+  if (!pathname || authority || studio) return <>{children}</>;
 
   return (
     <>

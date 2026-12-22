@@ -1,22 +1,7 @@
-button.option{display:block;width:100%;border-bottom:1px solid var(--ml-line);padding:12px 6px}
-button.option[aria-pressed=true]{background:var(--ml-tint)}
+button.option{display:block;width:100%;border-bottom:1px solid #d7dfef;padding:12px 6px}
+button.option[aria-pressed=true]{background:#e6efff}
 .form label{display:block;font-weight:600;margin:15px 0}
-.form textarea{display:block;width:100%;font:inherit;font-weight:400;border:1px solid #7b8aa8;border-radius:8px;padding:10px;margin-top:5px;background:white;color:var(--ml-heading)}
-.entry{padding:12px 0;border-top:1px solid var(--ml-line)}
+.form textarea{display:block;width:100%;font:inherit;font-weight:400;border:1px solid #7b8aa8;border-radius:8px;padding:10px;margin-top:5px;background:white;color:#182849}
+.entry{padding:12px 0;border-top:1px solid #d7dfef}
 .entry pre,.form pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;background:#f1f6fa;padding:12px}
-.next{background:var(--ml-tint);border-left:4px solid var(--ml-accent);padding:12px 16px;line-height:1.5}
-.intake{margin:20px 0}
-.intake button{margin-right:18px}
-.intake .stop{color:#9a351b}
-.roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;padding:0;list-style:none}
-.roster li,.invite{padding:14px;border:1px solid #ced9ee;border-radius:12px;background:var(--ml-tint)}
-.roster span{display:block;color:#385680}
-.invite{margin-bottom:16px}
-.invite input{display:block;width:100%;padding:10px;background:white;color:var(--ml-heading);border:1px solid #8192b3;border-radius:6px}
-
-.draft{background:var(--ml-tint);padding:16px;border-radius:var(--ml-desk-radius);margin:16px 0}
-.form .draft button{min-height:44px;padding:10px 14px;margin:4px 8px 4px 0;background:white;border:1px solid var(--ml-line);border-radius:var(--ml-button-radius)}
-.form .draft button:first-of-type{color:white;background:var(--ml-action)}
-.form button:disabled{opacity:.55;cursor:default}
-.next small{display:block;overflow-wrap:anywhere}
-@media(max-width:560px){.form .draft button,.form button[type=submit]{width:100%;text-align:center}.form textarea{font-size:16px}}
+.next{background:#edf4ff;border-left:4px solid #335bb5;padding:12px 16px;line-height:1.5}

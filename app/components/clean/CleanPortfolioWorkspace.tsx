@@ -1,5 +1,4 @@
 "use client";
-import StudioLink from "./learning-studio/StudioLink";
 
 import Share from "@/app/authority-service/review/Share";
 
@@ -436,7 +435,6 @@ function MobilePortfolioContent({
         <p style={{ margin: 0, color: "#64748b", fontSize: 14, lineHeight: 1.45 }}>
           Your saved learning records, newest first.
         </p>
-        <StudioLink view={selectedLearnerId?"story":"week"} learner={selectedLearnerId}/>
         {!workspaceLoading && !workspaceError && !workspaceSchemaMissing && !workspaceNeedsFamily ? (
           <Link
             href={captureHref}
@@ -1597,7 +1595,6 @@ function CleanPortfolioWorkspaceBody() {
         <header className={journal.header}>
           <h1 className="family-page-title" style={{ margin: 0 }}>{portfolioHeading}</h1>
           <div className={journal.controls}>
-          <StudioLink view={selectedLearnerId?"story":"week"} learner={selectedLearnerId}/>
             {readyForPortfolio && learnerOptions.length > 0 ? (
               <select
                 className={selectedLearnerId ? "mylearna-portfolio-learner-select is-selected" : "mylearna-portfolio-learner-select"}

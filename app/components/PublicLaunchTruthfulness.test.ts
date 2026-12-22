@@ -26,7 +26,7 @@ describe("public launch truthfulness", () => {
     expect(shell).toContain('href: "/demo?source=public-header-demo"');
     expect(shell).toContain('href: "/contact"');
     expect(readFileSync(join(process.cwd(), "app/start-free/page.tsx"), "utf8")).toContain(
-      'from "@/lib/signupPrefill"',
+      'redirect("/signup")',
     );
   });
 
@@ -57,29 +57,14 @@ describe("public launch truthfulness", () => {
     expect(shell).not.toContain('{ href: "/start-free", label: "Start free" }');
   });
 
-  it("preserves the Start Free form contract while using secure-email presentation", () => {
-    const startFree = read("app/start-free/page.tsx");
-    expect(startFree).toContain('heroTitle="Create your private family space"');
-    expect(startFree).toContain("Enter a few setup details. Next, we’ll send one secure email link—no password or credit card.");
-    expect(startFree).toContain("No password");
-    expect(startFree).toContain("No credit card");
-    expect(startFree).toContain("Private family space");
-    expect(startFree).toContain("Guided setup");
-    expect(startFree).toContain("Bring your homeschool together");
-    expect(startFree).toContain("Continue to secure email sign-in");
-    for (const required of ["fullName", "email", "country", "stateOrRegion", "numberOfChildren", "isValidEmail", "saveSignupPrefill", "trackMetaLead", "source", 'params.set("next", "/my-profile")']) {
-      expect(startFree).toContain(required);
-    }
-    expect(startFree).not.toMatch(/\bOTP\b/i);
-  });
-
-  it("keeps the existing-session account-switch path on centralized sign-out cleanup", () => {
-    const startFree = read("app/start-free/page.tsx");
-
-    expect(startFree).toContain("You&apos;re already signed in");
-    expect(startFree).toContain("completeFamilySignOut");
-    expect(startFree).toContain("handleSignOutForDifferentEmail");
-    expect(startFree).toContain("Sign out and use a different email");
+  it("keeps new registrations paused and existing parents able to sign in", () => {
+    const paused = read("app/signup/page.tsx");
+    expect(paused).toContain("New registrations are temporarily paused");
+    expect(paused).toContain('redirect("/my-profile")');
+    expect(paused).not.toContain('mode="signup"');
+    expect(paused).toContain('href: "/login"');
+    expect(read("app/login/page.tsx")).toContain('<EmailAuthPage mode="login"');
+    expect(read("lib/authMagicLink.ts")).toContain('shouldCreateUser = input.mode === "signup"');
   });
 
   it("keeps email authentication behavior while updating signup copy", () => {
@@ -132,7 +117,7 @@ describe("public launch truthfulness", () => {
     expect(sitemap).toContain('"/homeschool-answers"');
     expect(sitemap).not.toContain('"/login"');
     expect(sitemap).not.toContain('"/signup"');
-    expect(sitemap).toContain('"/start-free"');
+    expect(sitemap).not.toContain('"/start-free"');
     expect(sitemap).not.toContain("changeFrequency");
     expect(sitemap).not.toContain("priority");
     expect(sitemap).not.toContain("LAST_MODIFIED");
@@ -152,15 +137,12 @@ describe("public launch truthfulness", () => {
     expect(read("app/contact/page.tsx")).not.toMatch(/stay close to the launch|early feedback helps shape|launch information/i);
     const pricing = read("app/pricing/page.tsx");
     const pricingLayout = read("app/pricing/layout.tsx");
-    expect(pricing).toContain('heroTitle="MyLearna Homeschool is free to use."');
-    expect(pricing).toContain("There are no paid tiers for MyLearna Homeschool.");
-    expect(pricing).toContain("No subscription");
-    expect(pricing).toContain("No credit card");
-    expect(pricing).toContain('href="/start-free?source=pricing-card-family-space"');
+    expect(pricing).toContain('heroTitle="Family learning records and storage"');
+    expect(pricing).toContain("without a subscription or credit card");
+    expect(pricing).toContain("Optional media storage");
+    expect(pricing).not.toMatch(/There are no paid tiers|href="\/start-free|href="\/checkout/i);
     expect(pricing).toContain('href="/demo?source=pricing-bottom-demo"');
-    expect(pricing).not.toMatch(/future upgrades|grow later|free to start|premium tier/i);
-    expect(pricing).not.toContain('href="/capture"');
-    expect(pricingLayout).toContain("MyLearna Homeschool Pricing | Free to Use");
-    expect(pricingLayout).toContain("No subscription or credit card required.");
+    expect(pricing).toContain('href="/learning-preview?studio=week"');
+    expect(pricingLayout).toContain("Free plan and optional media storage");
   });
 });

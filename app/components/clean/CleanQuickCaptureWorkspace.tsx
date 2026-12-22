@@ -1,5 +1,4 @@
 "use client";
-import StudioLink from "./learning-studio/StudioLink";
 
 import { buildLearnerContextHref } from "@/lib/clean/learners/learnerContextHref";
 import Link from "next/link";
@@ -1016,7 +1015,6 @@ function QuickCaptureForm({ mode, workspace, user }: {
                 </Link>
               ) : null}
             </div>
-            {savedEntry.participantLearnerCount===1&&<StudioLink view="plan" learner={savedEntry.learnerId}/>}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "center" }}>
               {successHandoff?.showCaptureAnother ? <button type="button" onClick={captureAnother} style={mobileCompanion ? secondaryButtonStyle : tertiaryButtonStyle}>Capture another</button> : null}
               {successHandoff?.returnKind === "other" ? <Link href={successHandoff.returnHref} style={mobileCompanion ? secondaryButtonStyle : tertiaryButtonStyle}>{successHandoff.returnLabel}</Link> : null}

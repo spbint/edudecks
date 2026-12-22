@@ -41,7 +41,10 @@ export default function HomePage() {
         <h2>From the kitchen table to the portfolio.</h2>
         <div>
           <p>Keep the work sample and the words that explain it. Revisit both when it’s time to describe what your child has learned.</p>
-          <Link href="/demo?source=home-portfolio&view=portfolio">Explore the demo portfolio</Link>
+          <div style={{display:"flex",gap:"12px 24px",flexWrap:"wrap"}}>
+            <a href="/learning-preview?studio=week">Try Learning Studio</a>
+            <Link href="/demo?source=home-portfolio&view=portfolio">Explore the demo portfolio</Link>
+          </div>
         </div>
       </section>
       <p className={styles.launch}>New registrations remain paused ahead of the planned January 2027 Australian reopening. <Link href="/login">Existing families can sign in.</Link></p>

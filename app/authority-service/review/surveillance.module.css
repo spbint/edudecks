@@ -1,9 +1,0 @@
-.metrics,.grid,.diff {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;margin:16px 0}
-.metrics div,.diff div,.grid button {background:var(--ml-tint);color:var(--ml-heading);border-radius:12px;padding:16px;overflow-wrap:anywhere}
-.metrics strong,.grid strong {display:block;margin-bottom:6px}
-.metrics strong {font-size:1.7rem;line-height:1.2;font-variant-numeric:tabular-nums}
-.grid button {text-align:left;cursor:pointer;border:1px solid var(--ml-line)}
-.grid button[aria-pressed=true] {background:var(--ml-action);color:white;border-color:var(--ml-action)}
-.signal {border-top:1px solid var(--ml-line);padding:20px 0}
-.signal h3 {margin:6px 0}
-.diff div:last-child {background:#e6f5f0}

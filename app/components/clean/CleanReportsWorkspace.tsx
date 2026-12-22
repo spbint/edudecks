@@ -1,5 +1,4 @@
 "use client";
-import StudioLink from "./learning-studio/StudioLink";
 
 import LearningRecordReview from "./LearningRecordReview";
 import { reflectionKeys, isReportReflection } from "@/lib/clean/reports/reflections";
@@ -1563,7 +1562,6 @@ function CleanReportsWorkspaceBody() {
               <p style={{ margin: 0, color: "#334155", lineHeight: 1.6, fontWeight: 700 }}>
                 Create a clear learning report.
               </p>
-              {readyForReports&&activeLearnerId&&<div style={{display:"flex",gap:8,flexWrap:"wrap"}}><StudioLink view="story" learner={activeLearnerId}/><StudioLink view="ilp" learner={activeLearnerId}/></div>}
               <CoreJourneyHelp>
                 <p>Turn report-ready learning records into a clear report.</p>
               </CoreJourneyHelp>

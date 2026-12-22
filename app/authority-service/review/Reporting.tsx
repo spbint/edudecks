@@ -1,8 +1,7 @@
 "use client";
-import {PilotSummary} from "./PilotSummary";
 import {useEffect,useState} from "react";
 import type {ReviewAction} from "../workspace";
-import {reportConsistent,executiveCSV,type Report,type Counts,type Summary} from "../reporting";
+import {executiveCSV,type Report,type Counts,type Summary} from "../reporting";
 import s from "./review.module.css";
 import a from "./overview.module.css";
 import b from "./reporting.module.css";
@@ -42,7 +41,7 @@ export function Reporting({name,action}:{name:string;action:ReviewAction}){
     const result=await action("reporting",{});
     if(token!==epoch)return;
     const report=result.data as Report;
-    if(result.error||!reportConsistent(report))throw Error();
+    if(result.error||!report?.rows?.some(r=>r.kind==="all"))throw Error();
     setData(report);fail(false);
    }catch{if(token===epoch){setData(null);fail(true)}}
   }
@@ -52,7 +51,7 @@ export function Reporting({name,action}:{name:string;action:ReviewAction}){
   return ()=>{epoch++;clearInterval(timer);document.removeEventListener("visibilitychange",refresh)};
  },[action,version]);
  function reload(){fail(false);setData(null);retry(n=>n+1)}
- if(!data)return failed?<p role="alert">Report unavailable or totals inconsistent. Check the source records and refresh before exporting. <button className={s.link} onClick={reload}>Retry</button></p>:<p role="status">Preparing report…</p>;
+ if(!data)return failed?<p role="alert">Report unavailable. <button className={s.link} onClick={reload}>Retry</button></p>:<p role="status">Preparing report…</p>;
  const c=data.rows.find(r=>r.kind==="all")!;
  const group=(kind:Summary["kind"])=>data.rows.filter(r=>r.kind===kind);
  const due=c.first30+c.next30+c.final30;
@@ -62,19 +61,12 @@ export function Reporting({name,action}:{name:string;action:ReviewAction}){
     <button className={s.link} onClick={()=>download(name,data)}>Export CSV</button>
     <button className={s.primary} onClick={()=>window.print()}>Print / Save PDF</button></div>
   </div>
-  <p role="status">General register · {c.files} open files. The export excludes staff names and Tasmania pilot totals. Refresh before relying on a saved copy.</p>
   <dl className={a.metrics}>
    <div><dt>Open files</dt><dd>{c.files}</dd></div>
    <div><dt>Current registrations</dt><dd>{c.current_count}</dd></div>
    <div><dt>Evidence overdue</dt><dd>{c.late}</dd></div>
    <div><dt>Actions overdue</dt><dd>{c.overdue}</dd></div>
   </dl>
-  {c.suspended!==undefined&&<section className={s.card}>
-   <h2>Registration exceptions</h2>
-   <p>{c.suspended} suspended · {c.registration_closed} closed · {c.checks_open} condition checks outstanding ({c.checks_late} overdue)</p>
-   <p>Suspended and closed registrations are excluded from current approvals. Their learner files remain open for evidence and review.</p>
-  </section>}
-  <PilotSummary pilot={data.pilot}/>
   <div className={b.grid}>
    <section className={s.card}><h2>Renewal forecast</h2>
     <p>{due} expiring within 90 days · {c.filed} renewals filed · {due-c.filed} yet to file</p>

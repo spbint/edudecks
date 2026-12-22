@@ -1,5 +1,4 @@
 "use client";
-import StudioLink from "./learning-studio/StudioLink";
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -2551,7 +2550,6 @@ function PathwaysWorkspaceBody() {
                 <p className="mylearna-pathways-hero-copy" style={{ margin: 0, color: "#5B6478", lineHeight: 1.55, maxWidth: 860 }}>
                   {selectedPlacementStep.stepDescription}
                 </p>
-                <StudioLink view="observe" learner={selectedLearnerId} goal={selectedPlacementStep.id}/>
                 <CleanPathwayStepActionRow
                   captureHref={selectedPlacementCaptureHref}
                   practiceHref={selectedPlacementPracticeHref}

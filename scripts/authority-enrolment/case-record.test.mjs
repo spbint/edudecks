@@ -42,13 +42,3 @@ test('invitation only has no invented review or application',()=>{
  assert.equal(overview(invite).work.length,1);
  assert.ok(overview(invite).work[0].late);
 });
-test("closure retains evidence and reopening reinstates the original deadlines",()=>{
- const closed={...base,registration:[{action:"close",occurred:at},...base.registration]};
- assert.equal(overview(closed).registrationState,"Registration closed");
- assert.ok(!overview(closed).work.some(x=>x.label==="Registrar condition check"));
- assert.ok(overview(closed).work.some(x=>x.label==="Visit action plan"));
- const resumed={...closed,registration:[{action:"reopen",occurred:at},...closed.registration]};
- assert.equal(overview(resumed).registrationState,"Conditional · Renewal pending");
- assert.ok(overview(resumed).work.some(x=>x.label==="Registrar condition check"));
- assert.equal(timeline(resumed).length,timeline(base).length+2);
-});

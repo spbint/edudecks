@@ -23,7 +23,6 @@ const PUBLIC_SITEMAP_PATHS = [
   "/privacy",
   "/terms",
   "/faq",
-  "/start-free",
   "/compare",
 ] as const;
 

@@ -33,7 +33,6 @@ export type NumberPathwayStep = {
   id: number;
   title: string;
   meaning: string;
-  guidanceCategory?: StepGuidanceCategory;
   skillFocus?: string;
   learningIntention?: string;
   successCriteria?: string[];
@@ -176,85 +175,51 @@ export const NUMBER_PATHWAY_STAGES: NumberPathwayStage[] = [
     steps: [
       {
         id: 1,
-        skillFocus: "Recognising small quantities at a glance.",
-        practiceActivity: "Briefly show one to four dots. Cover them and invite a spoken response, pointing to a numeral or matching a dot card. Rearrange the same number of dots.",
-        assessmentCheck: "Use a fresh arrangement. Record whether the learner recognised the quantity at a glance or counted each dot.",
-        successCriteria: ["Recognise a small collection without counting each item."],
-        learningIntention: "Recognise a small collection without counting each item.",
-        evidenceExamples: ["A work sample or observation showing the strategy used and any prompting."],
-        guidanceCategory: "counting-early-number",
         title: "Recognise small quantities without counting",
         meaning: "Notice small groups straight away and begin trusting what a quantity looks like.",
       },
       {
         id: 2,
-        guidanceCategory: "counting-early-number",
         title: "Match spoken number names to quantities",
         meaning: "Connect number words such as one, two, and three to real sets of objects.",
       },
       {
         id: 3,
-        guidanceCategory: "counting-early-number",
         title: "Identify numerals 0-10",
         meaning: "Recognise written numerals and connect them to familiar quantities.",
       },
       {
         id: 4,
-        guidanceCategory: "counting-early-number",
         title: "Count objects accurately to 10",
         meaning: "Touch or move objects one by one while keeping the counting sequence steady.",
       },
       {
         id: 5,
-        guidanceCategory: "counting-early-number",
         title: "Count objects accurately to 20",
         meaning: "Keep one-to-one counting going beyond 10 without losing track.",
       },
       {
         id: 6,
-        skillFocus: "Comparing quantities.",
-        practiceActivity: "Build two rows of counters. Match them in pairs, then spread one row out. Ask which has more, fewer or the same.",
-        assessmentCheck: "Change the spacing and ask the learner to show whether one collection has more or both have the same amount.",
-        successCriteria: ["Compare two collections by matching or another demonstrated strategy."],
-        learningIntention: "Compare two collections by matching or another demonstrated strategy.",
-        evidenceExamples: ["A work sample or observation showing the strategy used and any prompting."],
-        guidanceCategory: "counting-early-number",
         title: "Compare groups as more, fewer or same",
         meaning: "Look at two collections and decide which has more, fewer, or the same amount.",
       },
       {
         id: 7,
-        guidanceCategory: "counting-early-number",
         title: "Order numbers in a short sequence",
         meaning: "Arrange familiar numbers in the correct order and notice what comes before or after.",
       },
       {
         id: 8,
-        skillFocus: "Part and whole relationships to ten.",
-        practiceActivity: "Hide some of six counters under a cup. Show the rest. Ask what is hidden and combine the parts to check.",
-        assessmentCheck: "Use a new total up to ten. Ask the learner to show two different ways to split and recombine it.",
-        successCriteria: ["Show two parts that make a given total."],
-        learningIntention: "Show two parts that make a given total.",
-        evidenceExamples: ["A work sample or observation showing the strategy used and any prompting."],
-        guidanceCategory: "addition-subtraction",
         title: "Partition and combine small collections up to 10",
         meaning: "Break small amounts apart and put them back together in different ways.",
       },
       {
         id: 9,
-        guidanceCategory: "addition-subtraction",
         title: "Represent simple addition and subtraction stories with objects",
         meaning: "Use counters, toys, or drawings to show joining and taking away.",
       },
       {
         id: 10,
-        skillFocus: "Sharing a small collection fairly.",
-        practiceActivity: "Share six counters between two toys, one counter at a time. Ask how to check that the shares are fair.",
-        assessmentCheck: "Invite the learner to share eight counters between two bowls and demonstrate that each share is equal.",
-        successCriteria: ["Distribute objects into equal shares and check the result."],
-        learningIntention: "Distribute objects into equal shares and check the result.",
-        evidenceExamples: ["A work sample or observation showing the strategy used and any prompting."],
-        guidanceCategory: "multiplication-division",
         title: "Share small collections equally",
         meaning: "Begin noticing what fair sharing looks like with small sets.",
       },
@@ -267,61 +232,51 @@ export const NUMBER_PATHWAY_STAGES: NumberPathwayStage[] = [
     steps: [
       {
         id: 11,
-        guidanceCategory: "counting-early-number",
         title: "Count forwards and backwards within 100 or 120",
         meaning: "Move confidently along the counting sequence and notice number patterns.",
       },
       {
         id: 12,
-        guidanceCategory: "counting-early-number",
         title: "Read, write and order numbers to 100 or 120",
         meaning: "Recognise, record, and compare two-digit numbers in practical contexts.",
       },
       {
         id: 13,
-        guidanceCategory: "counting-early-number",
         title: "Skip count by 2s, 5s and 10s",
         meaning: "Use repeated counting patterns that later support multiplication and money.",
       },
       {
         id: 14,
-        guidanceCategory: "place-value",
         title: "Understand that ten ones make one ten",
         meaning: "See place value as groups rather than as isolated digits.",
       },
       {
         id: 15,
-        guidanceCategory: "place-value",
         title: "Partition two-digit numbers into tens and ones",
         meaning: "Break numbers into place-value parts such as 34 as 3 tens and 4 ones.",
       },
       {
         id: 16,
-        guidanceCategory: "place-value",
         title: "Rename two-digit numbers in different ways",
         meaning: "Flexibly regroup tens and ones, such as 26 as 2 tens and 6 ones or 1 ten and 16 ones.",
       },
       {
         id: 17,
-        guidanceCategory: "addition-subtraction",
         title: "Add and subtract within 20 using known facts",
         meaning: "Use familiar facts and number relationships rather than counting every time.",
       },
       {
         id: 18,
-        guidanceCategory: "addition-subtraction",
         title: "Add and subtract one- and two-digit numbers with support",
         meaning: "Use drawings, equipment, and place-value thinking to solve early written problems.",
       },
       {
         id: 19,
-        guidanceCategory: "multiplication-division",
         title: "Understand simple equal groups and arrays",
         meaning: "See repeated groups and rows as the beginning of multiplication and division.",
       },
       {
         id: 20,
-        guidanceCategory: "fractions",
         title: "Begin halves, quarters and simple sharing",
         meaning: "Use everyday language of fair parts while sharing and folding simple wholes.",
       },
@@ -334,61 +289,51 @@ export const NUMBER_PATHWAY_STAGES: NumberPathwayStage[] = [
     steps: [
       {
         id: 21,
-        guidanceCategory: "place-value",
         title: "Read, write, order and compare numbers to 1000 and beyond",
         meaning: "Work with larger whole numbers confidently in reading, writing, and comparison.",
       },
       {
         id: 22,
-        guidanceCategory: "place-value",
         title: "Understand hundreds, tens and ones",
         meaning: "Use three-digit place value to describe how numbers are built.",
       },
       {
         id: 23,
-        guidanceCategory: "place-value",
         title: "Partition and regroup two- and three-digit numbers",
         meaning: "Break apart and recombine numbers flexibly to support calculation.",
       },
       {
         id: 24,
-        guidanceCategory: "place-value",
         title: "Use zero as a placeholder",
         meaning: "Understand that zero can hold a place inside a number and changes its value.",
       },
       {
         id: 25,
-        guidanceCategory: "addition-subtraction",
         title: "Add and subtract two- and three-digit numbers using place value",
         meaning: "Use regrouping, partitioning, and efficient written or mental strategies.",
       },
       {
         id: 26,
-        guidanceCategory: "multiplication-division",
         title: "Recall and apply multiplication facts",
         meaning: "Use familiar multiplication facts accurately and connect them to division.",
       },
       {
         id: 27,
-        guidanceCategory: "multiplication-division",
         title: "Multiply and divide using arrays, grouping and known facts",
         meaning: "Solve practical multiplicative problems with structure rather than guesswork.",
       },
       {
         id: 28,
-        guidanceCategory: "reasoning-estimation-checking",
         title: "Estimate and check reasonableness",
         meaning: "Use rough answers to judge whether an exact answer makes sense.",
       },
       {
         id: 29,
-        guidanceCategory: "fractions",
         title: "Recognise and represent unit fractions and simple fractions",
         meaning: "Show simple fractions with drawings, objects, and practical sharing situations.",
       },
       {
         id: 30,
-        guidanceCategory: "financial-real-world-modelling",
         title: "Solve practical number problems including money",
         meaning: "Use number knowledge in shopping, change, and everyday comparisons.",
       },
@@ -401,61 +346,51 @@ export const NUMBER_PATHWAY_STAGES: NumberPathwayStage[] = [
     steps: [
       {
         id: 31,
-        guidanceCategory: "place-value",
         title: "Extend place value to larger numbers",
         meaning: "Read, write, and interpret numbers well beyond the early primary range.",
       },
       {
         id: 32,
-        guidanceCategory: "reasoning-estimation-checking",
         title: "Round and estimate with larger numbers",
         meaning: "Use approximation to support checking, planning, and mental calculation.",
       },
       {
         id: 33,
-        guidanceCategory: "decimals-percentages",
         title: "Extend place value to decimals",
         meaning: "See tenths, hundredths, and decimal notation as part of the number system.",
       },
       {
         id: 34,
-        guidanceCategory: "decimals-percentages",
         title: "Compare and order decimals",
         meaning: "Reason about decimal size using place value rather than digit count alone.",
       },
       {
         id: 35,
-        guidanceCategory: "fractions",
         title: "Compare, order and generate equivalent fractions",
         meaning: "Recognise when fractions represent the same amount and place them in order.",
       },
       {
         id: 36,
-        guidanceCategory: "fractions",
         title: "Add and subtract fractions with related denominators",
         meaning: "Combine and compare fractions when the parts can be sensibly aligned.",
       },
       {
         id: 37,
-        guidanceCategory: "multiplication-division",
         title: "Multiply and divide larger whole numbers using efficient strategies",
         meaning: "Choose written and mental methods that match the numbers and the problem.",
       },
       {
         id: 38,
-        guidanceCategory: "multiplication-division",
         title: "Interpret remainders in context",
         meaning: "Decide what a remainder means in sharing, grouping, or real-world situations.",
       },
       {
         id: 39,
-        guidanceCategory: "decimals-percentages",
         title: "Connect fractions, decimals and percentages",
         meaning: "Move between different ways of describing the same proportion.",
       },
       {
         id: 40,
-        guidanceCategory: "financial-real-world-modelling",
         title: "Use mathematical modelling in financial and real-world contexts",
         meaning: "Apply number understanding to budgeting, comparison, planning, and everyday decisions.",
       },
@@ -468,67 +403,51 @@ export const NUMBER_PATHWAY_STAGES: NumberPathwayStage[] = [
     steps: [
       {
         id: 41,
-        guidanceCategory: "general-number",
         title: "Work fluently with integers, decimals, fractions and percentages",
         meaning: "Use different number forms flexibly and switch between them with purpose.",
       },
       {
         id: 42,
-        guidanceCategory: "negative-integers",
         title: "Understand negative numbers and number lines",
         meaning: "Use numbers below zero in context and reason about direction and comparison.",
       },
       {
         id: 43,
-        skillFocus: "Factors, multiples, primes and divisibility.",
-        practiceActivity: "Make every rectangular array possible with 12 counters, then try 13. Connect the dimensions to factor pairs.",
-        assessmentCheck: "Ask for the factors of 17 and 18. Invite an explanation of which is prime.",
-        successCriteria: ["Distinguish prime and composite numbers using factor pairs."],
-        learningIntention: "Distinguish prime and composite numbers using factor pairs.",
-        evidenceExamples: ["A work sample or observation showing the strategy used and any prompting."],
-        guidanceCategory: "general-number",
         title: "Use factors, multiples, primes and divisibility",
         meaning: "Notice number structure and use it to simplify problems and reasoning.",
       },
       {
         id: 44,
-        guidanceCategory: "powers-roots-standard-form",
         title: "Use index notation, powers and roots",
         meaning: "Represent repeated multiplication efficiently and connect it to inverse ideas.",
       },
       {
         id: 45,
-        guidanceCategory: "ratio-proportional-thinking",
         title: "Work with ratio and rates",
         meaning: "Compare quantities multiplicatively and use rates in meaningful contexts.",
       },
       {
         id: 46,
-        guidanceCategory: "ratio-proportional-thinking",
         title: "Use proportional reasoning",
         meaning: "Scale up or down, compare fairly, and reason about equivalent relationships.",
       },
       {
         id: 47,
-        guidanceCategory: "general-number",
         title: "Solve multi-step number problems",
         meaning: "Plan and carry out a sequence of calculations rather than solving in one move.",
       },
       {
         id: 48,
-        guidanceCategory: "reasoning-estimation-checking",
         title: "Apply estimation, rounding and bounds",
         meaning: "Use approximation and limits of accuracy to judge answers sensibly.",
       },
       {
         id: 49,
-        guidanceCategory: "reasoning-estimation-checking",
         title: "Explain calculation choices and reasonableness",
         meaning: "Describe why a chosen method fits the problem and whether the answer seems sensible.",
       },
       {
         id: 50,
-        guidanceCategory: "general-number",
         title: "Use number relationships to support algebraic thinking",
         meaning: "Connect number patterns and equivalence to later algebra and function ideas.",
       },
@@ -541,61 +460,51 @@ export const NUMBER_PATHWAY_STAGES: NumberPathwayStage[] = [
     steps: [
       {
         id: 51,
-        guidanceCategory: "powers-roots-standard-form",
         title: "Work with standard form and very large or very small numbers",
         meaning: "Represent scale efficiently when ordinary notation becomes awkward.",
       },
       {
         id: 52,
-        guidanceCategory: "powers-roots-standard-form",
         title: "Use powers, roots and indices in context",
         meaning: "Apply exponential and inverse ideas in calculations and mathematical models.",
       },
       {
         id: 53,
-        guidanceCategory: "general-number",
         title: "Calculate exactly with fractions and multiples of pi where appropriate",
         meaning: "Preserve exact values when estimation would lose important structure.",
       },
       {
         id: 54,
-        guidanceCategory: "decimals-percentages",
         title: "Work with percentage change, growth and decay",
         meaning: "Reason about increase, decrease, and repeated change in practical settings.",
       },
       {
         id: 55,
-        guidanceCategory: "ratio-proportional-thinking",
         title: "Apply ratio, proportion and rates of change",
         meaning: "Use multiplicative thinking in more demanding financial, graphical, and scientific contexts.",
       },
       {
         id: 56,
-        guidanceCategory: "general-number",
         title: "Use number skills in algebraic and graphical contexts",
         meaning: "Bring numerical fluency into equations, graphs, and coordinate reasoning.",
       },
       {
         id: 57,
-        guidanceCategory: "financial-real-world-modelling",
         title: "Solve financial and real-world modelling problems",
         meaning: "Use mathematics to compare options, justify decisions, and interpret outcomes.",
       },
       {
         id: 58,
-        guidanceCategory: "reasoning-estimation-checking",
         title: "Interpret limits of accuracy and rounding",
         meaning: "Understand how measurement, rounding, and approximation affect conclusions.",
       },
       {
         id: 59,
-        guidanceCategory: "reasoning-estimation-checking",
         title: "Select efficient calculation strategies for unfamiliar problems",
         meaning: "Choose, adapt, and combine methods when the answer path is not obvious.",
       },
       {
         id: 60,
-        guidanceCategory: "reasoning-estimation-checking",
         title: "Justify and communicate mathematical reasoning",
         meaning: "Explain methods clearly, compare approaches, and defend conclusions with evidence.",
       },
@@ -713,7 +622,7 @@ function normalizeStepPhrase(title: string) {
 }
 
 function hasAnyKeyword(text: string, keywords: string[]) {
-  return keywords.some((keyword) => (" "+text.replace(/[^a-z0-9]+/g," ")+" ").includes(" "+keyword.replace(/[^a-z0-9]+/g," ")+" "));
+  return keywords.some((keyword) => text.includes(keyword));
 }
 
 function getStepGuidanceSourceText(step: NumberPathwayStep) {
@@ -1282,7 +1191,7 @@ function getDefaultAssessmentCheck(category: StepGuidanceCategory, step: NumberP
 export function getNumberPathwayStepGuidance(
   step: NumberPathwayStep,
 ): NumberPathwayStepGuidance {
-  const category = step.guidanceCategory ?? detectStepGuidanceCategory(step);
+  const category = detectStepGuidanceCategory(step);
   const successCriteria =
     step.successCriteria?.filter((item) => item.trim().length > 0) ||
     getDefaultSuccessCriteria(category, step);

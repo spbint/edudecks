@@ -15,7 +15,7 @@ export function makeRequest(f:FormData){
  return result;
 }
 export function requirements(review:Review){
- const requests=review.events.filter(x=>x.action==="request").sort((a,b)=>a.version-b.version);
+ const requests=review.events.filter(x=>x.action==="request");
  const latest=requests[requests.length-1];
  const m=latest?.data.prompt?.match(pattern);
  return m?{count:Number(m[1]),parent:!!m[2],student:!!m[3],start:m[4],end:m[5],version:latest.version}:null;
@@ -40,10 +40,10 @@ export function Checklist({review,draft}:{review:Review;draft?:Response}){
   {rows.map(x=><p key={x.label}><strong>{x.met?"Included":"Outstanding"}</strong> · {x.label}</p>)}
   <small>Based on dates and labelled text. Check PDFs and photos manually. The officer decides whether the evidence is sufficient.</small></div>
 }
-export function Reflections({review,initial}:{review:Review;initial?:{parentNote?:string;studentNote?:string}}){
+export function Reflections({review}:{review:Review}){
  const req=requirements(review);
- return <>{req?.parent&&<label>Parent reflection<textarea name="parentNote" defaultValue={initial?.parentNote} rows={2} maxLength={2000}/></label>}
-  {req?.student&&<label>Learner reflection<textarea name="studentNote" defaultValue={initial?.studentNote} rows={2} maxLength={2000}/></label>}</>
+ return <>{req?.parent&&<label>Parent reflection<textarea name="parentNote" rows={2}/></label>}
+  {req?.student&&<label>Learner reflection<textarea name="studentNote" rows={2}/></label>}</>
 }
 export function withNotes(f:FormData,note:string){
  const parent=String(f.get("parentNote")||"").trim(),student=String(f.get("studentNote")||"").trim();
