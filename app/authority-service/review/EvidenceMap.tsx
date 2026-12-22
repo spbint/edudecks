@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {LearningTimeline} from "./LearningTimeline";
 import {liveBackend} from "@/lib/authority-enrolment/review-backend";
 import type {ReviewAction} from "../workspace";
 import type {Guide} from "../family";
@@ -116,6 +117,7 @@ function Builder({data,action,id,record}:Props&{data:Context}){
    <button className={s.link} onClick={record}>Open evidence record</button>
   </div>
   <div className={c.private} hidden={!!preview}>
+   <LearningTimeline key={id} rows={ranked} selected={chosen} add={sample=>pick([...chosen,sample])}/>
    <div className={c.grid}>
     <div className={s.stack}>
      <section className={s.card}><h2>Private portfolio · {available.length} eligible</h2>

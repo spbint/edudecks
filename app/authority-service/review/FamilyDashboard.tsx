@@ -138,7 +138,7 @@ export function FamilyDashboard({action,selected,select,navigate}:Props){
      <p>{e.state==="ready"?"Awaiting officer review":states[e.state]}{e.focus?" · "+e.focus:""}</p>
      <p>Check eligible Homeschool samples against the request and prepare a private portfolio.</p>
      <div className={s.actions}>
-      <button className={s.primary} onClick={()=>go("mapping")}>Map evidence and check gaps</button>
+      <button className={s.primary} onClick={()=>go("mapping")}>Open portfolio, timeline and evidence map</button>
       <button className={s.link} onClick={()=>go("queue")}>Evidence record →</button>
       <button className={s.link} onClick={()=>go("messages")}>Messages →</button></div>
     </section>
