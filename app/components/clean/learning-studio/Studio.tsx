@@ -5,6 +5,8 @@ import {LearningPlans} from "./LearningPlans";
 import type {CycleStore} from "./cycles";
 import {Progress} from "./GoalProgress";
 import {asLevel,assistance,activities,type Assistance} from "./progress";
+import {TeachingIdea} from "./TeachingIdea";
+import {StorySummary} from "./StorySummary";
 import {Voice} from "./Voice";
 import c from "./studio.module.css";
 
@@ -99,12 +101,16 @@ export default function Studio({initialView,learnerId,destination,cycles,name,go
     {plans}
     {tab===0&&<>
      <p>{goal.description}</p>
+     <details className={c.guide}><summary>First time here?</summary>
+      <ol><li>Choose one goal and try the activity below.</li><li>Open Observe and record what happened. You decide whether to include the example in reports.</li><li>Compare examples in Learning story. Use Individual plan to track a measurable target.</li></ol>
+     </details>
      <div className={c.highlight}><strong>Why this step?</strong><p>{goal.reason}</p>
       <p>{goal.judgement?"Recorded judgement · "+goal.judgement:"No judgement displayed for this step."} {samples.filter(s=>s.goal===choice).length} linked individual observations in the loaded portfolio.</p></div>
      <Progress samples={samples} goal={goal} goals={goals} today={localDay()} pace={pace} apply={adjust} day={day}/>
      <div className={c.grid}><div><label>How will you practise?<select value={pace} onChange={e=>adjust(Number(e.target.value))}>{approaches.map(([label],i)=><option key={label} value={i}>{label}</option>)}</select></label>
      <p>{activity}</p><strong>Watch for</strong><p>{prompt}</p></div>
      <fieldset><legend>Ways to participate</legend>{supports.map(([label,tip])=><label key={label} className={c.check}><input type="checkbox" checked={help.includes(label)} onChange={e=>choose(e.target.checked?[...help,label]:help.filter(v=>v!==label))}/><span>{label}{help.includes(label)&&<small>{tip}</small>}</span></label>)}</fieldset></div>
+     <TeachingIdea key={JSON.stringify([choice,pace])} title={goal.title} stage={goal.stage} subject={goal.subject} approach={approach}/>
      <button className={c.primary} onClick={()=>switchTab(1)}>Record an observation</button>
      {goal.href&&<a href={goal.href}>View curriculum pathway</a>}
     </>}
@@ -138,6 +144,7 @@ export default function Studio({initialView,learnerId,destination,cycles,name,go
         includeSummary("");select(e.target.checked?[...selected,x.id]:selected.filter(id=>id!==x.id));show(null)
        }}/><span><strong>{x.title}</strong><small>{day(x.date)} · {x.report?"Available for reports":"Portfolio only"}</small>{x.text}</span></label>)}
       {manual&&<button type="button" onClick={()=>{select(null);includeSummary("");show(null)}}>Restore automatic selection</button>}
+      <StorySummary selected={chosen} day={day}/>
       {!!labels.length&&<label className={c.check}><input type="checkbox" checked={summary} onChange={e=>{includeSummary(e.target.checked?signature:"");show(null)}}/>Include help summary for selected observations</label>}
       <label>Family reflection (optional)<textarea rows={3} maxLength={1200} placeholder="What changed between examples? What help made a difference?" value={note} onChange={e=>{reflect(e.target.value);show(null)}}/></label>
       <small>The learning story draft stays in this tab. Review the copy before downloading. Photos and private journal reflections are excluded.</small>

@@ -1,4 +1,4 @@
-.week{font:16px/1.5 var(--ml-font,system-ui);color:#17204b;background:#fff;border:1px solid #dbe1f4;border-radius:20px;min-width:0;overflow-wrap:anywhere;margin-block:14px;overflow:hidden}
+.week{font:16px/1.5 var(--ml-font,system-ui);color:var(--ml-heading,#17204b);background:#fff;border:1px solid #dbe1f4;border-radius:var(--ml-family-radius,22px);box-shadow:var(--ml-family-shadow,0 12px 36px #17204b0b);min-width:0;overflow-wrap:anywhere;margin-block:14px;overflow:hidden}
 .week *{box-sizing:border-box}
 .week :is(h2,h3,h4){font-weight:800;line-height:1.25;letter-spacing:-.02em;margin:4px 0 10px}
 .week h2{font-size:clamp(21px,3vw,28px)}
@@ -7,7 +7,7 @@
 .week small{font-size:13px;letter-spacing:.06em;color:#4d389d;font-weight:800}
 .top,.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .top{justify-content:space-between;background:linear-gradient(108deg,#edf2ff,#f8f1ff);padding:18px}
-.week button{cursor:pointer;padding:10px 14px;margin:3px;min-height:44px;max-width:calc(100% - 6px);background:white;border:1px solid #c6d1e7;color:#243a89;border-radius:18px;font:inherit;font-weight:700;font-size:15px;white-space:normal}
+.week button{cursor:pointer;padding:10px 14px;margin:3px;min-height:var(--ml-target,44px);max-width:calc(100% - 6px);background:white;border:1px solid #c6d1e7;color:#243a89;border-radius:var(--ml-button-radius,24px);font:inherit;font-weight:700;font-size:15px;white-space:normal}
 .week button:hover{box-shadow:inset 0 0 0 2px #7152b8}
 .week :is(button,summary):focus-visible{outline:3px solid #824ada;outline-offset:2px}
 .week .primary,.week button[aria-pressed=true]{background:#283778;color:white}

@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { privateLearningPath } from "@/lib/clean/privateLearningPath";
 import { isAuthorityServicePath } from "@/lib/authority-enrolment/privacy";
 import { AuthUserProvider } from "@/app/components/AuthUserProvider";
 import GoogleAnalyticsPageTracker from "@/app/components/GoogleAnalyticsPageTracker";
@@ -19,8 +20,9 @@ export default function ApplicationSurface({
 }: { children: ReactNode; structuredData: ReactNode; guidanceLauncher: ReactNode }) {
   const pathname = usePathname();
   const authority = isAuthorityServicePath(pathname);
-  const [initialAuthority] = useState(authority);
-  const crossedBoundary = pathname !== null && authority !== initialAuthority;
+  const boundary=authority?"authority":privateLearningPath(pathname)?"family":"public";
+  const [initialBoundary]=useState(boundary);
+  const crossedBoundary=pathname!==null && boundary!==initialBoundary;
   useEffect(() => {
     // Installed scripts and a CSP belong to a document, even after a client
     // navigation. A future Next Link must also cross this boundary by document.
@@ -31,6 +33,7 @@ export default function ApplicationSurface({
 
   return (
     <>
+      {boundary==="public"&&<>
       {structuredData}
       <script
         async
@@ -63,6 +66,7 @@ export default function ApplicationSurface({
       <Suspense fallback={null}>
         <MetaPixel />
       </Suspense>
+      </>}
       <AuthUserProvider>
         <GuidanceProvider>
           <Suspense fallback={<div />}>{children}</Suspense>

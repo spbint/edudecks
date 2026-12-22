@@ -1,3 +1,4 @@
+import {privateLearningPath} from "../privateLearningPath";
 type ProductAnalyticsProperties = Record<string, unknown>;
 
 export type ProductViewportCategory = "phone" | "tablet" | "laptop" | "desktop" | "unknown";
@@ -188,7 +189,7 @@ function posthogCapture(
   userId?: string | null,
   trustedProperties: ProductAnalyticsProperties = {},
 ) {
-  if (!isBrowser() || !isConfigured()) return;
+  if (!isBrowser() || privateLearningPath(window.location.pathname) || !isConfigured()) return;
 
   const payload = JSON.stringify({
     api_key: POSTHOG_KEY,
@@ -252,7 +253,7 @@ export function resetProductAnalyticsIdentity() {
 }
 
 export function identifyProductUser(userId: string | null | undefined, safeProperties: ProductAnalyticsProperties = {}) {
-  if (!userId) return;
+  if (!userId || !isBrowser() || privateLearningPath(window.location.pathname)) return;
   posthogCapture(
     "$identify",
     safeProperties,

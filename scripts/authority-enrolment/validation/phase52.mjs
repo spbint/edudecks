@@ -103,6 +103,20 @@ try{
  await page.getByText("Review the sticking point").waitFor();
  await click("View family dashboard");
  await click("Open goal for Avery");
+ await page.getByText("Another teaching idea").click();
+ await page.evaluate(()=>{window.LanguageModel={availability:async()=>"downloadable",create:async()=>{window.attempted=true}}});
+ await click("Draft an activity");
+ await page.getByText(/drafting is unavailable/).waitFor();
+ assert(!await page.evaluate(()=>window.attempted));
+ await page.evaluate(()=>{window.LanguageModel={availability:async()=>"available",create:async()=>({
+   prompt:async input=>{window.promptText=input;return "Draw four equal boxes."},destroy:()=>window.released=true
+ })}});
+ await click("Draft an activity");
+ await page.getByText("Draw four equal boxes.").waitFor();
+ const prompt=await page.evaluate(()=>window.promptText);
+ assert(!/Morgan|Avery|Harvest|basket|Portfolio-only|tomatoes|demo-/.test(prompt));
+ assert(prompt.includes("Find a quarter")&&await page.evaluate(()=>window.released));
+ await scan();await fit();
  await page.getByLabel("Communication choice").check();
  await click("3 · Learning story");
  await page.getByText(/4 of 6 selected/).waitFor();
@@ -110,6 +124,10 @@ try{
  await page.getByLabel("From",{exact:true}).fill("2026-01-15");
  await page.getByText(/1 of 1 selected/).waitFor();
  await page.getByLabel("From",{exact:true}).fill("2026-01-01");
+ await page.getByText("Compare first and latest work").click();
+ const selected=await page.getByRole("region",{name:"Selected evidence overview"}).innerText();
+ assert(selected.includes("Sharing apples")&&selected.includes("Harvest")&&!selected.includes("Practice note"));
+ await page.getByText("Compare first and latest work").click();
  await page.getByLabel(/Family reflection/).fill("Check for transfer.");
  await click("Preview parent report");
  await scan();await fit();
@@ -117,7 +135,7 @@ try{
  await click("Download text report");
  const report=require("node:fs").readFileSync(await (await result).path(),"utf8");
  for(const phrase of ["Sharing apples","Harvest","Communication choice","Check for transfer."])assert(report.includes(phrase));
- assert(!/Portfolio-only|Folding paper|Morgan/.test(report));
+ assert(!/Portfolio-only|Folding paper|Morgan|Draw four equal boxes/.test(report));
  assert(!report.includes("Help recorded in"));
  await page.getByLabel(/Include help summary/).check();
  await click("Preview parent report");

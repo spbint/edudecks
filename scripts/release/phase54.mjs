@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import {build} from "esbuild";
 const {outputFiles}=await build({stdin:{resolveDir:process.cwd(),loader:"ts",contents:`
+export {privateLearningPath} from "./lib/clean/privateLearningPath";
 export {familyReturnPath} from "./lib/auth/familyReturnPath";
 export {getAllPathwaySteps,parsePathwayStepId,getPathwayStepById} from "./lib/clean/pathways/pathwayStepRegistry";
 export {NUMBER_PATHWAY_STAGES,getNumberPathwayStepGuidance} from "./lib/clean/pathways/mathematicsNumberPrototype";
@@ -33,3 +34,9 @@ assert.equal(numbers[3].guidanceCategory,"counting-early-number");
 assert.equal(numbers[6].guidanceCategory,"counting-early-number");
 assert.equal(numbers[44].guidanceCategory,"ratio-proportional-thinking");
 console.log("PASS 9 return routes, filtered context, "+steps.length+" unique curriculum steps in "+new Set(steps.map(s=>s.subjectKey)).size+" subjects, "+numbers.length+" explicit number guidance records");
+
+for(const p of ["/login","/auth/callback","/learning-preview","/authority-service/review","/my-learna","/my-day","/clean-my-portfolio","/my-reports","/my-capture","/my-pathways","/my-calendar",null]){
+ assert(x.privateLearningPath(p),p);
+}
+for(const p of ["/","/pricing","/about"])assert(!x.privateLearningPath(p));
+console.log("PASS private and public analytics boundaries");
