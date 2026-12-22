@@ -6,6 +6,9 @@ on:
 permissions: {}
 jobs:
   evidence:
+    strategy:
+      matrix:
+        sample: [1, 2]
     runs-on: windows-latest
     timeout-minutes: 6
     steps:
@@ -16,22 +19,12 @@ jobs:
           $handler.AllowAutoRedirect=$false
           $handler.UseCookies=$false
           $client=[System.Net.Http.HttpClient]::new($handler)
-          $client.Timeout=[TimeSpan]::FromSeconds(20)
+          $client.Timeout=[TimeSpan]::FromSeconds(35)
           $client.MaxResponseContentBufferSize=5000000
           $client.DefaultRequestHeaders.UserAgent.ParseAdd("MyLearna-Governance/1.0 (public education source monitoring)")
           $probes=@(
-            'AU-ACT-KB|https://www.act.gov.au/education-and-training/find-a-school-and-enrol/home-education-home-schooling',
-            'AU-NT-KB|https://service.nt.gov.au/services/education-training/apply-home-education',
-            'AU-NT-PROGRAM-KB|https://nt.gov.au/learning/primary-and-secondary-students/home-education',
-            'AU-SA-KB|https://www.education.sa.gov.au/students/curriculum-and-learning/home-education',
-            'AU-TAS-ASSURANCE-KB|https://oer.tas.gov.au/wp-content/uploads/2025/07/VD4228-Office-of-the-Education-Registrar_NEW-Registration_FINAL.pdf',
-            'GB-NIR-KB|https://www.eani.org.uk/parents/other-help-for-parents/educating-your-child-at-home',
-            'US-DE-KB|https://education.delaware.gov/families/k12/homeschools-and-private-schools/annual-reporting/',
-            'US-MS-KB|https://mdek12.org/ocsa/home-school/',
-            'NT-APPLICATION-GUIDE|https://education.nt.gov.au/media/docs/policies/curriculum%2C-assessment%2C-reporting-and-certification/home-education2/supporting-documents/home-education-application-procedures.pdf',
-            'SA-APPLICATION-GUIDE|https://www.education.sa.gov.au/docs/sa.gov/guide-to-home-education-in-south-australia.pdf',
-            'MS-FINAL-RULE|https://mdek12.org/wp-content/uploads/sites/29/2026/10/Rule-30.7-Final-10.19.26.pdf',
-            'HI-FAQ-ALTERNATE|https://hawaiipublicschools.org/wp-content/uploads/FAQ-DOE-02-2026.pdf'
+            'US-NY-9|https://www.nysed.gov/nonpublic-schools/home-instruction',
+            'US-NY-QA-KB|https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers'
           )
           $inspect=@'
           function visible(raw){
@@ -42,7 +35,7 @@ jobs:
           }
           import fs from 'node:fs';import c from 'node:crypto';
           const b=fs.readFileSync(process.argv[1]),r=b.toString('utf8'),t=visible(r),h=x=>c.createHash('sha256').update(x).digest('hex');
-          const links=Array.from(r.matchAll(/<a\b[^>]*\bhref\s*=\s*(['"])(.*?)\1/gi),m=>m[2]).sort();console.log(h(b)+' '+h(t)+' '+h(JSON.stringify(links))+' '+t.length+' '+(!/access denied|captcha|just a moment|page not found/i.test(t.slice(0,650))));
+          const links=Array.from(r.matchAll(/<a\b[^>]*\bhref\s*=\s*(['"])(.*?)\1/gi),m=>m[2]).sort();if(!/home instruction/i.test(t)||!/IHIP/i.test(t)||!/100\.10/i.test(t)||links.length<2)throw new Error('Missing markers');console.log(h(b)+' '+h(t)+' '+h(JSON.stringify(links))+' '+t.length+' '+(!/access denied|captcha|just a moment|page not found/i.test(t.slice(0,650))));
           '@
           foreach($p in $probes){
             $id,$u=$p.Split('|',2)
