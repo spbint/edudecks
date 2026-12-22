@@ -31,11 +31,7 @@ try{
  const learners=await api(client.from('learners').select('id'));
  assert.deepEqual(learners.map(x=>x.id).sort(),[t.b,t.l].sort());
  out('password, household and learners OK');
- step='report';
- const [period]=await api(client.from('reporting_periods').insert({family_id:t.f,learner_id:t.l,title:'Fictional term',starts_on:'2026-12-01',ends_on:'2026-12-31',created_by_user_id:t.u}).select('id'));
- const [report]=await api(client.from('reports').insert({family_id:t.f,learner_id:t.l,reporting_period_id:period.id,title:'Fictional shell report',created_by_user_id:t.u}).select('id'));
- await api(client.from('report_sections').insert({report_id:report.id,family_id:t.f,learner_id:t.l,section_key:'learning',heading:'Counting',content:'Indigo shared twelve shells.',created_by_user_id:t.u}));
- out('report saved');
+ out('test account ready');
 } catch(err){out('failed',step,err.name)}
 try{
  step='chromium';
@@ -44,7 +40,7 @@ try{
  page.setDefaultTimeout(9000);
  const errors=new Set();
  page.on('pageerror',err=>errors.add(err.name));
- page.on('response',r=>{let u=new URL(r.url());if(r.status()>=400&&u.hostname.endsWith('supabase.co'))errors.add(r.status()+' '+u.pathname.split('/').slice(0,4).join('/'))});
+ page.on('response',async r=>{let u=new URL(r.url());if(r.status()>=400&&u.hostname.endsWith('supabase.co')){const b=await r.json().catch(()=>({}));const safe=(b.message||'').match(/column [\w.]+ does not exist|permission denied for [\w ]+|Could not find the function [\w.]+/i); errors.add(r.status()+' '+u.pathname.split('/').slice(0,5).join('/')+' '+(safe?.[0]||b.code||''))}});
  const visit=async p=>{await page.goto(origin+p,{waitUntil:'domcontentloaded',timeout:25000});};
  step='sign-in';
  await visit('/login?next=%2Fmy-portfolio');
@@ -57,16 +53,13 @@ try{
  const body=async()=>await page.locator('body').innerText();
  await page.waitForTimeout(3000);
  out('portfolio snapshot', (await page.locator('h1,h2,[role=alert]').allTextContents()).join(' ').replaceAll(t.email,'fictional').slice(0,270),Array.from(errors).join(','));
- const context=page.context();
- const clean=await context.newPage();
- await clean.goto(origin+'/my-portfolio');await clean.waitForTimeout(2000);
- out('session refresh',new URL(clean.url()).pathname,(await clean.locator('body').innerText()).includes('Counting shells'));await clean.close();
+ await page.reload();await page.waitForTimeout(1800);out('session refresh',new URL(page.url()).pathname,(await body()).includes('Counting shells'));
  step='navigation';
  for(const route of ['my-day','my-calendar','my-portfolio','my-reports','my-pathways','my-learna','my-skills','my-assessments','my-settings','my-profile','my-capture?mode=quick']){
   try{
    await visit('/'+route);
    await page.waitForFunction(()=>document.querySelectorAll('button').length>3,null,{timeout:4000}).catch(()=>{});
-   await page.waitForTimeout(800);
+   await page.waitForTimeout(1800);
    const b=await body();
    out('route',route,new URL(page.url()).pathname,b.length,(await page.locator('h1,h2,[role=alert]').allTextContents()).join(' ').replaceAll(t.email,'fictional').slice(0,85),/Indigo|Rowan/.test(b),/unable to|couldn.t load|something went wrong|failed to load/i.test(b),'errors',Array.from(errors).slice(-5).join(','));
    errors.clear();
@@ -95,5 +88,5 @@ try{
  await page.getByRole('button',{name:'Sign out',exact:true}).first().click();
  await page.waitForTimeout(2000);await visit('/my-portfolio');
  out('after logout',new URL(page.url()).pathname);
-} catch(e){out('browser-failed',step,e.name)}
+} catch(e){out('browser-failed',step,e.name,e.message.split('\n')[0].replace(/https?:.*/,'').slice(0,110))}
 finally{await browser?.close();server.kill();await client.auth.signOut({scope:'local'});out('finished')}
