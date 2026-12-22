@@ -11,6 +11,20 @@ import Demo from "./app/learning-preview/Demo";
 import {individual,validDay} from "./app/components/clean/learning-studio/model";
 import {saveUnifiedLearningCapture} from "./lib/clean/evidence/unifiedCapture";
 import {listCleanEvidenceEntries} from "./lib/clean/evidence/client";
+import {progress,readHelp,helpNodes} from "./app/components/clean/learning-studio/progress";
+import {encodePathwayContextNodeIds,parsePathwayContextFromNodeIds} from "./lib/clean/evidence/curriculumContext";
+window.interventions=()=>{
+ const check=(...args)=>progress(args.map(([date,level,goal="g"],i)=>({date,id:String(i),level,goal})),"g","2026-12-22");
+ const first=["2026-11-25","model"],last=["2026-12-22","cue"],solo=["2026-12-22","solo"];
+ const nodes=encodePathwayContextNodeIds(helpNodes("g","cue"),{subjectKey:"maths",pathwayStepId:"g",stepTitle:"Check"});
+ return [
+  check(first,last).review,!!check(last,last).review,!!check(first,last,solo).review,
+  !!check(["2026-11-24","cue"],last).review,!!check(first,["2026-12-23","cue"]).review,
+  !!check(["2026-12-20","model","other"],last).review,check(first,solo).pace,
+  check(["2026-12-20","solo"],solo).pace,readHelp("g",nodes),!!readHelp("other",nodes),
+  !!readHelp("g",[...nodes,...helpNodes("g","model")]),parsePathwayContextFromNodeIds(nodes)?.pathwayStepId
+ ];
+};
 window.verifyLinks=async()=>{
  const result=[];
  for(const [ids,count,report] of [[["a"],1,true],[["a"],1,false],[[],0,true],[["a"],2,true],[["a","z"],2,true],[["a"],1,null],[["a"],null,true]]){
@@ -44,6 +58,7 @@ plugins:[{name:'isolated',setup(b){
 const browser=await chromium.launch({args:packed.args,executablePath:await packed.executablePath()});
 try{
  const page=await browser.newPage({viewport:{width:320,height:760}});page.setDefaultTimeout(3000);
+ await page.clock.setFixedTime(new Date("2026-12-22T06:00:00Z"));
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route("https://fixture.test/",route=>route.fulfill({contentType:"text/html",body:'<!doctype html><html lang="en"><title>MyLearna test</title><body><div id="root"></div></body></html>'}));await page.goto("https://fixture.test/");
  await page.addStyleTag({content:"body{margin:0}*{box-sizing:border-box}main{padding:10px;--ml-heading:#17204b;--ml-action:#2149ab;--ml-tint:#edf3ff;--ml-accent:#204aad}"});
@@ -56,6 +71,7 @@ try{
  assert.deepEqual(await page.evaluate(()=>window.check()),[true,false,1,true,false,false,false,false,false,false]);
  assert.deepEqual(await page.evaluate(()=>window.verifyLinks()),[true,true,false,false,false,false,false]);
  await scan();await fit();
+ assert.deepEqual(await page.evaluate(()=>window.interventions()),[true,false,false,false,false,false,1,2,"cue",false,false,"g"]);
  await page.getByLabel("Communication choice").check();
  await click("3 · Learning story");
  await page.getByText(/4 of 6 selected/).waitFor();
@@ -71,6 +87,13 @@ try{
  const report=require("node:fs").readFileSync(await (await result).path(),"utf8");
  for(const phrase of ["Sharing apples","Harvest","Communication choice","Check for transfer."])assert(report.includes(phrase));
  assert(!/Portfolio-only|Folding paper|Morgan/.test(report));
+ assert(!report.includes("Help recorded in"));
+ await page.getByLabel(/Include help summary/).check();
+ await click("Preview parent report");
+ assert((await page.locator("article").innerText()).includes("Help recorded in 3 of 4"));
+ await page.getByLabel(/Harvest/).uncheck();
+ assert(!await page.getByLabel(/Include help summary/).isChecked());
+ await click("Restore automatic selection");
  await page.getByLabel(/Family reflection/).fill("Edited");
  assert.equal(await page.getByText("Download text report").count(),0);
  await click("2 · Observe");
@@ -111,8 +134,19 @@ try{
  assert((await page.locator("article").innerText()).includes("Reviewed draft"));
  await page.setViewportSize({width:1280,height:900});
  await page.getByLabel("Fictional learner").selectOption("Morgan");
+ await page.getByText("Review the sticking point").waitFor();
+ await click("2 · Observe");
+ await page.getByLabel(/Help given/).selectOption("solo");
+ await page.getByLabel(/What did Morgan/).fill("Independent practice example");
+ await click("Add fictional observation");
+ await page.getByText(/Added to this fictional/).waitFor();
+ await click("1 · Plan");
+ await page.getByText("Check independence again").waitFor();
+ await click("Use suggested approach");
+ assert.equal(await page.getByLabel(/How will you practise/).inputValue(),"1");
  await click("3 · Learning story");await click("Preview parent report");
+ assert(!(await page.locator("article").innerText()).includes("Independent practice example"));
  assert(!/Avery|Reviewed draft|Edited|Communication choice/.test(await page.locator("article").innerText()));
  await scan();await fit();assert.deepEqual(errors,[]);
- console.log("5.2 passed • capture guard, draft isolation, simulated dictation, report eligibility and export, layout and axe");
+ console.log("5.2.2 passed • capture guard, draft isolation, simulated dictation, report eligibility and export, layout and axe");
 }finally{await browser.close()}

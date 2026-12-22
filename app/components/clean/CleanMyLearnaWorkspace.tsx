@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {helpNodes,readHelp} from "./learning-studio/progress";
 import Studio from "./learning-studio/Studio";
 import {individual,type Goal,type Sample} from "./learning-studio/model";
 import {encodePathwayContextNodeIds} from "@/lib/clean/evidence/curriculumContext";
@@ -811,7 +812,7 @@ export default function CleanMyLearnaWorkspace() {
         if(used.has(entry.id))continue;
         used.add(entry.id);
         samples.push({id:entry.id,date:entry.observedOn,title:entry.title||step.stepTitle,text:entry.whatHappened,
-          goal:step.id,report:entry.includeInReport===true});
+          goal:step.id,level:readHelp(step.id,entry.curriculumNodeIds),report:entry.includeInReport===true});
       }
     }
     return {goals:Array.from(goals.values()),samples};
@@ -1000,7 +1001,7 @@ export default function CleanMyLearnaWorkspace() {
             availableLearners:workspace.learners,activityDate:note.date,title:step.stepTitle,whatHappened:note.text,
             learningArea:step.subjectTitle,subjectKey:step.subjectKey,strandKey:step.strandKey,stageKey:step.stageKey,
             pathwayStepId:step.id,stepKey:step.stepKey,stepTitle:step.stepTitle,sourceType:"my-pathways",
-            curriculumNodeIds:encodePathwayContextNodeIds([],context),includeInPortfolio:true,includeInReport:note.report});
+            curriculumNodeIds:encodePathwayContextNodeIds(helpNodes(step.id,note.level),context),includeInPortfolio:true,includeInReport:note.report});
           if(result.entry.learnerId!==selectedLearnerId||result.entry.familyId!==profileId)throw Error();
           if(loadedEvidenceKeyRef.current===evidenceKey)void reloadLearnerData({force:true});
         }}/>}

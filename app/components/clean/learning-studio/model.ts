@@ -1,11 +1,12 @@
+import type {Assistance} from "./progress";
 import type {CleanEvidenceEntry} from "@/lib/clean/evidence/types";
 
 export type Goal = {
  id:string; subject:string; strand:string; stage:string; title:string; description:string;
  reason:string; href?:string; judgement?:string|null;
 };
-export type Sample = {id:string;date:string;title:string;text:string;report:boolean;goal:string};
-export type Observation = {goal:string;date:string;text:string;report:boolean};
+export type Sample = {level?:Assistance;id:string;date:string;title:string;text:string;report:boolean;goal:string};
+export type Observation = {level?:Assistance;goal:string;date:string;text:string;report:boolean};
 export function validDay(day:string){
  return /^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day;
 }

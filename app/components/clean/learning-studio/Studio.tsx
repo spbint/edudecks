@@ -1,6 +1,8 @@
 "use client";
 import {useState,useRef,useEffect} from "react";
 import {approaches,supports,assemble,timeline,validDay,type Goal,type Sample,type Observation} from "./model";
+import {Progress} from "./GoalProgress";
+import {asLevel,assistance,activities,type Assistance} from "./progress";
 import {Voice} from "./Voice";
 import c from "./studio.module.css";
 
@@ -13,6 +15,8 @@ function localDay(){
 export default function Studio({name,goals,samples,save,demo}:Props){
  const [choice,pick]=useState(goals[0]?.id??"");
  const [tab,open]=useState(0);
+ const [level,setLevel]=useState<Assistance>();
+ const [approvedSet,includeSummary]=useState("");
  const [pace,adjust]=useState(0);
  const [help,choose]=useState<string[]>([]);
  const [text,write]=useState(""),[date,setDate]=useState(localDay);
@@ -28,9 +32,14 @@ export default function Studio({name,goals,samples,save,demo}:Props){
  const rows=timeline(samples,choice,from,to);
  const selected=manual??assemble(rows);
  const chosen=rows.filter(x=>x.report&&selected.includes(x.id));
- const [approach,activity,prompt]=approaches[pace];
+ const [approach,,prompt]=approaches[pace];
+ const activity=activities(goal?.subject??"")[pace];
+ const labels=chosen.filter(x=>x.level);
+ const signature=JSON.stringify(chosen.map(x=>[x.id,x.level]));
+ const summary=approvedSet===signature;
+ const breakdown=Object.entries(assistance).map(([key,label])=>[label,labels.filter(x=>x.level===key).length] as const).filter(([,count])=>count);
  const invalid=!validDay(from)||!validDay(to)||from>to;
- const reset=()=>{select(null);show(null);reflect("")};
+ const reset=()=>{select(null);includeSummary("");show(null);reflect("")};
  const switchTab=(i:number)=>{open(i);show(null);warn("");say("");requestAnimationFrame(()=>heading.current?.focus())};
  useEffect(()=>{
   if(!text&&!note)return;
@@ -44,8 +53,8 @@ export default function Studio({name,goals,samples,save,demo}:Props){
   if(!text.trim()||text.length>1800){warn("Enter an observation of up to 1,800 characters.");return}
   gate.current=true;lock(true);warn("");say("");
   try{
-   await save({goal:goal.id,date,text:text.trim(),report});
-   write("");include(false);select(null);start("1900-01-01");end(localDay());
+   await save({goal:goal.id,date,text:text.trim(),report,level});
+   write("");include(false);setLevel(undefined);includeSummary("");select(null);start("1900-01-01");end(localDay());
    say(demo?"Added to this fictional session only.": "Observation saved to the family portfolio. Check the timeline after it refreshes.");
   }catch{warn("The save could not be confirmed. Check the portfolio before retrying. Your text is still here.")}
   finally{gate.current=false;lock(false)}
@@ -54,7 +63,8 @@ export default function Studio({name,goals,samples,save,demo}:Props){
  const story=goal?[
   "Learning story · "+name,goal.subject+" · "+goal.strand+" · "+goal.stage,goal.title,
   "Selected observations · "+chosen.length,
-  ...chosen.map(x=>day(x.date)+" · "+x.title+"\n"+x.text),
+  summary&&labels.length>0&&"Help recorded in "+labels.length+" of "+chosen.length+" selected observations\n"+breakdown.map(([label,count])=>label+" · "+count).join("\n"),
+  ...chosen.map(x=>day(x.date)+" · "+x.title+(summary&&x.level?" · "+assistance[x.level]:"")+"\n"+x.text),
   note.trim()&&"Family reflection\n"+note.trim(),
   "Next activity · "+approach+"\n"+activity,
   ...supports.filter(([label])=>help.includes(label)).map(([label,tip])=>label+" · "+tip),
@@ -69,7 +79,7 @@ export default function Studio({name,goals,samples,save,demo}:Props){
    <h2>{name}’s learning studio</h2></div>
    <label>Learning goal<select disabled={busy||listening} value={goal?choice:""} onChange={e=>{
     if((text||note)&&!window.confirm("Changing goals clears unsaved text and report selections. Continue?"))return;
-    pick(e.target.value);write("");include(false);reset();adjust(0);choose([]);switchTab(0);
+    pick(e.target.value);write("");include(false);setLevel(undefined);includeSummary("");reset();adjust(0);choose([]);switchTab(0);
    }}>
     {!goal&&<option value="" disabled>Select a current goal</option>}
     {goals.map(g=><option key={g.id} value={g.id}>{g.subject} · {g.title}</option>)}
@@ -84,6 +94,7 @@ export default function Studio({name,goals,samples,save,demo}:Props){
      <p>{goal.description}</p>
      <div className={c.highlight}><strong>Why this step?</strong><p>{goal.reason}</p>
       <p>{goal.judgement?"Recorded judgement · "+goal.judgement:"No judgement displayed for this step."} {samples.filter(s=>s.goal===choice).length} linked individual observations in the loaded portfolio.</p></div>
+     <Progress samples={samples} goal={goal} goals={goals} today={localDay()} pace={pace} apply={adjust} day={day}/>
      <div className={c.grid}><div><label>How will you practise?<select value={pace} onChange={e=>adjust(Number(e.target.value))}>{approaches.map(([label],i)=><option key={label} value={i}>{label}</option>)}</select></label>
      <p>{activity}</p><strong>Watch for</strong><p>{prompt}</p></div>
      <fieldset><legend>Ways to participate</legend>{supports.map(([label,tip])=><label key={label} className={c.check}><input type="checkbox" checked={help.includes(label)} onChange={e=>choose(e.target.checked?[...help,label]:help.filter(v=>v!==label))}/><span>{label}{help.includes(label)&&<small>{tip}</small>}</span></label>)}</fieldset></div>
@@ -95,6 +106,13 @@ export default function Studio({name,goals,samples,save,demo}:Props){
      <fieldset disabled={busy}>
       <label>Observation date<input type="date" max={localDay()} value={date} onChange={e=>setDate(e.target.value)}/></label>
       <label>What did {name} do or say?<textarea rows={4} maxLength={1800} value={text} onChange={e=>write(e.target.value)} placeholder="Describe the strategy, the help given and what happened next."/></label>
+      <label>Help given for this task (optional)
+       <select value={level??""} onChange={e=>setLevel(asLevel(e.target.value))}>
+        <option value="">Leave unrecorded</option>
+        {Object.entries(assistance).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+       </select>
+      </label>
+      <small>Record teaching prompts only. Usual access tools such as a communication device can be used independently. This choice is saved with the observation and informs future suggestions.</small>
       <Voice append={value=>write(old=>[old.trimEnd(),value].filter(Boolean).join(" "))} active={listening} change={listen}/>
       <label className={c.check}><input type="checkbox" checked={report} onChange={e=>include(e.target.checked)}/>Include this observation in family reports</label>
       <small>{demo?"Use fictional details only. Changes clear on refresh.":"Saves to the selected learner’s family portfolio. No authority submission is made."}</small>
@@ -105,14 +123,15 @@ export default function Studio({name,goals,samples,save,demo}:Props){
     </>}
     {tab===2&&<>
      <p>Up to 250 loaded records · Individual portfolio observations linked to this exact step. Group records and records with unconfirmed participants are omitted. Only observations marked for reports can enter the story.</p>
-     <div className={c.grid}><label>From<input type="date" value={from} onChange={e=>{start(e.target.value);select(null);show(null)}}/></label><label>Through<input type="date" value={to} onChange={e=>{end(e.target.value);select(null);show(null)}}/></label></div>
+     <div className={c.grid}><label>From<input type="date" value={from} onChange={e=>{start(e.target.value);select(null);includeSummary("");show(null)}}/></label><label>Through<input type="date" value={to} onChange={e=>{end(e.target.value);select(null);includeSummary("");show(null)}}/></label></div>
      {invalid?<p role="alert">Check the order and format of both dates.</p>:<>
       <p role="status">{chosen.length} of {rows.length} selected · {manual?"Your selection":"Automatic selection uses the earliest and up to three recent eligible examples."}</p>
       {!rows.length&&<p>Try another date range or record an observation for this goal.</p>}
       {rows.map(x=><label className={c.sample} key={x.id}><input type="checkbox" disabled={!x.report||(!selected.includes(x.id)&&chosen.length>=4)} checked={x.report&&selected.includes(x.id)} onChange={e=>{
-        select(e.target.checked?[...selected,x.id]:selected.filter(id=>id!==x.id));show(null)
+        includeSummary("");select(e.target.checked?[...selected,x.id]:selected.filter(id=>id!==x.id));show(null)
        }}/><span><strong>{x.title}</strong><small>{day(x.date)} · {x.report?"Available for reports":"Portfolio only"}</small>{x.text}</span></label>)}
-      {manual&&<button type="button" onClick={()=>{select(null);show(null)}}>Restore automatic selection</button>}
+      {manual&&<button type="button" onClick={()=>{select(null);includeSummary("");show(null)}}>Restore automatic selection</button>}
+      {!!labels.length&&<label className={c.check}><input type="checkbox" checked={summary} onChange={e=>{includeSummary(e.target.checked?signature:"");show(null)}}/>Include help summary for selected observations</label>}
       <label>Family reflection (optional)<textarea rows={3} maxLength={1200} placeholder="What changed between examples? What help made a difference?" value={note} onChange={e=>{reflect(e.target.value);show(null)}}/></label>
       <small>The plan and reflection stay in this tab. Review the copy before downloading. Photos and private journal reflections are excluded.</small>
       <button className={c.primary} disabled={!chosen.length} onClick={()=>show(story)}>Preview parent report</button>

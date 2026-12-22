@@ -29,3 +29,8 @@
 .studio .sample small{margin:2px 0 6px}
 .copy{white-space:pre-wrap}
 .studio [role=alert]{color:#9c3018}
+.progress{margin:18px 0;padding:18px;border:1px solid #dcdaf4;border-radius:16px;background:#faf9ff}
+.progress ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px;margin:14px 0;padding:0;list-style:none}
+.progress li{background:white;padding:12px;border-left:3px solid #7053be;border-radius:5px;font-weight:600}
+.progress summary{cursor:pointer;padding:10px 0;color:#37368e;font-weight:600}
+.progress details{margin-top:6px}
