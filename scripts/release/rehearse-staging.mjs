@@ -52,4 +52,4 @@ const sql=inputs.map(name=>{
 if(createHash("sha256").update(sql).digest("hex")!=="73cd1b5f9641b6dcb34087d219c483a77588b2f06c89b56f8f48554bb44e4811")throw Error("Re-review changed migration input");
 const tests=[521,523,54].map(n=>read("../authority-enrolment/validation/phase"+n+"-staging.sql").replace(/^begin;|^rollback;/gm,"")).join("\n");
 if(/^\s*(commit|rollback);/im.test(sql+tests)) throw Error("Unexpected transaction control");
-process.stdout.write("begin;\n"+sql+read("./staging/evidence-links.sql")+tests+"\nrollback;\n");
+process.stdout.write("begin;\n"+sql+read("./staging/evidence-links.sql")+read("./staging/marketplace-required.sql")+tests+"\nrollback;\n");
