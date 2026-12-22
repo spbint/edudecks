@@ -28,6 +28,22 @@ jobs:
            $($addresses[1])='53223e3df26bf2d04ca521a80da64999f27e92618381d3be3385a5b82eae9e38'
            $($addresses[2])='7241b45c3dbdad9fa0e0eb093a56285c2af0441808ca0dfb0f8983604a7228b7'
           }
+          $inspect=@'
+          function visible(raw){
+           const main=raw.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1]??raw;
+           return main.replace(/<!--[\s\S]*?-->/g," ").replace(/<(script|style|nav|footer|noscript|svg|header)\b[^>]*>[\s\S]*?<\/\1>/gi," ")
+            .replace(/<[^>]*>/g," ").replace(/&(?:nbsp|#160);/gi," ").replace(/&amp;/gi,"&")
+            .replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim();
+          }
+          import fs from 'node:fs';import c from 'node:crypto';
+          const b=fs.readFileSync(process.argv[1]),r=b.toString('utf8'),t=visible(r),h=x=>c.createHash('sha256').update(x).digest('hex');
+          const links=Array.from(r.matchAll(/<a\b[^>]*\bhref\s*=\s*(['"])(.*?)\1/gi),m=>m[2]).sort();console.log(h(b)+' '+h(t)+' '+h(JSON.stringify(links))+' '+t.length+' '+(!/access denied|captcha|just a moment|page not found/i.test(t.slice(0,650))));
+          '@
+          # Diagnostic comparison only. Preserve the original byte-level result.
+          $reference=@{
+           'US-NY-9'=@('21ae5a17b190b071984229b3cd2926f0d502fe1ff333a2e39b1438efe04beb12','9d96c5f79e12d4a3c1654b509a398af8a79a93e15b42284a9b99c5c83da7b7f1')
+           'US-NY-QA-KB'=@('6ec27f2c8111bf95931b389f312008e0ca7618820c88e0af585d254aa4faa5e4','62488d7b70866a5dfd9f8656724114b90427a0f1d3bcf4f778636b62d439c8ea')
+          }
           foreach($url in $addresses){
            try{
             $r=$client.GetAsync($url).GetAwaiter().GetResult()
@@ -44,6 +60,22 @@ jobs:
             }
             $mime=$r.Content.Headers.ContentType.MediaType
             $ok=$ok -and $r.StatusCode -eq 200 -and $hash -eq $pins[$url] -and (($url.EndsWith(".PDF") -and $mime -eq 'application/pdf') -or (!$url.EndsWith(".PDF") -and $mime -eq 'text/html'))
+            if($mime -eq 'text/html' -and $url -in @($addresses[1],$addresses[2])){
+             try {
+              $id=if($url -eq $addresses[1]){'US-NY-9'}else{'US-NY-QA-KB'}
+              $t=[IO.Path]::GetTempFileName()
+              try {
+               [IO.File]::WriteAllBytes($t,$b)
+               $meta=node --input-type=module -e $inspect $t
+               if($LASTEXITCODE -ne 0){throw 'parser error'}
+               $fields=$meta.Split(' ')
+               if($fields.Length -ne 5 -or $fields[0] -ne $hash){throw 'digest mismatch'}
+               $textSame=$fields[1] -eq $reference[$id][0]
+               $linksSame=$fields[2] -eq $reference[$id][1]
+               Write-Output "NY29 $id $meta textSame=$textSame linksSame=$linksSame"
+              }finally{Remove-Item -LiteralPath $t -Force}
+             }catch{Write-Output "NY29 unavailable"}
+            }
             if(!$ok){ $failures++ }
             Write-Output "PUBLIC26 $url $([int]$r.StatusCode) $($r.Content.Headers.ContentType.MediaType) $($b.Length) $hash content=$ok"
            }catch{$failures++;Write-Output "PUBLIC26 $url unavailable $($_.Exception.GetBaseException().Message)"}
