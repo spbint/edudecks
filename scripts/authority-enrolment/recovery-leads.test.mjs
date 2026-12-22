@@ -19,3 +19,9 @@ test('A subsequent Virginia change does not inherit the prior explanation',()=>{
  assert.equal(changeNote({...item,previous_excerpt:null}),null);
 });
 
+test("England matches the registered section and separates the historical snapshot",()=>{
+ const x={source_id:'GB-ENG-7',version:1,url:'https://www.legislation.gov.uk/ukpga/2026/21/section/38'};
+ const row=leadFor(x);
+ assert.match(row[4],/2026-08-17/);
+ assert.equal(leadFor({...x,url:row[4]}),undefined);
+});
