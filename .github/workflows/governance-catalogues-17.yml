@@ -1,0 +1,31 @@
+name: Staging catalogues checks
+on:
+  push:
+    branches: ['codex/governance-4-8p-17-catalogues']
+    paths: ['.github/workflows/governance-catalogues-17.yml']
+permissions: {}
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Read public publications
+        run: |
+          python3 - <<'PY'
+          import html,re,subprocess,json,hashlib
+          def document(url):
+              r=subprocess.run(['curl','-q','-fsS','--proto','=https','--max-time','30','--max-filesize','15000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)',url],capture_output=True)
+              return r.stdout.decode('utf8','ignore') if not r.returncode else ''
+          def emit(*a): print('PUBLICATION17 '+json.dumps(a))
+          def clean(s):return ' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())
+          
+          for k,url in [('WI','https://docs.legis.wisconsin.gov/statutes/statutes/118/165'),('AL','https://guides.library.law.ua.edu/c.php?g=1440661&p=10700441')]:
+              s=document(url)
+              for href,label in re.findall(r"""<a\b[^>]*?href=['"]([^'"]+)['"][^>]*>(.*?)</a>""",s,re.S|re.I):
+                  if re.search('1927|1940|1983 a. 512|1989 a. 336|1995 a. 27|1997 a. 27|2009 a. 41|certified|published|updated|^118.165$',clean(label),re.I):
+                      emit(k,clean(label)[:100],href[:250])
+              if k=='WI':
+                  t=clean(s);p=t.find('875 hours')
+                  emit(k,t[p-180:p+750],t[:280],t[-260:])
+          
+          PY
