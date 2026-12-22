@@ -1,0 +1,48 @@
+name: Staging editions checks
+on:
+  push:
+    branches: ['codex/governance-4-8p-17-editions']
+    paths: ['.github/workflows/governance-editions-17.yml']
+permissions: {}
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Read public publications
+        run: |
+          python3 - <<'PY'
+          import re,subprocess,json,hashlib,html,urllib.parse,shutil
+          def emit(*a):print('PUBLICATION17 '+json.dumps(a),flush=True)
+          def clean(s):return ' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())
+          def fetch(url):
+              for i in range(4):
+                  r=subprocess.run(['curl','-q','-s','--proto','=https','--max-time','14','--max-filesize','35000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)','-w','\n%{http_code}\n%{redirect_url}',url],capture_output=True)
+                  b,c,d=r.stdout.rsplit(b'\n',2)
+                  if c==b'200' and not r.returncode:return b,url
+                  if c.startswith(b'3') and d.startswith(b'https://docs.legis.wisconsin.gov/'):
+                      url=d.decode()
+                  else:
+                      emit('status',url,c.decode(),r.returncode);break
+              return b'',url
+          def read(b):
+              if b.startswith(b'%PDF-'):
+                  if not shutil.which('pdftotext'):return ''
+                  return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
+              return clean(b.decode('utf8','ignore'))
+          
+          import concurrent.futures
+          def proc(path):
+              b,u=fetch('https://docs.legis.wisconsin.gov/'+path)
+              if not b:return
+              t=' '.join(read(b).split())
+              links=[(l,clean(z)[:55]) for l,z in re.findall(r"""<a\b[^>]*?href=['"]([^'"]+)['"][^>]*>(.*?)</a>""",b.decode('utf8','ignore'),re.S|re.I) if re.search('affecting|/pdf/|/acts/27/|related/acts/27.pdf|table of sections|^pdf',l+' '+clean(z),re.I)][:10]
+              p=t.find('875 hours')
+              if p>=0:
+                  e=t.find('118.165(1)(e)',p)
+                  emit(path,hashlib.sha256(t[p:e].encode()).hexdigest(),links,t[p+890:p+1310])
+              else:emit(path,len(t),links,t[:420],re.findall(r'.{0,36}118\.\s*165.{0,70}',t)[:4])
+          with concurrent.futures.ThreadPoolExecutor(2) as pool:
+              list(pool.map(proc,['1995/related/acts/27','1997/related/acts/27','statutes/statutes/118/165','statutes/statutes/991/11','1993/statutes/statutes/118/165','1995/statutes/statutes/118/165','1997/statutes/statutes/118/165','1999/statutes/statutes/118/165','2007/statutes/statutes/118/165','2009/statutes/statutes/118/165']))
+          
+          PY
