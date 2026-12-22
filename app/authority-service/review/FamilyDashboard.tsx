@@ -1,4 +1,5 @@
 "use client";
+import {Journey,Notifications} from "./FamilyCentre";
 import {FamilyPlanner} from "./FamilyPlanner";
 import {routeOptions} from "../rules";
 import {useEffect,useState} from "react";
@@ -98,13 +99,14 @@ export function FamilyDashboard({action,selected,select,navigate}:Props){
   {data&&<small>Checked {new Date(data.checked).toLocaleTimeString("en-AU")} · Updates every minute</small>}</div>
   <button className={s.secondary} onClick={()=>{set(undefined);fail(false);refresh(v=>v+1)}}>Refresh</button></div>;
  if(!data||!current)return <>{header}{error?<p role="alert">Could not verify access. Refresh to try again.</p>:
-  <p role="status">{data?"No active learner records are available in this workspace.":"Checking family records…"}</p>}</>;
+  <p role="status">{data?"No active learner records. Open your authority invitation with the invited email address. If you already accepted, ask the authority to confirm the connection.":"Checking family records…"}</p>}</>;
  const {item,actions}=current;
  const {file:f,guide:g,evidence:e}=item;
  const steps=progress(item);
  const done=steps.filter(x=>x.done).length;
  const go=(to:Destination)=>navigate(to,f.id);
  return <>{header}
+  <Notifications data={data} navigate={navigate}/>
   <FamilyPlanner data={data} navigate={navigate}/>
   <div className={c.roster} role="group" aria-label="Select learner">
    {roster.map(({item:{file},actions:todo})=><button key={file.id} aria-pressed={file.id===f.id} onClick={()=>select(file.id)}>
@@ -112,6 +114,7 @@ export function FamilyDashboard({action,selected,select,navigate}:Props){
     <span>{todo.length} open {todo.length===1?"action":"actions"}{todo[0]?.rank===0?" · Overdue":""}</span>
    </button>)}
   </div>
+  <Journey key={f.id+":"+e.state+":"+f.version} item={item} today={data.today} navigate={navigate} action={action}/>
   <div className={c.layout} key={f.id}>
    <div className={s.stack}>
     <section className={s.card}>

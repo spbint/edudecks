@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {PlanBuilder} from "./PlanBuilder";
 import {createPortal} from "react-dom";
 import {type FileSummary,type Role,type Command,verbs,eventNames,actions,status,reminders,dateLabel} from "../registration";
 import type {ReviewAction} from "../workspace";
@@ -86,7 +87,8 @@ function FileActions({file,role,today,busy,submit}:{file:FileSummary;role:Role;t
     <li>What will you collect and when will you review progress?</li></ul>
     <small>Optional prompts. Only your response below goes into the shared history.</small>
    </details>}
-   <label>{labels[command]}<textarea onChange={e=>{if(documenting)setPlan(e.target.value)}} name="message" required maxLength={2400} rows={5}/></label>
+   {documenting&&<PlanBuilder file={file} renew={command==="renew"} plan={plan} update={setPlan}/>}
+   <label>{labels[command]}<textarea value={documenting?plan:undefined} onChange={e=>{if(documenting)setPlan(e.target.value)}} name="message" required maxLength={2400} rows={5}/></label>
    {documenting&&<small>{2400-plan.length} characters remaining · Save or print a receipt from registration history after submission.</small>}
    {documenting&&<details><summary>Preview {command==="renew"?"renewal":"application"} for {file.name}</summary>
     <p>{file.authority}{file.expiry?" · Current expiry "+dateLabel(file.expiry):""}</p>

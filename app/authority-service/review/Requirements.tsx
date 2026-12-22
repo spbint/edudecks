@@ -15,7 +15,7 @@ export function makeRequest(f:FormData){
  return result;
 }
 export function requirements(review:Review){
- const requests=review.events.filter(x=>x.action==="request");
+ const requests=review.events.filter(x=>x.action==="request").sort((a,b)=>a.version-b.version);
  const latest=requests[requests.length-1];
  const m=latest?.data.prompt?.match(pattern);
  return m?{count:Number(m[1]),parent:!!m[2],student:!!m[3],start:m[4],end:m[5],version:latest.version}:null;

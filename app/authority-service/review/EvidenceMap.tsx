@@ -63,14 +63,14 @@ function Builder({data,action,id,record,reload}:Props&{data:Context;reload:()=>v
  const [continuing,setContinuing]=useState(false);
  const purposes=(guide?.variants[continuing&&guide.profile==="AU-QLD"?"true":"default"]??[])
   .flatMap(v=>v.status==="required"&&v.reuse?[v.reuse]:[]);
- const [notes,setNotes]=useState(initialText?.statement??"");
+ const [notes,setNotes]=useState([initialText?.statement,initialText?.parentNote?.trim()&&"Parent reflection: "+initialText.parentNote.trim(),initialText?.studentNote?.trim()&&"Learner reflection: "+initialText.studentNote.trim()].filter(Boolean).join("\n\n"));
  const [query,search]=useState("");
  const [problem,warn]=useState("");
  const [busy,lock]=useState(false);
  const [receipt,save]=useState<number>();
  const key=useRef(""),pending=useRef(false),copy=useRef<HTMLDivElement>(null);
  const req=requirements(r);
- const request=r.events.find(e=>e.action==="request")?.data;
+ const request=r.events.filter(e=>e.action==="request").sort((a,b)=>b.version-a.version)[0]?.data;
  const question=r.state==="asked"?r.events.at(-1)?.data.text:undefined;
  const focus=[request?.focus,question].filter(Boolean).join(" ");
  const sent=r.events.flatMap(e=>e.data.samples??[]);

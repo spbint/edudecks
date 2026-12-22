@@ -37,6 +37,16 @@ export async function exercise(db,auth,rest){
   assert.equal(res.status,expected,fn+' '+res.status+' '+(data?.code??'')+' '+(data?.message??''));
   return data;
  }
+ const snapshot=await rpc(family,'family_dashboard',{});
+ assert.equal(snapshot.role,'guardian');
+ assert.equal(snapshot.items.length,1);
+ assert.equal(snapshot.items[0].file.id,eid);
+ assert.equal(snapshot.items[0].evidence.state,'waiting');
+ const record=await rpc(family,'review_read',{p_enrolment_id:eid});
+ assert.equal(record.role,'guardian');
+ assert.equal(record.events[0].action,'request');
+ await rpc(other,'review_read',{p_enrolment_id:eid},403);
+ assert.equal((await rpc(family,'review_learners',{p_enrolment_id:eid})).length,1);
  const {token,child}=await rpc(family,'evidence_context',{p_id:eid});
  assert.equal(child,kid);
  const [sample]=await rpc(family,'review_samples',{p_enrolment_id:eid,p_learner_id:kid});
@@ -86,5 +96,10 @@ export async function exercise(db,auth,rest){
  assert.equal(filed.history[0].learner,'Fictional learner');
  await rpc(family,'registration',application,409);
  await rpc(other,'registration',{...application,p_action:'read',p_message:null},403);
+ const after=await rpc(family,'family_dashboard',{});
+ assert.equal(after.items[0].file.pending,'apply');
+ assert.equal(after.items[0].evidence.state,'ready');
+ assert.equal(after.items[0].unacknowledged,0);
+ console.log('PASS family dashboard scope, verified connection, progress and inbox reconciliation');
  console.log('PASS application receipt, duplicate rejection, unrelated account excluded');
 }

@@ -32,3 +32,11 @@
 
 .panel .prepare {margin:8px 0 12px;padding:9px 15px;font-size:14px;font-weight:750;background:var(--ml-tint);color:var(--ml-accent);border:1px solid var(--ml-line);max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .panel .prepare:hover {text-decoration:underline}
+
+.panel summary:focus-visible,.panel textarea:focus-visible,.panel input:focus-visible,.panel select:focus-visible{outline:3px solid var(--ml-accent,#2354bc);outline-offset:2px}
+.panel>div>label{display:grid;gap:6px;margin:12px 0;font-weight:600}
+.panel>div>label :is(textarea,input,select){box-sizing:border-box;width:100%;min-width:0;max-width:100%;border:1px solid #9aaabe;border-radius:9px;padding:10px;background:#fff;color:var(--ml-heading);font:inherit;font-weight:400}
+.panel .tabs button:disabled{cursor:default;opacity:.6}
+.panel .tabs button{max-width:100%;overflow-wrap:anywhere}
+.panel .body ul{list-style:disc;padding-left:1.4em}
+.panel .body h3{margin:16px 0 6px;font-weight:700}

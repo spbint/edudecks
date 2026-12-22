@@ -1,3 +1,4 @@
+import {coverage} from "./Requirements";
 import {summariseRoster} from "../overview";
 import {cookies} from "next/headers";
 import WorkspacePicker from "../WorkspacePicker";
@@ -77,6 +78,17 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
       if(draft.error||!draft.data)return denied;
       return {data:{linked:true,draft:draft.data,review:context.review,guide:context.guide,today:context.today,
         prior:context.prior,token:context.token,entries:samples.data},error:null};
+    }
+    if(op==="family-check"){
+      const scope=reviewScope(membership.data,authority);
+      if(authority||scope?.role!=="guardian"||typeof args.id!=="string"||!scope.ids.has(args.id))return denied;
+      const params={p_enrolment_id:args.id};
+      const review=await db.rpc("authority_review_read",params);
+      const record=review.data;
+      if(review.error||record?.role!=="guardian"||(record.id!=null&&record.id!==args.id)||!Array.isArray(record.events))return denied;
+      const links=await db.rpc("authority_review_learners",params);
+      if(links.error||!Array.isArray(links.data)||links.data.length>1)return denied;
+      return {data:{id:args.id,linked:links.data.length===1,rows:coverage(record),version:record.version},error:null};
     }
     if(op==="family"){
       const scope=reviewScope(membership.data,authority);
