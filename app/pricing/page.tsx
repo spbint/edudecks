@@ -8,25 +8,31 @@ import PublicSiteShell, {
   publicPill,
 } from "@/app/components/PublicSiteShell";
 
+import { FREE_EVIDENCE_MEDIA_ALLOWANCE_BYTES } from "@/lib/clean/entitlements/evidenceMedia";
+import { formatMediaStorageBytes, MEDIA_TIER_CATALOG } from "@/lib/clean/entitlements/mediaTierCatalog";
+
+const included = formatMediaStorageBytes(FREE_EVIDENCE_MEDIA_ALLOWANCE_BYTES);
+const options = MEDIA_TIER_CATALOG.filter(tier => tier.availableForPurchase);
+
 const INCLUDED_FEATURES = [
   "Plan learning across the week and use My Day",
   "Capture learning moments, including photos and notes",
   "Build a learner Portfolio from saved evidence",
-  "Use My Learna to understand the learning record",
+  "Use MyLearna to understand the learning record",
   "Prepare and create useful learning reports and PDFs",
 ] as const;
 
 export default function PricingPage() {
   return (
     <PublicSiteShell
-      eyebrow="Free to use"
-      heroTitle="MyLearna Homeschool is free to use."
-      heroText="Plan learning, capture what happens, build portfolios and create reports in one private family space — with no subscription or credit card required."
+      eyebrow="Family pricing"
+      heroTitle="Start your family learning record for free."
+      heroText="Plan learning, save notes and create reports without a subscription or credit card. Extra media storage is optional."
       heroBadges={["$0", "No subscription", "No credit card", "Private family space"]}
       primaryCta={{ label: "Create your free family space", href: "/start-free?source=pricing-primary-family-space" }}
       secondaryCta={{ label: "See how learning becomes a report", href: "/demo?source=pricing-secondary-demo" }}
-      asideTitle="One simple price"
-      asideText="There are no paid tiers for MyLearna Homeschool. The Homeschool product is currently available at $0."
+      asideTitle="Family media storage"
+      asideText={`Your family shares ${included} of free media storage each learning year. You can keep adding text records when it fills up.`}
     >
       <section style={{ ...publicCardStyle(), marginBottom: 24 }}>
         <div style={{ marginBottom: 10 }}>
@@ -42,7 +48,7 @@ export default function PricingPage() {
         </h2>
 
         <p style={{ margin: "0 0 18px", fontSize: 15, lineHeight: 1.6, color: "#475569", maxWidth: 760 }}>
-          Create your family space and use the Homeschool features currently available. There is no subscription to choose and no upgrade tier to unlock.
+          Your family shares {included} of free media storage each learning year. When it fills up, you can keep adding text records and using your portfolio and basic reports.
         </p>
 
         <div style={{ display: "grid", gap: 10, marginBottom: 18 }}>
@@ -79,10 +85,13 @@ export default function PricingPage() {
       >
         <div style={publicCardStyle()}>
           <div style={{ fontSize: 18, fontWeight: 900, marginBottom: 10, color: "#0f172a" }}>
-            What free means
+            Optional media storage
           </div>
           <p style={{ margin: 0, fontSize: 14, color: "#475569", lineHeight: 1.6 }}>
-            You can build a real homeschool learning record without entering payment details or choosing between product tiers.
+            Need more room for photos? Where available, choose a larger family allowance for one learning year with a one-time payment. Check your family’s media storage settings for availability and the current price before you pay.
+          </p>
+          <p style={{ margin: "12px 0 0", fontWeight: 700, color: "#17204b" }}>
+            {options.map(tier => tier.allowanceLabel).join(" · ")}
           </p>
         </div>
 

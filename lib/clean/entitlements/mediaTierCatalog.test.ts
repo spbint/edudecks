@@ -76,3 +76,11 @@ describe("family media tier catalogue", () => {
     expect(full.warningCopy).not.toContain("coming soon");
   });
 });
+
+it("counts reservations without rounding a partial allowance up to full", () => {
+  const quota = 5 * 1024 * 1024;
+  expect(getMediaStorageUsagePresentation(quota, quota - 2, 1)).toMatchObject({
+    percentUsed: 99, warningState: "nearly_full",
+  });
+  expect(getMediaStorageUsagePresentation(quota, quota - 2, 2).warningState).toBe("full");
+});

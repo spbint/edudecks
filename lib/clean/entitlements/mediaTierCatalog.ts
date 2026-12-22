@@ -130,7 +130,10 @@ export function getMediaStorageUsagePresentation(
     };
   }
 
-  const percentUsed = Math.min(100, Math.round((usageBytes / safeQuotaBytes) * 100));
+  // Rounding must never report a full allowance while bytes remain.
+  const percentUsed = usageBytes >= safeQuotaBytes
+    ? 100
+    : Math.min(99, Math.floor((usageBytes / safeQuotaBytes) * 100));
   if (percentUsed >= 100) {
     return {
       percentUsed,

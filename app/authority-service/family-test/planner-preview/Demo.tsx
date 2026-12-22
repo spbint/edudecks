@@ -11,6 +11,7 @@ function sample(name:string,id:string):FamilyCase{
 }
 export default function Demo({day}:{day:string}){
  const [detail,show]=useState("");
+ const [portfolio,offer]=useState(false);
  const a=sample("Avery","demo-001"),b=sample("Morgan","demo-002");
  a.evidence={state:"waiting",due:shift(day,2)};a.replies=[shift(day,-1)];a.file.expiry=shift(day,16);
  b.file.intervention="intervene";b.file.deadline=day;b.unacknowledged=1;b.evidence={state:"asked"};
@@ -20,7 +21,7 @@ export default function Demo({day}:{day:string}){
    <FamilyNav/>
    <div className={s.intro}><h1 className="family-page-title">Family planner</h1>
     <p>Choose an action to see where it opens in the signed-in workspace.</p></div>
-   {detail&&<div role="status" className={s.notice}>{detail} <button style={{padding:6,textDecoration:"underline"}} onClick={()=>show("")}>Dismiss</button></div>}
-   <FamilyPlanner data={data} navigate={(to,id)=>show(data.items.find(x=>x.file.id===id)?.file.name+" → "+destinations[to])}/>
+   {detail&&<div role="status" className={s.notice}>{detail} {portfolio&&<a style={{textDecoration:"underline"}} href="/authority-service/family-test/portfolio">Choose Avery’s samples</a>} <button style={{padding:6,textDecoration:"underline"}} onClick={()=>show("")}>Dismiss</button></div>}
+   <FamilyPlanner data={data} navigate={(to,id)=>{offer(id===a.file.id&&to==="queue");show(data.items.find(x=>x.file.id===id)?.file.name+" → "+destinations[to])}}/>
  </main>;
 }

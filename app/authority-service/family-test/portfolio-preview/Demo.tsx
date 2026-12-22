@@ -18,15 +18,24 @@ const rows=examples.map(([observed_on,title,body],i)=>{
  return {x,reason:exclude(x,"2026-12-22",{start:"2026-10-01"},["3"],[]),...rank(x,"",[])};
 });
 export default function Demo(){
+ const [review,preview]=useState(false);
  const [draft,set]=useState<Picked[]>([]);
  return <main>
    <FamilyNav portfolio/>
    <div className={s.intro}><h1 className="family-page-title">Avery’s learning portfolio</h1>
     <p>Try comparing the two Mathematics samples. Drafts clear on refresh.</p></div>
-   <LearningTimeline rows={rows} selected={draft} add={x=>set([...draft,x])}/>
+   <LearningTimeline rows={rows} selected={draft} add={x=>{preview(false);set([...draft,x])}}/>
    <section className={s.draft}><h2>Private draft ({draft.length})</h2>
     {!draft.length&&<p>Add up to four eligible samples from the timeline.</p>}
-    {draft.map(x=><p key={x.id} style={{marginTop:10}}>{x.title} <button onClick={()=>set(draft.filter(y=>y.id!==x.id))}>Remove</button></p>)}
+    {draft.map(x=><p key={x.id} style={{marginTop:10}}>{x.title} <button onClick={()=>{preview(false);set(draft.filter(y=>y.id!==x.id))}}>Remove</button></p>)}
+    {draft.length>0&&<>
+     <button type="button" aria-expanded={review} onClick={()=>preview(!review)}>{review?"Close preview":"Review selected samples"}</button>
+     {review&&<article aria-label="Evidence preview">
+      <h3>Avery · Harbour Learning</h3>
+      <p>Only these fictional samples appear in this preview. Nothing has been sent.</p>
+      {draft.map(x=><div key={x.id}><strong>{x.title}</strong> · <time>{x.observed_on}</time><p>{x.body}</p></div>)}
+     </article>}
+    </>}
    </section>
  </main>;
 }
