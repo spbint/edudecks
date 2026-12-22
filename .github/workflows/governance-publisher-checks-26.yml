@@ -1,44 +1,49 @@
-name: Governance publisher verification 26
+name: Wisconsin currency 26
 on:
   push:
     branches: ['codex/governance-4-8p-26-publisher-checks']
     paths: ['.github/workflows/governance-publisher-checks-26.yml']
 permissions: {}
 jobs:
-  verify:
-    runs-on: windows-latest
-    timeout-minutes: 4
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
     steps:
-      - name: Read original documents with operating-system HTTPS validation
-        shell: pwsh
+      - name: Read public publications
         run: |
-          $handler=[System.Net.Http.HttpClientHandler]::new()
-          $handler.AllowAutoRedirect=$false
-          $handler.UseCookies=$false
-          $client=[System.Net.Http.HttpClient]::new($handler)
-          $client.Timeout=[TimeSpan]::FromSeconds(35)
-          $client.MaxResponseContentBufferSize=5000000
-          $client.DefaultRequestHeaders.UserAgent.ParseAdd("MyLearna-Governance/1.0 (public education source monitoring)")
-          $addresses=@("https://www.cga.ct.gov/2026/act/Pa/pdf/2026PA-00037-R00HB-05468-PA.PDF","https://www.nysed.gov/nonpublic-schools/home-instruction","https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers")
-          $addresses+=@("https://govt.westlaw.com/nycrr/Document/I3652de29c22211ddb29d8bee567fca9f?viewType=FullText&originationContext=documenttoc&transitionType=CategoryPageItem&contextData=(sc.Default)","https://www.nysed.gov/nonpublic-schools/key-laws-and-regulations-relating-home-instruction")
-          foreach($url in $addresses){
-           try{
-            $r=$client.GetAsync($url).GetAwaiter().GetResult()
-            if(!$r.IsSuccessStatusCode){Write-Output "PUBLIC26 $url HTTP $([int]$r.StatusCode)";continue}
-            $b=$r.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult()
-            $hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($b)).ToLowerInvariant()
-            $s=[Text.Encoding]::UTF8.GetString($b)
-            if($url.EndsWith('.PDF')){
-              $ok=$s.StartsWith('%PDF-') -and $s.Contains('%%EOF') -and $hash -eq '14e78ca905a902612a9310ec6d0e8ca41220fa59316ac473c78cd800db86d3ef'
-            }else{
-              $plain=($s -replace '(?is)<(script|style).*?</\1>', ' ' -replace '<[^>]+>', ' ' -replace '\s+', ' ')
-              $ok=($plain -match 'home instruction') -and ($plain -match 'IHIP') -and ($plain -match '100\.10') -and ($plain -notmatch 'access denied|captcha|just a moment')
-              if($url.EndsWith('answers')){$ok=$ok -and ($plain -match 'annual assessment')}
-            }
-            if($url.Contains("westlaw") -or $url.Contains("key-laws")){
-              foreach($m in [regex]::Matches($plain,'(?i).{0,42}(four weeks|august 15|every other year|2020-21|current through|current as of|filed on|unofficial compilation|unofficial new york|effective date|amended).{0,74}')){Write-Output "PUBLIC26 fragment $m"}
-            }
-            Write-Output "PUBLIC26 $url $([int]$r.StatusCode) $($r.Content.Headers.ContentType.MediaType) $($b.Length) $hash content=$ok"
-           }catch{Write-Output "PUBLIC26 $url unavailable $($_.Exception.GetBaseException().Message)"}
-          }
-          $client.Dispose()
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          python3 - <<'PY'
+          import re,subprocess,json,hashlib,html,urllib.parse,shutil
+          def emit(*a):print('PUBLIC26 '+json.dumps(a),flush=True)
+          def clean(s):return ' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())
+          def fetch(url):
+              for i in range(4):
+                  r=subprocess.run(['curl','-q','-s','--proto','=https','--max-time','32','--max-filesize','35000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)','-w','\n%{http_code}\n%{redirect_url}',url],capture_output=True)
+                  b,c,d=r.stdout.rsplit(b'\n',2)
+                  if c==b'200' and not r.returncode:return b,url
+                  if c.startswith(b'3') and d.startswith(b'https://docs.legis.wisconsin.gov/'):
+                      url=d.decode()
+                  else:
+                      emit('status',url,c.decode(),r.returncode,d.decode().split('?')[0][:160]);break
+              return b'',url
+          def read(b):
+              if b.startswith(b'%PDF-'):
+                  if not shutil.which('pdftotext'):return ''
+                  return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
+              return clean(b.decode('utf8','ignore'))
+          
+          for path in ['statutes/statutes/118.pdf','statutes/statutes/115.pdf','statutes/prefaces/certificate','2025/related/acts']:
+              b,u=fetch('https://docs.legis.wisconsin.gov/'+path)
+              if not b:continue
+              s=' '.join(read(b).split())
+              emit(path,len(b),hashlib.sha256(b).hexdigest(),s[:180])
+              if path.endswith('.pdf'):
+                  for pattern in [r'118\.165 Private schools\. \(1\)',r'118\.165 \(1\) may be substituted',r'Home.based private educational program. means',r'The program provides at least 875',r'1983 a\. 512; 1989 a\. 336']:
+                      m=re.search(pattern,s,re.I)
+                      if m:emit(path,s[m.start()-62:m.end()+130])
+              elif 'acts' in path:
+                  ids=set(int(p) for p in re.findall(r'/2025/(?:related/)?acts/([0-9]+)',b.decode('utf8','ignore')))
+                  emit(path,len(ids),min(ids,default=0),max(ids,default=0),s[:220])
+              else:
+                  emit(path,[s[m.start()-41:m.end()+53] for m in list(re.finditer('act 247|december 4|2026 act|2025 wisconsin act',s,re.I))[:3]])
+          PY
