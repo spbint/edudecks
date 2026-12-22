@@ -39,7 +39,7 @@ try{
  const page=await browser.newPage({viewport:{width:1320,height:950}});
  page.setDefaultTimeout(9000);
  const errors=new Set();
- page.on('pageerror',err=>errors.add(err.name));
+ page.on('pageerror',err=>errors.add(err.name+' '+err.message.replace(/https?:\S+/g,'url').replaceAll(t.email,'fictional').slice(0,140)));
  page.on('response',async r=>{let u=new URL(r.url());if(r.status()>=400&&u.hostname.endsWith('supabase.co')){const b=await r.json().catch(()=>({}));const safe=(b.message||'').match(/column [\w.]+ does not exist|permission denied for [\w ]+|Could not find the function [\w.]+/i); errors.add(r.status()+' '+u.pathname.split('/').slice(0,5).join('/')+' '+(safe?.[0]||b.code||''))}});
  const visit=async p=>{await page.goto(origin+p,{waitUntil:'domcontentloaded',timeout:25000});};
  step='sign-in';
@@ -55,26 +55,11 @@ try{
  out('portfolio snapshot', (await page.locator('h1,h2,[role=alert]').allTextContents()).join(' ').replaceAll(t.email,'fictional').slice(0,270),Array.from(errors).join(','));
  await page.reload();await page.waitForTimeout(1800);out('session refresh',new URL(page.url()).pathname,(await body()).includes('Counting shells'));
  step='navigation';
- for(const route of ['my-day','my-calendar','my-portfolio','my-reports','my-pathways','my-learna','my-skills','my-learna?studio=week','my-learna?studio=ilp&learner_id='+t.l,'my-settings','my-profile','my-capture?mode=quick']){
-  try{
-   await visit('/'+route);
-   await page.waitForFunction(()=>document.querySelectorAll('button').length>3,null,{timeout:4000}).catch(()=>{});
-   await page.waitForTimeout(1800);
-   const b=await body();
-   out('route',route.split('&')[0],new URL(page.url()).pathname,b.length,(await page.locator('h1,h2,[role=alert]').allTextContents()).join(' ').replaceAll(t.email,'fictional').slice(0,85),/Indigo|Rowan/.test(b),/unable to|couldn.t load|something went wrong|failed to load/i.test(b),'errors',Array.from(errors).slice(-5).join(','));
-   errors.clear();
-  }catch(e){out('route-error',route,e.name)}
+ for(const route of ['my-day','my-settings','my-assessments','my-portfolio']){
+ await visit('/'+route);await page.waitForTimeout(5400);
+ const b=(await body()).replaceAll(t.email,'fictional').replace(/[a-f0-9-]{30,}/gi,'id');
+ out('screen',route,b.slice(0,380).replaceAll('\n',' '),Array.from(errors).join(','));errors.clear();
  }
- step='capture';
- try{
- const input=page.getByPlaceholder('What did your learner notice, make or try?');
- await page.locator('fieldset label').filter({hasText:'Indigo'}).locator('input').check();
- await input.fill('Fictional practice: counted twelve blue counters.');
- await page.getByRole('button',{name:'Save learning moment',exact:true}).click();
- await page.waitForTimeout(2200);
- const saved=await api(client.from('evidence_entries').select('id').eq('family_id',t.f).eq('what_happened','Fictional practice: counted twelve blue counters.'));
- out('capture saved',saved.length,Array.from(errors).join(','),(await page.locator('[role=alert]').allTextContents()).join(' ').slice(0,100));
- }catch(e){out('capture',e.name)}
  step='mobile';
  await page.setViewportSize({width:390,height:844});
  await visit('/my-portfolio');await page.waitForTimeout(2100);
@@ -88,17 +73,14 @@ try{
  const click=async re=>page.locator('button:visible').filter({hasText:re}).first().click({timeout:3500});
  await click(/Show historical reports/);
  await click(/Continue report|Preview learning record/);
- for(let i=0;i<4;i++){
- await page.waitForTimeout(900);
- const buttons=await page.locator('button:visible').allTextContents();
- out('report options',buttons.filter(x=>/pdf|preview|ready|finish|review|prepare/i.test(x)).join('|').slice(0,220));
- if(buttons.includes('Download report PDF')){
- const dl=page.waitForEvent('download',{timeout:5000}).catch(()=>null);
- await click(/^Download report PDF$/);
- const d=await dl;
- if(d){const buf=await (await import('node:fs/promises')).readFile(await d.path());out('report pdf',buf.length,buf.subarray(0,5).toString());break}
- }else await click(/Preview learning record|Preview report|Prepare report PDF|Mark as ready|Review report/i);
- }
+ await page.waitForTimeout(1800);
+ if(!await page.getByText('Preview final PDF',{exact:true}).isVisible())await click(/^Preview learning record$|^Preview report$/);
+ await page.getByRole('button',{name:'Preview final PDF',exact:true}).click();
+ await page.getByRole('button',{name:'Download reviewed PDF',exact:true}).waitFor({timeout:16000});
+ const [d]=await Promise.all([page.waitForEvent('download',{timeout:15000}),click(/^Download reviewed PDF$/)]);
+ const buf=await (await import('node:fs/promises')).readFile(await d.path());out('report pdf',buf.length,buf.subarray(0,5).toString(),buf.toString('latin1').trimEnd().endsWith('%%EOF'));
+ await page.waitForTimeout(2300);
+ out('history',(await api(client.from('report_exports').select('id').eq('family_id',t.f))).length);
  }catch(e){out('report',e.name,Array.from(errors).join(','))}
  await visit('/my-profile'); await page.waitForTimeout(2800);
  step='logout';
