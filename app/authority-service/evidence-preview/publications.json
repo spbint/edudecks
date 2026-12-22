@@ -2216,9 +2216,13 @@
    {
     "url": "https://docs.legis.wisconsin.gov/statutes/statutes/118.pdf",
     "tag": "Same bytes · docs.legis.wisconsin.gov"
+   },
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50987387359/job/157409547414",
+    "tag": "Wisconsin statute text and chapter PDF comparison"
    }
   ],
-  "note": "Run 232 timed out. The latest retrieval remains unavailable.",
+  "note": "Primary requests timed out in runs 232 and 236. A separate Windows check matched the visible text from run 226 and the saved Chapter 118 PDF fingerprint. This one-off comparison is outside the recurring secondary checks. The primary timeout remains open.",
   "secondary": null
  },
  {
