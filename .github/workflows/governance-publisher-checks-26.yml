@@ -1,0 +1,40 @@
+name: Governance publisher verification 26
+on:
+  push:
+    branches: ['codex/governance-4-8p-26-publisher-checks']
+    paths: ['.github/workflows/governance-publisher-checks-26.yml']
+permissions: {}
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 4
+    steps:
+      - name: Read original documents with operating-system HTTPS validation
+        shell: pwsh
+        run: |
+          $handler=[System.Net.Http.HttpClientHandler]::new()
+          $handler.AllowAutoRedirect=$false
+          $handler.UseCookies=$false
+          $client=[System.Net.Http.HttpClient]::new($handler)
+          $client.Timeout=[TimeSpan]::FromSeconds(35)
+          $client.MaxResponseContentBufferSize=5000000
+          $client.DefaultRequestHeaders.UserAgent.ParseAdd("MyLearna-Governance/1.0 (public education source monitoring)")
+          $addresses=@("https://www.cga.ct.gov/2026/act/Pa/pdf/2026PA-00037-R00HB-05468-PA.PDF","https://www.nysed.gov/nonpublic-schools/home-instruction","https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers")
+          foreach($url in $addresses){
+           try{
+            $r=$client.GetAsync($url).GetAwaiter().GetResult()
+            if(!$r.IsSuccessStatusCode){Write-Output "PUBLIC26 $url HTTP $([int]$r.StatusCode)";continue}
+            $b=$r.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult()
+            $hash=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($b)).ToLowerInvariant()
+            $s=[Text.Encoding]::UTF8.GetString($b)
+            if($url.EndsWith('.PDF')){
+              $ok=$s.StartsWith('%PDF-') -and $s.Contains('%%EOF') -and $hash -eq '14e78ca905a902612a9310ec6d0e8ca41220fa59316ac473c78cd800db86d3ef'
+            }else{
+              $plain=($s -replace '(?is)<(script|style).*?</\1>', ' ' -replace '<[^>]+>', ' ' -replace '\s+', ' ')
+              $ok=($plain -match 'home instruction') -and ($plain -match 'IHIP') -and ($plain -match '100\.10') -and ($plain -notmatch 'access denied|captcha|just a moment')
+              if($url.EndsWith('answers')){$ok=$ok -and ($plain -match 'annual assessment')}
+            }
+            Write-Output "PUBLIC26 $url $([int]$r.StatusCode) $($r.Content.Headers.ContentType.MediaType) $($b.Length) $hash content=$ok"
+           }catch{Write-Output "PUBLIC26 $url unavailable $($_.Exception.GetBaseException().Message)"}
+          }
+          $client.Dispose()
