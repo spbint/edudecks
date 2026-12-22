@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "next build && npm install --no-audit --no-fund --prefix /tmp/family playwright-core@1.57.0 @sparticuz/chromium@143.0.4 && node scripts/release/fictional-household.mjs",
+    "build": "next build && npm install --no-audit --no-fund --prefix /tmp/family playwright-core@1.57.0 @sparticuz/chromium@143.0.4 && node scripts/release/fictional-household.mjs && npx vitest run lib/familySettings.compatibility.test.ts app/components/clean/CleanPathwayStepActionRow.test.ts app/components/PublicLaunchTruthfulness.test.ts",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit -p tsconfig.json",

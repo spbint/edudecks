@@ -100,10 +100,13 @@ describe("family profile schema compatibility", () => {
     vi.restoreAllMocks();
   });
 
-  it("uses the legacy read without invoking the clean fallback", async () => {
+  it("uses the legacy read only when the membership table is absent", async () => {
     const legacyQuery = makeQuery({ data: [legacyProfile], error: null }, "direct-or");
     const settingsQuery = makeQuery({ data: null, error: null }, "family-settings");
     queueQueries([
+      { table: "family_members", chain: makeQuery({ data: null, error: {
+        code: "42P01", message: 'relation "public.family_members" does not exist',
+      } }, "direct-eq") },
       { table: "family_profiles", chain: legacyQuery },
       { table: "family_settings", chain: settingsQuery },
     ]);
@@ -111,17 +114,16 @@ describe("family profile schema compatibility", () => {
     const profile = await loadFamilyProfile("user-1");
 
     expect(profile.family_display_name).toBe("Production family");
-    expect(mocks.from).toHaveBeenCalledTimes(2);
+    expect(mocks.from).toHaveBeenCalledTimes(3);
   });
 
-  it.each([
-    ["42703", "column family_profiles.user_id does not exist"],
-    ["PGRST204", "Could not find the 'user_id' column of 'family_profiles' in the schema cache"],
-  ])("falls back to the clean schema for %s", async (code, message) => {
-    const legacyQuery = makeQuery(
-      { data: null, error: { code, message } },
-      "direct-or",
-    );
+  it("does not query legacy ownership for an account without membership", async () => {
+    queueQueries([{ table: "family_members", chain: makeQuery({ data: [], error: null }, "direct-eq") }]);
+    expect((await loadFamilyProfile("user-1")).id).toBe("local");
+    expect(mocks.from).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads a membership-scoped profile without legacy ownership queries", async () => {
     const membershipQuery = makeQuery(
       {
         data: [{ id: "membership-1", family_id: "family-clean", user_id: "user-1" }],
@@ -131,7 +133,6 @@ describe("family profile schema compatibility", () => {
     );
     const cleanQuery = makeQuery({ data: [cleanProfile], error: null }, "direct-in");
     queueQueries([
-      { table: "family_profiles", chain: legacyQuery },
       { table: "family_members", chain: membershipQuery },
       { table: "family_profiles", chain: cleanQuery },
     ]);
@@ -169,10 +170,10 @@ describe("family profile schema compatibility", () => {
     [new Error("fetch failed")],
     [new Error("family_profiles timed out after 12000ms")],
     [{ code: "42P01", message: 'relation "family_profiles" does not exist' }],
-  ])("does not use clean fallback for non-column failures", async (error) => {
+  ])("does not try legacy ownership for access or connection failures", async (error) => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
     queueQueries([
-      { table: "family_profiles", chain: makeQuery({ data: null, error }, "direct-or") },
+      { table: "family_members", chain: makeQuery({ data: null, error }, "direct-eq") },
     ]);
 
     const profile = await loadFamilyProfile("user-1");

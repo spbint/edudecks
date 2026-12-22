@@ -798,13 +798,19 @@ export async function loadFamilyProfile(
   const storedSnapshot = loadStoredFamilySettingsSnapshot();
   const storedProfileId = safeString(storedSnapshot?.id);
 
-  // Current families are linked through membership. Older installations
-  // may still use direct ownership columns on family_profiles.
+  // Membership is authoritative on the current schema. Only a missing
+  // membership relation or incompatible columns justify the legacy query.
   try {
-    const cleanProfile = await selectCleanFamilyProfileRow(userId, storedProfileId);
-    if (cleanProfile) return cleanProfile;
+    const profile = await selectCleanFamilyProfileRow(userId, storedProfileId);
+    return profile ?? { ...DEFAULT_FAMILY_PROFILE, user_id: userId, owner_user_id: userId };
   } catch (error) {
-    if (!isFamilyProfileSchemaContractError(error)) throw error;
+    const { code, status, message } = summarizeSupabaseError(error);
+    const missingMembers = ["42P01", "PGRST205"].includes(String(code)) &&
+      ![401, 403].includes(Number(status)) && /\bfamily_members\b/i.test(String(message));
+    if (!missingMembers && !isFamilyProfileSchemaContractError(error)) {
+      console.error("loadFamilyProfile failed", { error: summarizeSupabaseError(error) });
+      return { ...DEFAULT_FAMILY_PROFILE, user_id: userId, owner_user_id: userId };
+    }
   }
 
   try {
@@ -828,20 +834,7 @@ export async function loadFamilyProfile(
       };
     }
   } catch (error) {
-    if (isFamilyProfileSchemaContractError(error)) {
-      try {
-        const cleanProfile = await selectCleanFamilyProfileRow(userId, storedProfileId);
-        if (cleanProfile) return cleanProfile;
-      } catch (cleanError) {
-        console.error("loadFamilyProfile clean fallback failed", {
-          error: summarizeSupabaseError(cleanError),
-        });
-      }
-    } else {
-      console.error("loadFamilyProfile failed", {
-        error: summarizeSupabaseError(error),
-      });
-    }
+    console.error("loadFamilyProfile failed", { error: summarizeSupabaseError(error) });
   }
 
   return {
