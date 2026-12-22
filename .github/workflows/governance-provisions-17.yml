@@ -1,0 +1,52 @@
+name: Staging provisions checks
+on:
+  push:
+    branches: ['codex/governance-4-8p-17-provisions']
+    paths: ['.github/workflows/governance-provisions-17.yml']
+permissions: {}
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Read public publications
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -qq -y poppler-utils
+          python3 - <<'PY'
+          import re,subprocess,json,hashlib,html,urllib.parse,shutil
+          def emit(*a):print('PUBLICATION17 '+json.dumps(a),flush=True)
+          def clean(s):return ' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())
+          def fetch(url):
+              for i in range(4):
+                  r=subprocess.run(['curl','-q','-s','--proto','=https','--max-time','18','--max-filesize','35000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)','-w','\n%{http_code}\n%{redirect_url}',url],capture_output=True)
+                  b,c,d=r.stdout.rsplit(b'\n',2)
+                  if c==b'200' and not r.returncode:return b,url
+                  if c.startswith(b'3') and d.startswith(b'https://docs.legis.wisconsin.gov/'):
+                      url=d.decode()
+                  else:
+                      emit('status',url,c.decode(),r.returncode);break
+              return b'',url
+          def read(b):
+              if b.startswith(b'%PDF-'):
+                  if not shutil.which('pdftotext'):return ''
+                  return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
+              return clean(b.decode('utf8','ignore'))
+          
+          import concurrent.futures
+          def process(path):
+              b,u=fetch('https://docs.legis.wisconsin.gov/'+path)
+              s=b.decode('utf8','ignore') if not b.startswith(b'%PDF-') else ''
+              t=' '.join(read(b).split())
+              hits=[t[m.start()-32:m.end()+110] for m in re.finditer(r'118\s*\.\s*1\s*6\s*5\b',t)]
+              links=[(l,clean(z)[:50]) for l,z in re.findall(r"""<a\b[^>]*?href=['"]([^'"]+)['"][^>]*>(.*?)</a>""",s,re.S|re.I) if re.search('part|chapter 118|section 1|pdf|next|version|statutes archive|118.165|^27,',clean(z),re.I)][:12]
+              if '1983/' in path:emit(path,t[:570],t[t.find('875 hours')-90:t.find('875 hours')+515],t[-440:])
+              elif '118/165' in path:
+                  p=t.find('875 hours');c=t[p:t.find('118.165(1)(e)',p)]
+                  emit(path,hashlib.sha256(c.encode()).hexdigest(),len(c),links[:6],t[t.find('118.165(1)(f)',p):][:380])
+              elif 'certificate' in path: emit(path,t[:750])
+              else:emit(path,len(t),hits[:4],links[:9],t[-210:])
+          with concurrent.futures.ThreadPoolExecutor(2) as pool:
+              list(pool.map(process,['1983/related/acts/512','1989/related/acts/336','1995/related/acts/27','1997/related/acts/27','2023/statutes/statutes/118/165','statutes/statutes/118/165','statutes/prefaces/certificate','2025/statutes/statutes/118/165']))
+          
+          PY
