@@ -1,0 +1,39 @@
+name: Staging editions checks
+on:
+  push:
+    branches: ['codex/governance-4-8p-20-publications']
+    paths: ['.github/workflows/governance-publications-20.yml']
+permissions: {}
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Read public publications
+        run: |
+          python3 - <<'PY'
+          import re,subprocess,json,hashlib,html,urllib.parse,shutil
+          def emit(*a):print('PUBLICATION18 '+json.dumps(a),flush=True)
+          def clean(s):return ' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())
+          def fetch(url):
+              for i in range(4):
+                  r=subprocess.run(['curl','-q','-s','--proto','=https','--max-time','14','--max-filesize','35000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)','-w','\n%{http_code}\n%{redirect_url}',url],capture_output=True)
+                  b,c,d=r.stdout.rsplit(b'\n',2)
+                  if c==b'200' and not r.returncode:return b,url
+                  if c.startswith(b'3') and d.startswith(b'https://docs.legis.wisconsin.gov/'):
+                      url=d.decode()
+                  else:
+                      emit('status',url,c.decode(),r.returncode);break
+              return b'',url
+          def read(b):
+              if b.startswith(b'%PDF-'):
+                  if not shutil.which('pdftotext'):return ''
+                  return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
+              return clean(b.decode('utf8','ignore'))
+          
+          for url in ["https://docs.legis.wisconsin.gov/statutes/statutes/118.pdf","https://docs.legis.wisconsin.gov/statutes/statutes/118/165","https://docs.legis.wisconsin.gov/statutes/prefaces/certificate","https://docs.legis.wisconsin.gov/1983/related/acts/512.pdf","https://docs.legis.wisconsin.gov/1983/statutes/statutes/991/11","https://prdext2.cga.ct.gov/2026/ACT/PA/PDF/2026PA-00037-R00HB-05468-PA.PDF","https://dos.ny.gov/system/files/documents/2021/07/072821.pdf"]:
+              b,final=fetch(url)
+              if not b:continue
+              s=' '.join(read(b).split())
+              emit(final,len(b),hashlib.sha256(b).hexdigest(),s[:185],s[-300:], [s[max(0,m.start()-40):m.end()+105] for m in list(re.finditer(r'875 hours|effective date|takes effect|Published [0-9]|EDU-13-21-00014-A|100\.10 and 175\.5|public act no. 26-37',s,re.I))[:9]])
+          PY
