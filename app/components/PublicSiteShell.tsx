@@ -41,6 +41,8 @@ const NAV_ITEMS = [
 ];
 
 const FOOTER_LINKS = [
+  { href: "/pricing", label: "Pricing" },
+  { href: "/learning-preview?studio=week", label: "Learning Studio" },
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
 ] as const;

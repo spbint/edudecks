@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { StorageComparison } from "./StorageComparison";
 import Link from "next/link";
 import PublicSiteShell, {
   publicButtonStyle,
@@ -26,10 +27,10 @@ export default function PricingPage() {
   return (
     <PublicSiteShell
       eyebrow="Family pricing"
-      heroTitle="Start your family learning record for free."
-      heroText="Plan learning, save notes and create reports without a subscription or credit card. Extra media storage is optional."
+      heroTitle="Family learning records and storage"
+      heroText="Plan learning, save notes and create reports without a subscription or credit card. Extra media storage is optional. New registrations are paused. Existing families can sign in."
       heroBadges={["$0", "No subscription", "No credit card", "Private family space"]}
-      primaryCta={{ label: "Create your free family space", href: "/start-free?source=pricing-primary-family-space" }}
+      primaryCta={{ label: "Try Learning Studio", href: "/learning-preview?studio=week" }}
       secondaryCta={{ label: "See how learning becomes a report", href: "/demo?source=pricing-secondary-demo" }}
       asideTitle="Family media storage"
       asideText={`Your family shares ${included} of free media storage each learning year. You can keep adding text records when it fills up.`}
@@ -70,8 +71,8 @@ export default function PricingPage() {
           ))}
         </div>
 
-        <Link href="/start-free?source=pricing-card-family-space" style={publicButtonStyle(true)}>
-          Create your free family space
+        <Link href="/learning-preview?studio=week" style={publicButtonStyle(true)}>
+          Try Learning Studio
         </Link>
       </section>
 
@@ -93,6 +94,7 @@ export default function PricingPage() {
           <p style={{ margin: "12px 0 0", fontWeight: 700, color: "#17204b" }}>
             {options.map(tier => tier.allowanceLabel).join(" · ")}
           </p>
+          <StorageComparison/>
         </div>
 
         <div style={publicCardStyle()}>
@@ -116,14 +118,14 @@ export default function PricingPage() {
       >
         <h2 style={{ margin: 0, fontSize: 22, color: "#0f172a" }}>See the learning record come together</h2>
         <p style={{ margin: 0, fontSize: 14, color: "#334155", lineHeight: 1.6, maxWidth: 760 }}>
-          Explore the fictional Carter family to see how a learning moment moves from today into a Portfolio and a report, or create your own private family space now.
+          Explore the fictional Carter family to see how a learning moment moves from today into a Portfolio and a report, or try Learning Studio with fictional examples.
         </p>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           <Link href="/demo?source=pricing-bottom-demo" style={publicButtonStyle(true)}>
             See how learning becomes a report
           </Link>
-          <Link href="/start-free?source=pricing-bottom-family-space" style={publicButtonStyle(false)}>
-            Create your free family space
+          <Link href="/learning-preview?studio=week" style={publicButtonStyle(false)}>
+            Try Learning Studio
           </Link>
         </div>
       </section>

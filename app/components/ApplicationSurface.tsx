@@ -18,7 +18,7 @@ export default function ApplicationSurface({
   guidanceLauncher,
 }: { children: ReactNode; structuredData: ReactNode; guidanceLauncher: ReactNode }) {
   const pathname = usePathname();
-  const authority = isAuthorityServicePath(pathname);
+  const authority = isAuthorityServicePath(pathname) || pathname === "/learning-preview" || pathname === "/learning-preview/";
   const [initialAuthority] = useState(authority);
   const crossedBoundary = pathname !== null && authority !== initialAuthority;
   useEffect(() => {
