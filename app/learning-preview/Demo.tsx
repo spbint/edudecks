@@ -3,6 +3,7 @@ import {useState} from "react";
 import {practiceStore,type CycleStore} from "@/app/components/clean/learning-studio/cycles";
 import FamilyWeek from "@/app/components/clean/learning-studio/FamilyWeek";
 import type {Destination} from "@/app/components/clean/learning-studio/week";
+import {resolveStudio} from "@/app/components/clean/learning-studio/navigation";
 import Studio from "@/app/components/clean/learning-studio/Studio";
 import type {Goal,Sample} from "@/app/components/clean/learning-studio/model";
 
@@ -29,23 +30,27 @@ const initial:Record<string,Sample[]>={
  {id:"seed",date:"2026-01-12",title:"Library letter",text:"Morgan asked the librarian for a seed swap.",goal:english.id,report:true}]
 };
 const writing={goal:english.id,title:english.title,measure:"A reason that supports a request",strategy:"Model a short letter",total:10,target:8,revision:2};
-export default function Demo(){
+export default function Demo({query=""}:{query?:string}){
+ const [start]=useState(()=>resolveStudio(new URLSearchParams(query),Object.keys(goals),id=>[maths.id,english.id].includes(id)));
+ const [fresh,reset]=useState(true);
+ const requested=start&&typeof start==="object"&&fresh?start:undefined;
  const [jump,go]=useState<(Destination&{version:number})|undefined>();
- const [name,setName]=useState("Avery");
+ const [name,setName]=useState(requested?.learner||"Avery");
  const [stores]=useState<Record<string,CycleStore>>(()=>({Avery:practiceStore([
   {...writing,id:"current",started:"2026-12-10",due:"2026-12-24",baseline:5,checks:[{date:"2026-12-18",score:8,note:"Chose a reason"}],outcome:null,reflection:null},
   {...writing,id:"prior",started:"2026-11-01",due:"2026-11-30",baseline:3,checks:[{date:"2026-11-26",score:5,note:"With a model"}],outcome:"Adapt",reflection:"Repeat with a different reader"}
  ]),Morgan:practiceStore()}));
  const [work,update]=useState(initial);
+ if(start==="unavailable"||(requested?.goal&&!goals[name]?.some(g=>g.id===requested.goal)))return <main><p role="alert">Learning link unavailable</p><a href="/learning-preview">Choose a fictional learner</a></main>;
  return <main style={{background:"#f6f7fe",minHeight:"100vh",padding:"clamp(10px,4vw,48px)",color:"#17204b",font:"16px/1.5 var(--ml-font,system-ui)"}}>
   <div style={{maxWidth:950,margin:"auto"}}>
    <h1 style={{fontSize:26,fontWeight:750}}>MyLearna Homeschool</h1>
    <p>Fictional preview only. Open Individual plan and choose a past baseline date to try a follow-up today. Switching learners clears drafts. Refresh to reset all examples.</p>
-   <FamilyWeek people={Object.keys(goals).map(id=>({id,name:id}))}
+   <FamilyWeek initialOpen={requested?.view==="week"} people={Object.keys(goals).map(id=>({id,name:id}))}
     load={async id=>({evidence:{samples:work[id],goals:goals[id]},cycles:await stores[id].list()})}
-    open={target=>{go(old=>({...target,version:(old?.version??0)+1}));setName(target.learner)}}/>
-   <label>Fictional learner <select style={{margin:"10px 0 20px",padding:10,background:"white",borderRadius:8,border:"1px solid #8290ab"}} value={name} onChange={e=>{go(undefined);setName(e.target.value)}}>{Object.keys(goals).map(n=><option key={n}>{n}</option>)}</select></label>
-   <Studio cycles={stores[name]} destination={jump} key={name+(jump?.version??0)} demo name={name} goals={goals[name]} samples={work[name]} save={async note=>{
+    open={target=>{reset(false);go(old=>({...target,version:(old?.version??0)+1}));setName(target.learner)}}/>
+   <label>Fictional learner <select style={{margin:"10px 0 20px",padding:10,background:"white",borderRadius:8,border:"1px solid #8290ab"}} value={name} onChange={e=>{reset(false);go(undefined);setName(e.target.value)}}>{Object.keys(goals).map(n=><option key={n}>{n}</option>)}</select></label>
+   <Studio cycles={stores[name]} initialView={requested?.view} destination={jump??(requested?.goal?{goal:requested.goal}:undefined)} key={name+(jump?.version??0)} demo name={name} goals={goals[name]} samples={work[name]} save={async note=>{
     const entry={...note,id:crypto.randomUUID(),title:"Practice observation"};
     update(old=>({...old,[name]:[...old[name],entry]}));
    }}/>

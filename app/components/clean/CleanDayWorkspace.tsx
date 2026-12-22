@@ -1,4 +1,5 @@
 "use client";
+import StudioLink from "./learning-studio/StudioLink";
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -988,6 +989,7 @@ function MobileTodayContent({
         <p style={{ margin: 0, color: "#64748b", fontSize: 14, fontWeight: 650 }}>
           {dateLabel}
         </p>
+        <StudioLink view="week" learner={selectedLearnerId}/>
       </header>
 
       <nav aria-label="Today date navigation" style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr", gap: 8, alignItems: "center" }}>
@@ -2770,6 +2772,7 @@ function CleanDayWorkspaceBody() {
                     <p style={{ margin: 0, color: "#475569", fontWeight: 650 }}>
                       {formatTodayHeading(selectedDate)}
                     </p>
+                    <StudioLink view="week" learner={selectedLearnerId}/>
                   </div>
                   <div style={{ display: "flex", alignItems: "end", gap: 10, flexWrap: "wrap" }}>
                     <label style={{ display: "grid", gap: 5, color: "#64748b", fontSize: 12, fontWeight: 800 }}>

@@ -8,17 +8,17 @@ import {asLevel,assistance,activities,type Assistance} from "./progress";
 import {Voice} from "./Voice";
 import c from "./studio.module.css";
 
-type Props={destination?:{goal:string;plan?:string};cycles:CycleStore;name:string;goals:Goal[];samples:Sample[];demo?:boolean;save:(note:Observation)=>Promise<void>};
+type Props={initialView?:"observe"|"story"|"plan"|"ilp"|"week";learnerId?:string;destination?:{goal:string;plan?:string};cycles:CycleStore;name:string;goals:Goal[];samples:Sample[];demo?:boolean;save:(note:Observation)=>Promise<void>};
 const day=(value:string)=>new Date(value+"T12:00:00Z").toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
 function localDay(){
  const date=new Date();
  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
 }
-export default function Studio({destination,cycles,name,goals,samples,save,demo}:Props){
+export default function Studio({initialView,learnerId,destination,cycles,name,goals,samples,save,demo}:Props){
  const [choice,pick]=useState(destination?.goal??goals[0]?.id??"");
- const [tab,open]=useState(destination?.plan?3:0);
+ const [tab,open]=useState(destination?.plan||initialView==="ilp"?3:initialView==="story"?2:initialView==="observe"?1:0);
  const panel=useRef<HTMLElement>(null);
- useEffect(()=>{if(destination)panel.current?.focus()},[destination]);
+ useEffect(()=>{if(destination||(initialView&&initialView!=="week"))panel.current?.focus()},[destination,initialView]);
  const [level,setLevel]=useState<Assistance>();
  const [approvedSet,includeSummary]=useState("");
  const [pace,adjust]=useState(0);
@@ -145,6 +145,11 @@ export default function Studio({destination,cycles,name,goals,samples,save,demo}
       {preview===story&&chosen.length>0&&<article className={c.highlight}><h4>Parent report preview</h4><p className={c.copy}>{story}</p><button type="button" onClick={download}>Download text report</button></article>}
      </>}
     </>}
+    {learnerId&&!demo&&<footer>
+     <a href={"/my-day?learner_id="+encodeURIComponent(learnerId)}>My Day</a>
+     <a href={"/my-portfolio?learner_id="+encodeURIComponent(learnerId)}>My Portfolio</a>
+     <a href={"/my-reports?learner_id="+encodeURIComponent(learnerId)}>My Reports</a>
+    </footer>}
    </div>
   </>}
  </section>

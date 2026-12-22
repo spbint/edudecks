@@ -4,19 +4,22 @@ import {week,comparison,type Destination,type LearnerRef,type Snapshot} from "./
 import {offset} from "./cycles";
 import c from "./week.module.css";
 
-type Props={people:LearnerRef[];load:(id:string)=>Promise<Snapshot>;open:(target:Destination)=>void};
+type Props={initialOpen?:boolean;people:LearnerRef[];load:(id:string)=>Promise<Snapshot>;open:(target:Destination)=>void};
 function localDay(){
  const d=new Date();
  return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
 }
-export default function FamilyWeek({people,load,open}:Props){
+export default function FamilyWeek({initialOpen,people,load,open}:Props){
  const [rows,setRows]=useState<(LearnerRef&Snapshot)[]>([]);
  const [mode,setMode]=useState<"closed"|"loading"|"open">("closed");
  const [today,setToday]=useState("");
  const [filter,choose]=useState("All");
  const generation=useRef(0);
  const heading=useRef<HTMLHeadingElement>(null);
- useEffect(()=>()=>{generation.current++},[]);
+ useEffect(()=>{
+  if(initialOpen)void refresh();
+  return ()=>{generation.current++};
+ },[initialOpen]);
  function close(){generation.current++;setRows([]);setMode("closed");choose("All")}
  async function refresh(){
   const key=++generation.current;
