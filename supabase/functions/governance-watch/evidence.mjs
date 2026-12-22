@@ -145,6 +145,58 @@ const pins = [
     "url": "https://dpi.wi.gov/sites/default/files/imce/parental-education-options/Home-Based/home-faq-2022-9.pdf",
     "pdf": "https://docs.legis.wisconsin.gov/statutes/statutes/115.pdf",
     "expected": "4f3cdf414d6d9e052941e0d1c378a0ff95a475c7ed0746ca333d43ade781236a"
+  },
+  {
+    "id": "AU-NT-KB",
+    "j": "AU-NT",
+    "v": 2,
+    "url": "https://service.nt.gov.au/services/education-training/apply-home-education",
+    "pdf": "https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=11772",
+    "expected": "53ef80c7749cc3cc1721eee13399f124ff3af69244d53b04bbe36ba39eb189f1"
+  },
+  {
+    "id": "AU-NT-PROGRAM-KB",
+    "j": "AU-NT",
+    "v": 1,
+    "url": "https://nt.gov.au/learning/primary-and-secondary-students/home-education",
+    "pdf": "https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=11772",
+    "expected": "53ef80c7749cc3cc1721eee13399f124ff3af69244d53b04bbe36ba39eb189f1"
+  },
+  {
+    "id": "AU-SA-KB",
+    "j": "AU-SA",
+    "v": 2,
+    "url": "https://www.education.sa.gov.au/students/curriculum-and-learning/home-education",
+    "pdf": "https://www.legislation.sa.gov.au/_legislation-documents/lz/c/a/education-and-childrens-services-act-2019/current/2019.19.auth.pdf",
+    "expected": "3023a2ee79b53356d747593982d72d9aeec59b184727d7f66a3caffe2c825109"
+  },
+  {
+    "id": "US-HI-FILING-KB",
+    "j": "US-HI",
+    "v": 1,
+    "url": "https://hawaiipublicschools.org/wp-content/uploads/FAQ-02-2026.pdf",
+    "pdf": "https://hawaiipublicschools.org/wp-content/uploads/Homeschool-Guidelines.pdf",
+    "expected": "ac739048e9a531e20d5b5d846bab1c2c47e8d85d55aed79d2ff1aedd6b74db8b"
+  },
+  {
+    "id": "US-HI-FILING-KB",
+    "j": "US-HI",
+    "v": 1,
+    "url": "https://hawaiipublicschools.org/wp-content/uploads/FAQ-02-2026.pdf",
+    "pdf": "https://boe.hawaii.gov/wp-content/uploads/2024/07/12-Compulsory-Attendance-Exceptions.pdf",
+    "expected": "0bee7ce6fdb97251febc1a0d8f539a483d0adb011fb53ff9be12d5ccc0c40c8c"
+  },
+  {
+    "id": "GB-NIR-KB",
+    "j": "GB-NIR",
+    "v": 2,
+    "url": "https://www.eani.org.uk/parents/other-help-for-parents/educating-your-child-at-home",
+    "page": "https://www.education-ni.gov.uk/publications/form-sa1-removal-pupil-registration",
+    "markers": [
+      "sa1",
+      "removal of pupil",
+      "register"
+    ]
   }
 ];
 

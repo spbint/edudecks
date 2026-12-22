@@ -105,6 +105,7 @@ try{
  await db.exec(`create function authority_enrolment_private.dispatch_watch() returns text language sql as $$ select 'owvxggviughmpursepof.supabase.co'::text $$;`);
  await db.exec(sql("staging/review-options-22.sql"));
  await db.exec(sql("staging/review-evidence-23.sql"));
+ await db.exec(sql("staging/review-options-24.sql"));
  const org=randomUUID(),sessions=[];
  for(let n=1;n<=3;n++){
   const email='registrar'+n+'@example.test';
@@ -262,6 +263,15 @@ try{
    await observe('US-WI-FILING-KB','failed');
    const form=(await call(owner)).recovery.find(x=>x.source==='US-WI-FILING-KB');
    assert.ok(!form.options.some(o=>o.source===alt));
+   assert.ok(!form.options.some(o=>o.eligible));
+   await observe('US-WI-HOMER-KB','baseline');
+   const refreshed=await call(owner);
+   const wi=refreshed.recovery.find(x=>x.source===primary);
+   const portal=wi.options.find(x=>x.source==='US-WI-HOMER-KB');
+   assert.equal(portal.eligible,false);
+   assert.match(portal.lead,/Context only/);
+   await call(owner,{source:primary,version:wi.version,seq:wi.seq,run:wi.run,register:refreshed.register,
+    alternate:portal.source,checked:portal.run,recovery:'nominate',reason:'Test that an unrelated healthy portal cannot replace an FAQ.'},org,403);
   }
   const request={source:primary,version:item.version,seq:item.seq,run:item.run,register:snapshot.register,
    alternate:alt,checked:candidate.run,recovery:'nominate',reason:'Disposable fixture testing the scoped reference and second-review requirement.'};
