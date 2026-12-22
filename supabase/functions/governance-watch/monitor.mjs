@@ -128,10 +128,12 @@ async function download(original,request,signal){
   // The 22 December attendance manual was 5,674,278 bytes. This allowance
   // never transfers to a redirect, another file or a non-PDF response.
   const manual="https://www.alabamaachieves.org/wp-content/uploads/2022/02/PS_202224_AmendedAlabamaAttendanceManual2422_V1.0.pdf";
-  const limit=hop===0&&url===manual&&/^application\/pdf(?:;|$)/i.test(r.headers.get("content-type")??"")?6000000:5000000;
+  const packet="https://education.delaware.gov/wp-content/uploads/2023/07/NEW-NPS-Info-Packet-updated-07102023.pdf";
+  const initialPdf=hop===0&&/^application\/pdf(?:;|$)/i.test(r.headers.get("content-type")??"");
+  const limit=initialPdf&&url===manual?6000000:initialPdf&&url===packet?8000000:5000000;
   const chunks=[];let size=0;
   for await(const part of r.body){
-   size+=part.length;if(size>limit)throw Error(limit===6000000?"Document over 6 MB":"Document over 5 MB");chunks.push(part);
+   size+=part.length;if(size>limit)throw Error("Document over "+limit/1000000+" MB");chunks.push(part);
   }
   const bytes=new Uint8Array(size);let at=0;
   for(const part of chunks){bytes.set(part,at);at+=part.length}
@@ -148,7 +150,7 @@ export async function inspect(s,request=fetch){
   // HTTPS document and validate the printed section number before hashing it.
   const canonical=s.source_id==="US-AZ-KB" && s.jurisdiction==="US-AZ" &&
    s.url==="https://www.azleg.gov/viewdocument/?docName=http%3A%2F%2Fwww.azleg.gov%2Fars%2F15%2F00802.htm";
-  const target=canonical?"https://www.azleg.gov/ars/15/00802.htm":s.url;
+  const target=s.url;
   let response;
   try{
    response=await download(target,request,deadline);
@@ -160,11 +162,11 @@ export async function inspect(s,request=fetch){
   // The Arizona viewer can return an empty script shell. Only try its own
   // exact published section, never a URL provided by a page or redirect.
   const az={"US-AZ-KB":"00802","US-AZ-ROUTE-KB":"00828"}[s.source_id];
-  let direct=canonical;
-  if(!canonical && az && s.jurisdiction==="US-AZ" && s.url==="https://www.azleg.gov/viewdocument/?docName=http%3A%2F%2Fwww.azleg.gov%2Fars%2F15%2F"+az+".htm"
+  let direct=false;
+  if(az && s.jurisdiction==="US-AZ" && s.url==="https://www.azleg.gov/viewdocument/?docName=http%3A%2F%2Fwww.azleg.gov%2Fars%2F15%2F"+az+".htm"
     && response.type.toLowerCase().includes("html")){
    const shell=new TextDecoder().decode(response.bytes);
-   if(visible(shell).length<250 && /<(?:iframe|script)\b/i.test(shell)
+   if(visible(shell).length<250 && !(canonical && /15-802/.test(shell) && /affidavit/i.test(shell)) && /<(?:iframe|script)\b/i.test(shell)
      && !/captcha|access denied|just a moment|verify you are human|request rejected|not found|challenge/i.test(shell)){
     response=await download("https://www.azleg.gov/ars/15/"+az+".htm",request,deadline);
     direct=true;
@@ -172,7 +174,7 @@ export async function inspect(s,request=fetch){
   }
   const {bytes,type}=response;
   const pdf=new TextDecoder().decode(bytes.slice(0,5))==="%PDF-";
-  if(direct&&pdf)throw Error("Unexpected document type");
+  if((canonical||direct)&&pdf)throw Error("Unexpected document type");
   if(pdf){
    if(!new TextDecoder().decode(bytes.slice(-2048)).includes("%%EOF"))throw Error("Incomplete PDF");
    const hash=await digest(bytes);
@@ -180,7 +182,17 @@ export async function inspect(s,request=fetch){
     ...(s.prior&&s.prior!==hash?{before_text:s.sample,after_text:"PDF "+hash}:{})};
   }
   if(/pdf(?:-1)?(?:#|$)/i.test(s.url)||!type.toLowerCase().includes("html"))throw Error("Unexpected document type");
-  const raw=new TextDecoder().decode(bytes),text=visible(raw);
+  // The official chapter is UTF-16. Decode its bytes before stripping markup.
+  const sd=s.source_id==="US-SD-KB"&&s.jurisdiction==="US-SD"&&s.url==="https://sdlegislature.gov/api/Statutes/13-27.html?all=true";
+  const little=bytes[0]===255&&bytes[1]===254||bytes[0]===60&&bytes[1]===0;
+  const big=bytes[0]===254&&bytes[1]===255||bytes[0]===0&&bytes[1]===60;
+  const raw=new TextDecoder(sd&&little?"utf-16le":sd&&big?"utf-16be":"utf-8").decode(bytes);
+  let text=visible(raw);
+  // Some state viewers put the statute outside an empty main element.
+  if(canonical&&!direct&&text.length<250)text=visible(raw.replace(/<(\/?)main\b/gi,"<$1div"));
+  if(canonical&&!direct&&(!/15-802\b/.test(text)||!/affidavit/i.test(text)||!/homeschool/i.test(text)))
+   throw Error("Content needs manual verification");
+  if(sd&&(!/13-27-3\b/.test(text)||!/alternative instruction/i.test(text)))throw Error("Content needs manual verification");
   if(/<(?:title|h1)\b[^>]*>[^<]{0,100}(?:\b404\b|page (?:not found|has moved)|document (?:not found|removed)|resource gone)/i.test(raw)
     ||/page not found|this publication has moved/i.test(text.slice(0,250)))throw Error("Publication moved or missing");
   if(text.length<250 && /<(?:iframe|script)\b/i.test(raw) && !/captcha|access denied|just a moment|verify you are human|request rejected|challenge/i.test(raw))
@@ -195,7 +207,7 @@ export async function inspect(s,request=fetch){
   }
   return {...row,digest:hash,body,...change};
  }catch(e){
-  const reason=/^(HTTP \d+|Publication moved or missing|Unapproved address|Insecure redirect blocked|Unlisted redirect host blocked|Redirect limit|Document over [56] MB|Incomplete PDF|Unexpected document type|Script shell needs manual verification|Content needs manual verification)$/.test(e.message)?e.message:"Network or timeout";
+  const reason=/^(HTTP \d+|Publication moved or missing|Unapproved address|Insecure redirect blocked|Unlisted redirect host blocked|Redirect limit|Document over [568] MB|Incomplete PDF|Unexpected document type|Script shell needs manual verification|Content needs manual verification)$/.test(e.message)?e.message:"Network or timeout";
   const detail=reason!=="Network or timeout"?reason:
    e.name==="TimeoutError"||e.name==="AbortError"?"Request timed out":
    /certificate|tls/i.test(e.message)?"TLS connection failed":

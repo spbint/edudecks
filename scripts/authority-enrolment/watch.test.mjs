@@ -69,7 +69,7 @@ test("Arizona script shells use only the mapped official section and fail closed
   assert.equal(u.href,"https://www.azleg.gov/ars/15/"+num+".htm");
   return html("15-"+Number(num)+". "+"School instruction ".repeat(22));
  });
- assert.ok(result.digest);assert.equal(calls,num==="00802"?1:2);
+ assert.ok(result.digest);assert.equal(calls,2);
  const wrong=await inspect(az,async u=>html(u.search?"<iframe></iframe>":"15-999. "+"Education ".repeat(44)));
  assert.equal(wrong.digest,undefined);
  calls=0;
@@ -116,4 +116,26 @@ test("Extended PDF allowance stays on the exact Alabama attendance manual",async
  assert.equal((await inspect(al,async()=>pdf(5674278,"text/html"))).detail,"Document over 5 MB");
  let i=0;
  assert.equal((await inspect(al,async()=>i++?pdf(5674278):Response.redirect(al.url))).detail,"Document over 5 MB");
+});
+test("SD chapter accepts UTF-16 only with the right subject and section",async()=>{
+ const sd={source_id:"US-SD-KB",jurisdiction:"US-SD",version:2,url:"https://sdlegislature.gov/api/Statutes/13-27.html?all=true"};
+ const reader=t=>async()=>new Response(Buffer.from("\ufeff<main>Chapter 13-27 "+t+" "+'School attendance '.repeat(25)+"</main>",'utf16le'),{headers:{"content-type":"text/html"}});
+ const r=await inspect(sd,reader("13-27-3. Alternative instruction"));
+ assert.ok(r.digest);assert.match(r.body,/Alternative instruction/);
+ assert.equal((await inspect(sd,reader("13-27-30. Alternative instruction"))).digest,undefined);
+ assert.equal((await inspect(sd,reader("13-27-3. Other material"))).digest,undefined);
+});
+test("Arizona viewer can hold text outside main, but navigation is insufficient",async()=>{
+ const az={source_id:"US-AZ-KB",jurisdiction:"US-AZ",version:2,url:"https://www.azleg.gov/viewdocument/?docName=http%3A%2F%2Fwww.azleg.gov%2Fars%2F15%2F00802.htm"};
+ const read=t=>async()=>new Response("<main></main><article>15-802. "+t+" "+'School instruction '.repeat(22)+"</article>",{headers:{"content-type":"text/html"}});
+ assert.ok((await inspect(az,read("Homeschool affidavit"))).digest);
+ assert.equal((await inspect(az,read("Affidavit"))).digest,undefined);
+ assert.equal((await inspect(az,read("Access denied Homeschool affidavit"))).digest,undefined);
+});
+test("Delaware packet limit is restricted to the direct PDF",async()=>{
+ const source={source_id:'US-DE-FILING-KB',version:1,jurisdiction:'US-DE',url:"https://education.delaware.gov/wp-content/uploads/2023/07/NEW-NPS-Info-Packet-updated-07102023.pdf"};
+ const pdf=n=>{const b=Buffer.alloc(n);b.write('%PDF-');b.write('%%EOF',n-5);return new Response(b,{headers:{'content-type':'application/pdf'}})};
+ assert.ok((await inspect(source,async()=>pdf(7967561))).digest);
+ assert.equal((await inspect(source,async()=>pdf(8000001))).detail,"Document over 8 MB");
+ assert.equal((await inspect({...source,url:source.url+"?v=2"},async()=>pdf(7967561))).detail,"Document over 5 MB");
 });
