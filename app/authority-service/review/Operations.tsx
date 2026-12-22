@@ -71,6 +71,9 @@ export function Planning({id,apply,reviewAction,framework}:{framework?:Framework
  <details><summary>Email status</summary><p>Provider acceptance does not confirm inbox delivery.</p>
  {data.mail.length===0&&<p>No notification history for this file.</p>}
  {!!data.mail.length&&<p role="status">Notification history · {Array.from(new Set(data.mail.map(m=>m.status))).map(status=>status+" "+data.mail.filter(m=>m.status===status).length).join(" · ")}. Delivery does not confirm that a message was read.</p>}
+ {data.mail.some(m=>m.status==="Check delivery")&&<p role="alert">Automatic retries are exhausted for the marked notifications. Check the case history and confirm receipt through the secure inbox before following up.</p>}
+ {data.mail.some(m=>m.status==="Pending")&&<p>Pending notifications may be delayed or superseded by a later revision. Check the latest case activity before following up.</p>}
+ <button type="button" className={s.link} disabled={busy} onClick={()=>void run()}>Refresh plans and delivery status</button>
  {data.mail.map(m=><p key={m.revision+m.kind}>Revision {m.revision} · {m.kind} · {m.status}</p>)}
  <button className={s.link} disabled={busy} onClick={()=>void run()}>Refresh</button></details></section>
 }
@@ -78,14 +81,34 @@ export function Planning({id,apply,reviewAction,framework}:{framework?:Framework
 type Roster={staff:{id:string;name:string;eligible:boolean}[];cases:{id:string;name:string;version:number;officer:string;state:State}[]};
 function Allocation({org}:{org:string}){
  const [data,set]=useState<Roster|null>(null),[note,say]=useState("");
- async function load(){
-   set(null);
-   const result=await supabase.rpc("authority_review_roster",{p_authority_id:org});
-   if(result.error){say("Access unavailable. Refresh the dashboard.");return}
-   set(result.data);
+ const [busy,lock]=useState(false);
+ const [confirmed,mark]=useState<{id:string;version:number;officer:string}>();
+ async function load(change?:{id:string;version:number;officer:string}){
+   if(busy)return;
+   lock(true);say("");mark(undefined);set(null);
+   try{
+    let acknowledged=false;
+    if(change){
+     const result=await supabase.rpc("authority_reassign_enrolment",{p_enrolment_id:change.id,p_new_officer_id:change.officer,p_expected_revision:change.version});
+     acknowledged=!result.error&&result.data?.assignment_revision===change.version+1;
+    }
+    const result=await supabase.rpc("authority_review_roster",{p_authority_id:org});
+    if(result.error||!result.data)throw Error();
+    const roster=result.data as Roster;
+    if(change){
+     const current=roster.cases.find(c=>c.id===change.id);
+     if(acknowledged&&current?.officer===change.officer&&current.version===change.version+1){
+      mark({...change,version:current.version});
+      say("Handover confirmed against the refreshed roster. Review the highlighted case.");
+     }else say("Handover could not be confirmed. Check the refreshed roster and assignment history before trying again.");
+    }
+    set(roster);
+   }catch{say(change?"Handover status unknown. Reload workloads and check the assignment history before retrying.":"Workloads unavailable. Check access and try again.")}
+   finally{lock(false)}
  }
- if(!data)return <><button className={s.link} onClick={()=>void load()}>View officer workloads</button><p>{note}</p></>;
+ if(!data)return <><button disabled={busy} className={s.link} onClick={()=>void load()}>View officer workloads</button><p role="status">{busy?"Checking assignments…":note}</p></>;
  return <><p role="status">{note}</p>
+ <button type="button" className={s.link} onClick={()=>void load()}>Refresh workloads</button>
  {data.staff.map(person=>{
    const rows=data.cases.filter(c=>c.officer===person.id);
    return <p key={person.id}><strong>{person.name}</strong> · {rows.length} assigned · {rows.filter(c=>c.state==="ready").length} ready</p>
@@ -97,11 +120,14 @@ function Allocation({org}:{org:string}){
    if(!recipient){say("Choose another eligible officer.");return}
    const from=data.staff.find(p=>p.id===c.officer)?.name??"Inactive officer";
    if(!window.confirm("Reassign "+c.name+" ("+states[c.state]+") from "+from+" to "+recipient.name+"? Check open requests and future schedules after the handover."))return;
-   set(null);
-   const result=await supabase.rpc("authority_reassign_enrolment",{p_enrolment_id:c.id,p_new_officer_id:next,p_expected_revision:c.version});
-   say(result.error?"Assignment unavailable. Check eligibility and refresh.":"Assignment saved. Check the assignment history, outstanding requests and scheduled reviews.");await load()
+   await load({id:c.id,officer:recipient.id,version:c.version});
  }}>
- <strong>{c.name} · {states[c.state]}</strong><p>{data.staff.find(p=>p.id===c.officer)?.name??"Inactive officer"}</p>
+ <strong>{c.name} · {states[c.state]}</strong><p>{data.staff.find(p=>p.id===c.officer)?.name??"Inactive officer"} · Assignment revision {c.version}</p>
+ {confirmed?.id===c.id&&<div className={s.note}>
+   <strong>Handover verified · Revision {confirmed.version}</strong>
+   <p>{c.state==="ready"?"Review the latest submission and any correction requests.":c.state==="waiting"||c.state==="asked"?"Check the outstanding request and due date before contacting the family.":"Read the case history before starting another review."}</p>
+   <p>Check private notes, unacknowledged messages and scheduled reviews. Confirm future dates with the incoming officer.</p>
+ </div>}
  <Audit id={c.id} name={c.name}/>
  <label>New officer<select name="next" required defaultValue=""><option value="">Choose an eligible officer</option>
  {data.staff.filter(p=>p.id!==c.officer&&p.eligible).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>

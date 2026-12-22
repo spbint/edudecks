@@ -20,20 +20,25 @@ const labels:Record<Command,string>={
 const nextDay=(day:string)=>new Date(Date.parse(day)+86400000).toISOString().slice(0,10);
 
 function Letter({entry:e,id,close}:{entry:Entry;id:string;close:()=>void}){
+ const receipt=e.action==="apply"||e.action==="renew";
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{const dialog=ref.current;dialog?.showModal();return ()=>dialog?.close()},[]);
- return createPortal(<dialog ref={ref} aria-label="Registration decision letter" className={a.letter} onCancel={close}>
+ return createPortal(<dialog ref={ref} aria-label={receipt?"Submission receipt":"Registration decision letter"} className={a.letter} onCancel={close}>
   <nav><button onClick={close}>Close</button><button onClick={()=>window.print()}>Print or save PDF</button></nav>
   <header><strong>{e.authority_name}</strong><small>MyLearna Governance · Fictional demonstration only</small></header>
   <p>{dateLabel(e.occurred)} · Reference {id} / {e.seq}</p>
   <h1>{eventNames[e.action]}</h1>
-  <p>Dear parent or guardian of {e.learner},</p>
+  {receipt?<><h2>Submission receipt · {e.learner}</h2>
+   <p>Recorded {new Date(e.occurred).toISOString()} (UTC). Keep the reference above if you need to request a correction.</p>
+   <h2>{labels[e.action]}</h2><p>{e.message}</p>
+   <p>This copy confirms what you submitted. Check the registration history for a separate decision.</p>
+  </>:<><p>Dear parent or guardian of {e.learner},</p>
   <p>We have approved the registration of {e.learner}{e.conditions?" subject to the conditions below":""}. This decision is effective from {dateLabel(e.occurred)} through {dateLabel(e.valid_until!)} inclusive.</p>
   <h2>Reasons and next steps</h2><p>{e.message}</p>
   {e.conditions&&<><h2>Conditions</h2><p>{e.conditions}</p></>}
   <p>Please submit a renewal through Governance before the expiry date. Contact the authority if you have questions about this decision.</p>
-  <p>Registrar<br/>{e.authority_name}</p>
-  <footer>Fictional record only. This letter has no statutory effect.{e.framework?" Framework v"+e.framework:""}</footer>
+  <p>Registrar<br/>{e.authority_name}</p></>}
+  <footer>Fictional record only. This document has no statutory effect.{e.framework?" Framework v"+e.framework:""}</footer>
  </dialog>,document.body);
 }
 
@@ -47,6 +52,7 @@ function EventList({record}:{record:RecordView}){
     <p>{e.message}</p>
     {e.conditions&&<p><b>Conditions</b> · {e.conditions}</p>}
     {e.deadline&&<p>{e.action==="conditional"?"Condition check due":"Response due"} {dateLabel(e.deadline)}</p>}
+    {(e.action==="apply"||e.action==="renew")&&<button className={s.link} onClick={()=>show(e)}>View submission receipt · #{e.seq}</button>}
     {e.valid_until&&<><p>Valid through {dateLabel(e.valid_until)}</p>
       <button className={s.link} onClick={()=>show(e)}>View decision letter · #{e.seq}</button></>}
     {e.actor&&<details><summary>Audit details</summary><small>Actor ID · {e.actor}</small><small>Enrolment · {record.reference}</small></details>}
@@ -73,7 +79,15 @@ function FileActions({file,role,today,busy,submit}:{file:FileSummary;role:Role;t
    {command==="conditional"&&<p>The condition check uses the authority’s review period, capped at the registration expiry date.</p>}
    <p>Visible to the guardian and authorised staff. Use fictional details only.</p>
    {documenting&&<p>{command==="renew"?"Describe progress since the last plan and any changes. ":""}You might include learning goals, planned activities and how you will document progress. Check your authority’s instructions.</p>}
+   {documenting&&<details><summary>Planning prompts for your {command==="renew"?"renewal":"application"}</summary>
+    <ul>{command==="renew"&&<li>Which goals did you meet? Describe a work sample and what you will change next.</li>}
+    <li>Which skills will the learner practise and how often?</li>
+    <li>What resources or adjustments will help them participate?</li>
+    <li>What will you collect and when will you review progress?</li></ul>
+    <small>Optional prompts. Only your response below goes into the shared history.</small>
+   </details>}
    <label>{labels[command]}<textarea onChange={e=>{if(documenting)setPlan(e.target.value)}} name="message" required maxLength={2400} rows={5}/></label>
+   {documenting&&<small>{2400-plan.length} characters remaining · Save or print a receipt from registration history after submission.</small>}
    {documenting&&<details><summary>Preview {command==="renew"?"renewal":"application"} for {file.name}</summary>
     <p>{file.authority}{file.expiry?" · Current expiry "+dateLabel(file.expiry):""}</p>
     <p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{plan.trim()||"Enter your plan above to preview it."}</p>

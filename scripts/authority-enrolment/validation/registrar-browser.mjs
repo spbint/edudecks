@@ -100,6 +100,13 @@ try{
  }
  console.log(migrations.length+' Governance migrations applied to disposable PostgreSQL');
 
+ if(process.argv.includes('--operations504')){
+  for(const n of ['20261222200000_tas_family_drafts','20261222210000_family_portfolio_drafts'])await db.exec(sql('../../../supabase/migrations/'+n+'.sql'));
+  const uri=new URL(db.url);uri.username='authenticator';uri.password=password;
+  rest=await startRest(uri.href,auth.jwtSecret);
+  const {exercise}=await import('./operations504.mjs');
+  await exercise(db,auth,rest);
+ }else{
  // Disposable DB only. The marker satisfies the staging script's environment
  // assertion without any network calls, cron jobs, or real watch tickets.
  await db.exec(`create function authority_enrolment_private.dispatch_watch() returns text language sql as $$ select 'owvxggviughmpursepof.supabase.co'::text $$;`);
@@ -361,6 +368,7 @@ try{
   await observe(alt,'changed');
   assert.equal(find(await call(second)).state,'Recheck');
   console.log('PASS scoped independent fallback and invalidation in disposable DB',region);
+ }
  }
 } catch(e){console.error(e.message.slice(0,650),e.stack?.split('\n').slice(-2),e.where);process.exitCode=1}
 finally{await browser?.close();await rest?.close();await auth?.close();await db?.close()}
