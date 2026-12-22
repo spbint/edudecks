@@ -34,6 +34,11 @@ jobs:
               $ok=($plain -match 'home instruction') -and ($plain -match 'IHIP') -and ($plain -match '100\.10') -and ($plain -notmatch 'access denied|captcha|just a moment')
               if($url.EndsWith('answers')){$ok=$ok -and ($plain -match 'annual assessment')}
             }
+            if($url.Contains("nysed.gov")){
+             $links=[regex]::Matches($s,'(?is)href="([^"]+)"[^>]*>([^<]{0,105})')
+             foreach($link in $links){if($link.Groups[2].Value -match '100\.10|Regulation|Commissioner|Home Instruction'){Write-Output "PUBLIC26 link $($link.Groups[1].Value)"}}
+             foreach($m in [regex]::Matches($plain,'(?i).{0,62}(four weeks|august 15|alternate years|every other year|2020-21|2019-20).{0,95}')){Write-Output "PUBLIC26 fragment $m"}
+            }
             Write-Output "PUBLIC26 $url $([int]$r.StatusCode) $($r.Content.Headers.ContentType.MediaType) $($b.Length) $hash content=$ok"
            }catch{Write-Output "PUBLIC26 $url unavailable $($_.Exception.GetBaseException().Message)"}
           }
