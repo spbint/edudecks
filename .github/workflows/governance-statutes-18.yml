@@ -1,0 +1,48 @@
+name: Staging editions checks
+on:
+  push:
+    branches: ['codex/governance-4-8p-18-statutes']
+    paths: ['.github/workflows/governance-statutes-18.yml']
+permissions: {}
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Read public publications
+        run: |
+          python3 - <<'PY'
+          import re,subprocess,json,hashlib,html,urllib.parse,shutil
+          def emit(*a):print('PUBLICATION18 '+json.dumps(a),flush=True)
+          def clean(s):return ' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())
+          def fetch(url):
+              for i in range(4):
+                  r=subprocess.run(['curl','-q','-s','--proto','=https','--max-time','14','--max-filesize','35000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)','-w','\n%{http_code}\n%{redirect_url}',url],capture_output=True)
+                  b,c,d=r.stdout.rsplit(b'\n',2)
+                  if c==b'200' and not r.returncode:return b,url
+                  if c.startswith(b'3') and d.startswith(b'https://docs.legis.wisconsin.gov/'):
+                      url=d.decode()
+                  else:
+                      emit('status',url,c.decode(),r.returncode);break
+              return b'',url
+          def read(b):
+              if b.startswith(b'%PDF-'):
+                  if not shutil.which('pdftotext'):return ''
+                  return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
+              return clean(b.decode('utf8','ignore'))
+          
+          import concurrent.futures
+          def proc(path):
+              b,u=fetch('https://docs.legis.wisconsin.gov/'+path)
+              if not b:return
+              t=' '.join(read(b).split())
+              if '118/165' in path:
+                  a=t.index('875 hours'); z=t.find('118.165(1)(e)',a)
+                  x=t[a:z].split('118.165(1)(d)')[-1]
+                  canonical=re.sub('[^a-z0-9]+','',t[a:z].lower())
+                  emit(path,hashlib.sha256(canonical.encode()).hexdigest(),t[a+925:a+1690],t[-320:])
+              else:
+                  emit(path,re.findall(r'.{0,50}(?:day after|day following|effective dates? of acts|991.11 History).{0,210}',t,re.I)[:4])
+          with concurrent.futures.ThreadPoolExecutor(2) as pool:
+              list(pool.map(proc,['statutes/statutes/118/165','1995/statutes/statutes/118/165','1997/statutes/statutes/118/165','2009/statutes/statutes/118/165','2023/statutes/statutes/118/165','statutes/statutes/991/11','1995/statutes/statutes/991/11']))
+          PY
