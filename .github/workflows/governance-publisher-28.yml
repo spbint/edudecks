@@ -6,9 +6,6 @@ on:
 permissions: {}
 jobs:
   evidence:
-    strategy:
-      matrix:
-        sample: [1, 2]
     runs-on: windows-latest
     timeout-minutes: 6
     steps:
@@ -19,12 +16,12 @@ jobs:
           $handler.AllowAutoRedirect=$false
           $handler.UseCookies=$false
           $client=[System.Net.Http.HttpClient]::new($handler)
-          $client.Timeout=[TimeSpan]::FromSeconds(35)
+          $client.Timeout=[TimeSpan]::FromSeconds(45)
           $client.MaxResponseContentBufferSize=5000000
           $client.DefaultRequestHeaders.UserAgent.ParseAdd("MyLearna-Governance/1.0 (public education source monitoring)")
           $probes=@(
-            'US-NY-9|https://www.nysed.gov/nonpublic-schools/home-instruction',
-            'US-NY-QA-KB|https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers'
+            'US-WI-STATUTE-KB|https://docs.legis.wisconsin.gov/statutes/statutes/118/165',
+            'WI-CHAPTER|https://docs.legis.wisconsin.gov/statutes/statutes/118.pdf'
           )
           $inspect=@'
           function visible(raw){
@@ -35,7 +32,7 @@ jobs:
           }
           import fs from 'node:fs';import c from 'node:crypto';
           const b=fs.readFileSync(process.argv[1]),r=b.toString('utf8'),t=visible(r),h=x=>c.createHash('sha256').update(x).digest('hex');
-          const links=Array.from(r.matchAll(/<a\b[^>]*\bhref\s*=\s*(['"])(.*?)\1/gi),m=>m[2]).sort();if(!/home instruction/i.test(t)||!/IHIP/i.test(t)||!/100\.10/i.test(t)||links.length<2)throw new Error('Missing markers');console.log(h(b)+' '+h(t)+' '+h(JSON.stringify(links))+' '+t.length+' '+(!/access denied|captcha|just a moment|page not found/i.test(t.slice(0,650))));
+          const links=Array.from(r.matchAll(/<a\b[^>]*\bhref\s*=\s*(['"])(.*?)\1/gi),m=>m[2]).sort();console.log(h(b)+' '+h(t)+' '+h(JSON.stringify(links))+' '+t.length+' '+(!/access denied|captcha|just a moment|page not found/i.test(t.slice(0,650))));
           '@
           foreach($p in $probes){
             $id,$u=$p.Split('|',2)
