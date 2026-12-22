@@ -14,7 +14,7 @@ export default function Demo({day}:{day:string}){
  b.file.intervention="intervene";b.file.deadline=day;b.unacknowledged=1;b.evidence={state:"asked"};
  const data:FamilyData={role:"guardian",today:day,checked:day,items:[a,b]};
  const destinations:Record<Destination,string>={messages:"Messages",queue:"Evidence record",registrations:"Registration and decisions",mapping:"Evidence map",pathways:"Individual arrangements"};
- return <main style={{background:"#ecf3f3",minHeight:"100vh",padding:"clamp(12px,5vw,64px)",color:"#173843",fontFamily:"system-ui"}}>
+ return <main style={{background:"var(--ml-canvas)",minHeight:"100vh",padding:"clamp(12px,5vw,64px)",color:"var(--ml-heading)",fontFamily:"var(--ml-font)"}}>
   <div style={{maxWidth:940,margin:"auto"}}>
    <strong>MyLearna · Family dashboard</strong>
    <p>Preview with fictional learners. Choose an action to see where it opens in the signed-in workspace.</p>

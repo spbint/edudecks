@@ -5,6 +5,6 @@
 .compare p,.entry p {white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
 .row,.entry {border-top:1px solid var(--line);padding:10px 0}
 .row {display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
-.row span {color:var(--text)}
+.row span {color:var(--ml-muted)}
 p.flag {padding:10px 14px;background:#fff4d9;color:#74410d;border-radius:12px}
 @media(max-width:700px){.metrics,.compare{grid-template-columns:minmax(0,1fr)}}

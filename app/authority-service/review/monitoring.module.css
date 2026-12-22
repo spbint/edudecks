@@ -1,11 +1,11 @@
 .top,.member,.tools,.signal {display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .signal,.entry,.member {padding:12px 0;border-top:1px solid var(--line)}
 .signal {justify-content:flex-start;font-size:.95rem}
-.signal span:first-child {border-radius:8px;background:#e7f1ff;color:#204f96;font-weight:700;padding:4px 10px}
+.signal span:first-child {border-radius:8px;background:var(--ml-tint);color:var(--ml-accent);font-weight:700;padding:4px 10px}
 .signal [data-level="3"]:first-child {background:#ffe7df;color:#903614}
 .signal [data-level="2"]:first-child {background:#fff1cc;color:#724600}
-.team {margin:16px 0;padding:18px;background:#fff;border:1px solid var(--line);border-radius:15px}
-.team summary {font-weight:700;color:#224aaf}
+.team {margin:16px 0;padding:18px;background:#fff;border:1px solid var(--line);border-radius:var(--ml-desk-radius)}
+.team summary {font-weight:700;color:var(--ml-accent)}
 .team p {margin:12px 0}
 .member {width:100%;text-align:left}
 .member:hover {background:var(--pale)}

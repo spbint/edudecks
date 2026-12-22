@@ -17,14 +17,14 @@ const rows=examples.map(([observed_on,title,body],i)=>{
 });
 export default function Demo(){
  const [draft,set]=useState<Picked[]>([]);
- return <main style={{padding:"clamp(12px,4vw,48px)",minHeight:"100vh",background:"#eff5f4",color:"#193b43",fontFamily:"system-ui"}}>
+ return <main style={{padding:"clamp(12px,4vw,48px)",minHeight:"100vh",background:"var(--ml-canvas)",color:"var(--ml-heading)",fontFamily:"var(--ml-font)"}}>
   <div style={{maxWidth:960,margin:"auto"}}>
    <h1 style={{fontSize:22}}>MyLearna · Avery’s learning portfolio</h1>
    <p style={{margin:"10px 0 20px"}}>Fictional preview · Try comparing the two Mathematics samples. Drafts clear on refresh.</p>
    <LearningTimeline rows={rows} selected={draft} add={x=>set([...draft,x])}/>
    <section style={{padding:20,borderRadius:16,background:"white"}}><h2>Private draft ({draft.length})</h2>
     {!draft.length&&<p>Add up to four eligible samples from the timeline.</p>}
-    {draft.map(x=><p key={x.id} style={{marginTop:10}}>{x.title} <button style={{color:"#14665d",textDecoration:"underline",padding:6}} onClick={()=>set(draft.filter(y=>y.id!==x.id))}>Remove</button></p>)}
+    {draft.map(x=><p key={x.id} style={{marginTop:10}}>{x.title} <button style={{color:"var(--ml-accent)",textDecoration:"underline",padding:6}} onClick={()=>set(draft.filter(y=>y.id!==x.id))}>Remove</button></p>)}
    </section>
   </div>
  </main>;

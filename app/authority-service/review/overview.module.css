@@ -1,12 +1,12 @@
-.tabs {display:flex; flex-wrap:wrap;gap:5px;margin-bottom:20px;border-bottom:1px solid var(--line)}
-.tabs button {padding:10px 14px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent}
-.tabs button[aria-pressed=true] {border-color:var(--blue);color:var(--blue)}
-.tabs button:hover {background:var(--pale)}
+.tabs {display:flex; flex-wrap:wrap;gap:5px;margin-bottom:20px;padding:8px;background:white;border:1px solid var(--line);border-radius:var(--ml-desk-radius);box-shadow:var(--ml-desk-shadow)}
+.tabs button {padding:10px 14px;font-weight:700;color:var(--sub);min-height:var(--ml-target);border-radius:var(--ml-button-radius);font-size:var(--family-label-size)}
+.tabs button[aria-pressed=true] {background:var(--ml-action);color:white}
+.tabs button:not([aria-pressed=true]):hover {background:var(--pale)}
 .metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:var(--gap)}
-.metrics div {background:white;border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.metrics div {background:white;border:1px solid var(--line);border-radius:var(--ml-desk-radius);box-shadow:var(--ml-desk-shadow);padding:18px 20px}
 .metrics dt {font-size:.95rem;font-weight:600}
 .metrics dd {font-size:2rem;font-weight:750;font-variant-numeric:tabular-nums}
-.metrics div:first-child {background:#172858;color:white}
+.metrics div:first-child {background:var(--ml-heading);color:white}
 .metrics div:nth-child(3) {background:#e4f5ef;color:#085849}
 .stage {margin:18px 0}
 .stage div:first-child {display:flex;justify-content:space-between;gap:10px}

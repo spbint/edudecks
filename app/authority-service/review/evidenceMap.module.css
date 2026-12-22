@@ -9,7 +9,7 @@
 .grid .areas label {padding:7px 10px;border:1px solid var(--line);border-radius:10px;margin:0;font-size:.88rem}
 .grid .areas label:has(input:checked){background:var(--pale);border-color:var(--blue)}
 .grid .areas input {margin:0 6px 0 0;vertical-align:middle}
-.copy {margin:0 auto;max-width:760px;background:white;padding:28px;border:1px solid var(--line);border-radius:18px}
+.copy {margin:0 auto;max-width:760px;background:white;padding:28px;border:1px solid var(--line);border-radius:var(--ml-desk-radius)}
 .copy h2,.copy h3 {margin:18px 0 8px}
 .copy article {border-top:1px solid var(--line);padding:14px 0;margin-top:20px}
 @media(max-width:930px){.grid{grid-template-columns:minmax(0,1fr)}}

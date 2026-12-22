@@ -32,17 +32,17 @@ export const demoColors = {
 
 export const demoCard: React.CSSProperties = {
   border: `1px solid ${demoColors.line}`,
-  borderRadius: 22,
+  borderRadius: "var(--ml-family-radius)",
   background: "#ffffff",
-  boxShadow: "0 16px 34px rgba(15,23,42,0.06)",
+  boxShadow: "var(--ml-family-shadow)",
   padding: "clamp(18px, 4vw, 28px)",
 };
 
 export const demoButton: React.CSSProperties = {
-  minHeight: 44,
+  minHeight: "var(--ml-target)",
   border: `1px solid ${demoColors.navy}`,
-  borderRadius: 999,
-  background: demoColors.navy,
+  borderRadius: "var(--ml-button-radius)",
+  background: "var(--ml-action)",
   color: "#ffffff",
   padding: "10px 15px",
   fontWeight: 800,
@@ -84,7 +84,7 @@ export default function DemoShell({ initialView }: { initialView?: "capture" | "
     <main
       style={{
         minHeight: "100vh",
-        background: "linear-gradient(180deg, #f8fafc 0%, #eef6ff 38%, #f8fafc 100%)",
+        background: "var(--ml-canvas)",
         color: demoColors.navy,
       }}
     >
