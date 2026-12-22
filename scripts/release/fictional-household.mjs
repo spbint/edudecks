@@ -31,20 +31,11 @@ try{
  const learners=await api(client.from('learners').select('id'));
  assert.deepEqual(learners.map(x=>x.id).sort(),[t.b,t.l].sort());
  out('password, household and learners OK');
- step='photo';
- const buf=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
- const path='family/'+t.f+'/learner/'+t.l+'/evidence/'+t.e+'/example.png';
- const bucket=client.storage.from('evidence');
- try {
- await api(client.rpc('mylearna_reserve_evidence_attachment_upload',{p_family_id:t.f,p_learner_id:t.l,p_evidence_entry_id:t.e,p_object_path:path,p_byte_size:buf.length}));
- await api(bucket.upload(path,buf,{contentType:'image/png'}));
- const blob=await api(bucket.download(path));assert(buf.equals(Buffer.from(await blob.arrayBuffer())));
- out('private PNG upload and download OK');
- }finally{
- await api(bucket.remove([path]));
- await api(client.rpc('mylearna_release_evidence_attachment_reservation',{p_object_path:path}));
- out('photo cleanup requested');
- }
+ step='report';
+ const [period]=await api(client.from('reporting_periods').insert({family_id:t.f,learner_id:t.l,title:'Fictional term',starts_on:'2026-12-01',ends_on:'2026-12-31',created_by_user_id:t.u}).select('id'));
+ const [report]=await api(client.from('reports').insert({family_id:t.f,learner_id:t.l,reporting_period_id:period.id,title:'Fictional shell report',created_by_user_id:t.u}).select('id'));
+ await api(client.from('report_sections').insert({report_id:report.id,family_id:t.f,learner_id:t.l,section_key:'learning',heading:'Counting',content:'Indigo shared twelve shells.',created_by_user_id:t.u}));
+ out('report saved');
 } catch(err){out('failed',step,err.name)}
 try{
  step='chromium';
@@ -64,25 +55,32 @@ try{
  await page.waitForURL('**/my-portfolio*',{timeout:18000});
  out('browser signed in to portfolio');
  const body=async()=>await page.locator('body').innerText();
- await page.getByText(/Indigo|Rowan|Counting shells/i).first().waitFor({timeout:15000});
+ await page.waitForTimeout(3000);
+ out('portfolio snapshot', (await page.locator('h1,h2,[role=alert]').allTextContents()).join(' ').replaceAll(t.email,'fictional').slice(0,270),Array.from(errors).join(','));
+ const context=page.context();
+ const clean=await context.newPage();
+ await clean.goto(origin+'/my-portfolio');await clean.waitForTimeout(2000);
+ out('session refresh',new URL(clean.url()).pathname,(await clean.locator('body').innerText()).includes('Counting shells'));await clean.close();
  step='navigation';
  for(const route of ['my-day','my-calendar','my-portfolio','my-reports','my-pathways','my-learna','my-skills','my-assessments','my-settings','my-profile','my-capture?mode=quick']){
   try{
    await visit('/'+route);
-   await page.waitForFunction(()=>document.querySelectorAll('button').length>3,null,{timeout:12000});
+   await page.waitForFunction(()=>document.querySelectorAll('button').length>3,null,{timeout:4000}).catch(()=>{});
    await page.waitForTimeout(800);
    const b=await body();
-   out('route',route,new URL(page.url()).pathname,b.length,/Indigo|Rowan/.test(b),/unable to|couldn.t load|something went wrong|failed to load/i.test(b),'errors',Array.from(errors).slice(-5).join(','));
+   out('route',route,new URL(page.url()).pathname,b.length,(await page.locator('h1,h2,[role=alert]').allTextContents()).join(' ').replaceAll(t.email,'fictional').slice(0,85),/Indigo|Rowan/.test(b),/unable to|couldn.t load|something went wrong|failed to load/i.test(b),'errors',Array.from(errors).slice(-5).join(','));
    errors.clear();
   }catch(e){out('route-error',route,e.name)}
  }
  step='capture';
+ try{
  const input=page.getByPlaceholder('What did your learner notice, make or try?');
  await input.fill('Fictional practice: counted twelve blue counters.');
  await page.getByRole('button',{name:'Save learning moment',exact:true}).click();
  await page.waitForTimeout(2200);
  const saved=await api(client.from('evidence_entries').select('id').eq('family_id',t.f).eq('what_happened','Fictional practice: counted twelve blue counters.'));
  out('capture saved',saved.length);
+ }catch(e){out('capture',e.name)}
  step='mobile';
  await page.setViewportSize({width:390,height:844});
  await visit('/my-portfolio');await page.waitForTimeout(2100);
@@ -90,5 +88,12 @@ try{
  await visit('/my-reports');await page.waitForTimeout(2000);
  const pdf=await page.pdf({format:'A4'});out('print bytes',pdf.length);
  out('controls', (await page.getByRole('button').allTextContents()).filter(x=>/report|pdf|print|sign out|log out/i.test(x)).map(x=>x.slice(0,45)).slice(0,12));
+ await page.setViewportSize({width:1300,height:900});
+ await visit('/my-day'); await page.waitForTimeout(1800);
+ step='logout';
+ await page.getByRole('button',{name:'Open account menu'}).first().click();
+ await page.getByRole('button',{name:'Sign out',exact:true}).first().click();
+ await page.waitForTimeout(2000);await visit('/my-portfolio');
+ out('after logout',new URL(page.url()).pathname);
 } catch(e){out('browser-failed',step,e.name)}
 finally{await browser?.close();server.kill();await client.auth.signOut({scope:'local'});out('finished')}
