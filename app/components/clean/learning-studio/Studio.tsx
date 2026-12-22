@@ -1,18 +1,20 @@
 "use client";
 import {useState,useRef,useEffect} from "react";
 import {approaches,supports,assemble,timeline,validDay,type Goal,type Sample,type Observation} from "./model";
+import {LearningPlans} from "./LearningPlans";
+import type {CycleStore} from "./cycles";
 import {Progress} from "./GoalProgress";
 import {asLevel,assistance,activities,type Assistance} from "./progress";
 import {Voice} from "./Voice";
 import c from "./studio.module.css";
 
-type Props={name:string;goals:Goal[];samples:Sample[];demo?:boolean;save:(note:Observation)=>Promise<void>};
+type Props={cycles:CycleStore;name:string;goals:Goal[];samples:Sample[];demo?:boolean;save:(note:Observation)=>Promise<void>};
 const day=(value:string)=>new Date(value+"T12:00:00Z").toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
 function localDay(){
  const date=new Date();
  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
 }
-export default function Studio({name,goals,samples,save,demo}:Props){
+export default function Studio({cycles,name,goals,samples,save,demo}:Props){
  const [choice,pick]=useState(goals[0]?.id??"");
  const [tab,open]=useState(0);
  const [level,setLevel]=useState<Assistance>();
@@ -59,7 +61,9 @@ export default function Studio({name,goals,samples,save,demo}:Props){
   }catch{warn("The save could not be confirmed. Check the portfolio before retrying. Your text is still here.")}
   finally{gate.current=false;lock(false)}
  }
- if(!goals.length)return <section className={c.studio}><h2>Learning studio</h2><p>Choose a curriculum step to start an observation.</p><a href="/my-pathways">Open pathways</a></section>;
+ const plans=<LearningPlans key={choice} store={cycles} name={name} today={localDay()} active={tab===3||!goal} goal={goal} demo={demo}
+  strategy={activity+" "+help.join(", ")} disabled={busy||listening} visit={()=>switchTab(3)}/>;
+ if(!goals.length)return <section className={c.studio}><h2>Learning studio</h2><p>Choose a curriculum step to start an observation.</p><a href="/my-pathways">Open pathways</a>{plans}</section>;
  const story=goal?[
   "Learning story · "+name,goal.subject+" · "+goal.strand+" · "+goal.stage,goal.title,
   "Selected observations · "+chosen.length,
@@ -85,11 +89,12 @@ export default function Studio({name,goals,samples,save,demo}:Props){
     {goals.map(g=><option key={g.id} value={g.id}>{g.subject} · {g.title}</option>)}
    </select></label>
   </header>
-  {!goal?<p>The previous goal is no longer available. Review the current options.</p>:<>
-   <nav aria-label="Learning studio steps">{["Plan","Observe","Learning story"].map((label,i)=><button type="button" disabled={busy||listening} key={label} aria-pressed={tab===i} onClick={()=>switchTab(i)}>{i+1} · {label}</button>)}</nav>
+  {!goal?<><p>The previous goal is no longer available. Review the current options.</p>{plans}</>:<>
+   <nav aria-label="Learning studio steps">{["Plan","Observe","Learning story","Individual plan"].map((label,i)=><button type="button" disabled={busy||listening} key={label} aria-pressed={tab===i} onClick={()=>switchTab(i)}>{i+1} · {label}</button>)}</nav>
    <div className={c.body}>
-    <small>{goal.subject} / {goal.strand} / {goal.stage}</small>
-    <h3 ref={heading} tabIndex={-1}>{goal.title}</h3>
+    {tab!==3&&<small>{goal.subject} / {goal.strand} / {goal.stage}</small>}
+    <h3 ref={heading} tabIndex={-1}>{tab===3?"Individual learning plan":goal.title}</h3>
+    {plans}
     {tab===0&&<>
      <p>{goal.description}</p>
      <div className={c.highlight}><strong>Why this step?</strong><p>{goal.reason}</p>
@@ -133,7 +138,7 @@ export default function Studio({name,goals,samples,save,demo}:Props){
       {manual&&<button type="button" onClick={()=>{select(null);includeSummary("");show(null)}}>Restore automatic selection</button>}
       {!!labels.length&&<label className={c.check}><input type="checkbox" checked={summary} onChange={e=>{includeSummary(e.target.checked?signature:"");show(null)}}/>Include help summary for selected observations</label>}
       <label>Family reflection (optional)<textarea rows={3} maxLength={1200} placeholder="What changed between examples? What help made a difference?" value={note} onChange={e=>{reflect(e.target.value);show(null)}}/></label>
-      <small>The plan and reflection stay in this tab. Review the copy before downloading. Photos and private journal reflections are excluded.</small>
+      <small>The learning story draft stays in this tab. Review the copy before downloading. Photos and private journal reflections are excluded.</small>
       <button className={c.primary} disabled={!chosen.length} onClick={()=>show(story)}>Preview parent report</button>
       {preview===story&&chosen.length>0&&<article className={c.highlight}><h4>Parent report preview</h4><p className={c.copy}>{story}</p><button type="button" onClick={download}>Download text report</button></article>}
      </>}

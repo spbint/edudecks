@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {helpNodes,readHelp} from "./learning-studio/progress";
+import {familyCycles} from "./learning-studio/familyCycles";
 import Studio from "./learning-studio/Studio";
 import {individual,type Goal,type Sample} from "./learning-studio/model";
 import {encodePathwayContextNodeIds} from "@/lib/clean/evidence/curriculumContext";
@@ -791,6 +792,7 @@ export default function CleanMyLearnaWorkspace() {
     }),
     [visibleAssessmentStatuses, visibleEntries],
   );
+  const cycles = useMemo(()=>familyCycles(profileId,selectedLearnerId),[profileId,selectedLearnerId]);
   const studio = useMemo(()=>{
     const goals=new Map<string,Goal>();
     const samples:Sample[]=[];
@@ -988,7 +990,7 @@ export default function CleanMyLearnaWorkspace() {
       </section>
       {selectedLearner&&evidenceKey&&!workspace.error&&!entriesError&&!assessmentError&&!entriesLoading&&!assessmentLoading&&
         loadedEvidenceKeyRef.current===evidenceKey&&loadedAssessmentKeyRef.current===evidenceKey&&
-        <Studio key={evidenceKey} name={selectedLearnerName} {...studio} save={async note=>{
+        <Studio cycles={cycles} key={evidenceKey} name={selectedLearnerName} {...studio} save={async note=>{
           const step=pathwayStepIndex.get(note.goal)?.registryItem ?? getAllPathwaySteps().find(item=>item.id===note.goal);
           if(!step||selectedLearner.familyId!==profileId||!studio.goals.some(g=>g.id===step.id))throw Error();
           const context=buildPathwayCaptureContext({subjectKey:step.subjectKey,subjectLabel:step.subjectTitle,

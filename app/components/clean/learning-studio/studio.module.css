@@ -34,3 +34,9 @@
 .progress li{background:white;padding:12px;border-left:3px solid #7053be;border-radius:5px;font-weight:600}
 .progress summary{cursor:pointer;padding:10px 0;color:#37368e;font-weight:600}
 .progress details{margin-top:6px}
+.results{padding:0;list-style:none}
+.results li{margin-block:12px}
+.results progress{display:block;width:100%;accent-color:#4237ac}
+.studio .cycles label{min-width:0}
+.cycles summary{padding:12px 0;cursor:pointer;font-weight:700}
+.cycles :is(p,li){white-space:pre-wrap}

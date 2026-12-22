@@ -1,5 +1,6 @@
 "use client";
 import {useState} from "react";
+import {practiceStore,type CycleStore} from "@/app/components/clean/learning-studio/cycles";
 import Studio from "@/app/components/clean/learning-studio/Studio";
 import type {Goal,Sample} from "@/app/components/clean/learning-studio/model";
 
@@ -27,13 +28,14 @@ const initial:Record<string,Sample[]>={
 };
 export default function Demo(){
  const [name,setName]=useState("Avery");
+ const [stores]=useState<Record<string,CycleStore>>(()=>({Avery:practiceStore(),Morgan:practiceStore()}));
  const [work,update]=useState(initial);
  return <main style={{background:"#f6f7fe",minHeight:"100vh",padding:"clamp(10px,4vw,48px)",color:"#17204b",font:"16px/1.5 var(--ml-font,system-ui)"}}>
   <div style={{maxWidth:950,margin:"auto"}}>
    <h1 style={{fontSize:26,fontWeight:750}}>MyLearna Homeschool</h1>
-   <p>Fictional preview only. Try Morgan’s writing goal, record how much help was needed and review the learning story. Switching learners clears drafts. Refresh to reset all examples.</p>
+   <p>Fictional preview only. Open Individual plan and choose a past baseline date to try a follow-up today. Switching learners clears drafts. Refresh to reset all examples.</p>
    <label>Fictional learner <select style={{margin:"10px 0 20px",padding:10,background:"white",borderRadius:8,border:"1px solid #8290ab"}} value={name} onChange={e=>setName(e.target.value)}>{Object.keys(goals).map(n=><option key={n}>{n}</option>)}</select></label>
-   <Studio key={name} demo name={name} goals={goals[name]} samples={work[name]} save={async note=>{
+   <Studio cycles={stores[name]} key={name} demo name={name} goals={goals[name]} samples={work[name]} save={async note=>{
     const entry={...note,id:crypto.randomUUID(),title:"Practice observation"};
     update(old=>({...old,[name]:[...old[name],entry]}));
    }}/>
