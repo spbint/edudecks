@@ -1,0 +1,42 @@
+name: Publisher checks 24
+on:
+  push:
+    branches: ['codex/governance-4-8p-24-publications']
+    paths: ['.github/workflows/governance-publications-24.yml']
+permissions: {}
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Read public publications
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          python3 - <<'PY'
+          import re,subprocess,json,hashlib,html,urllib.parse,shutil
+          def emit(*a):print('PUBLICATION18 '+json.dumps(a),flush=True)
+          def clean(s):return ' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())
+          def fetch(url):
+              for i in range(4):
+                  r=subprocess.run(['curl','-q','-s','--proto','=https','--max-time','32','--max-filesize','35000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)','-w','\n%{http_code}\n%{redirect_url}',url],capture_output=True)
+                  b,c,d=r.stdout.rsplit(b'\n',2)
+                  if c==b'200' and not r.returncode:return b,url
+                  if c.startswith(b'3') and d.startswith(b'https://docs.legis.wisconsin.gov/'):
+                      url=d.decode()
+                  else:
+                      emit('status',url,c.decode(),r.returncode,d.decode().split('?')[0][:160]);break
+              return b'',url
+          def read(b):
+              if b.startswith(b'%PDF-'):
+                  if not shutil.which('pdftotext'):return ''
+                  return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
+              return clean(b.decode('utf8','ignore'))
+          
+          import concurrent.futures
+          def verify(url):
+              b,final=fetch(url)
+              if not b:return
+              s=' '.join(read(b).split())
+              emit(url,hashlib.sha256(b).hexdigest(),len(b),s[:122],[s[m.start()-28:m.end()+54] for m in list(re.finditer(r'home education|SA1|enrolment|enrollment|after October|Form 4140|September 30|Chapter 30|home school|in force at|effective date|independent home',s,re.I))[:5]])
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as p:list(p.map(verify,["https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=11772","https://boe.hawaii.gov/wp-content/uploads/2024/07/12-Compulsory-Attendance-Exceptions.pdf","https://hawaiipublicschools.org/wp-content/uploads/Homeschool-Guidelines.pdf","https://hawaiipublicschools.org/wp-content/uploads/FAQ-02-2026.pdf","https://comptroller.aem.extglb.tn.gov/content/dam/tn/education/nonpublic/Home_School_FAQ.pdf","https://www.tn.gov/content/dam/tn/education/nonpublic/Church-Related_Umbrella_School-Category_IV-Transcript.pdf","https://comptroller.aem.extglb.tn.gov/content/dam/tn/education/nonpublic/Independent_Home_School_Requirements.pdf","https://www.education-ni.gov.uk/publications/form-sa1-removal-pupil-registration","https://www.legislation.sa.gov.au/_legislation-documents/lz/c/a/education-and-childrens-services-act-2019/current/2019.19.auth.pdf","https://mdek12.org/wp-content/uploads/sites/29/2026/10/Rule-30.7-Final-10.19.26.pdf","https://legis.delaware.gov/SessionLaws/Chapter?id=41700"]))
+          PY
