@@ -32,25 +32,22 @@ jobs:
                   return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
               return clean(b.decode('utf8','ignore'))
           
-          for p in ['1983/statutes/statutes/35.pdf','1983/statutes/statutes/991.pdf','1983/related/acts/512.pdf','1983/related/proposals/ab887','1983/related/acts/512','1983/related/acts']:
-              b,u=fetch('https://docs.legis.wisconsin.gov/'+p)
-              if not b:continue
-              if b.startswith(b'%PDF-'):
-                  t=subprocess.check_output(['pdftotext','-layout','-','-'],input=b).decode('utf8','ignore')
-                  pages=t.split('\f')
-                  if p.endswith('512.pdf'):
-                      s=' '.join(t.split())
-                      emit(p,len(b),len([a for a in pages if a.strip()]),hashlib.sha256(b).hexdigest(),s[:260],s[-540:],re.findall(r'(?i)section\s+\w+|effective|takes effect|first applies|initial applicability|veto|commencement|transition',s))
-                      continue
-                  for i,page in enumerate(pages):
-                      left=' '.join(l[:len(l)//2+3] if len(l)>94 else l[:57] for l in page.splitlines())
-                      for pattern in ([r'35\s*\.\s*095\s+Publication',r'designate.{0,33}date',r'date of publication'] if '35.pdf' in p else [r'day after']):
-                          if re.search(pattern,' '.join(page.split()),re.I):
-                              s=' '.join(page.split())
-                              m=re.search(pattern,s,re.I)
-                              emit(p,i+1,s[max(0,m.start()-75):m.end()+160])
-                              break
-              else:
-                  s=read(b)
-                  emit(p,len(b),s[:90],[s[m.start()-55:m.end()+105] for m in list(re.finditer('1983 Wisconsin Act 512|May 18, 1984|effective date|Act 512|AB887',s,re.I))[-5:]])
+          import xml.etree.ElementTree as ET
+          for path in ['1983/statutes/statutes/35.pdf','1983/statutes/statutes/991.pdf','1983/related/acts/512.pdf']:
+              b,u=fetch('https://docs.legis.wisconsin.gov/'+path)
+              if not b:raise RuntimeError(path)
+              pages=ET.fromstring(subprocess.check_output(['pdftotext','-bbox','-','-'],input=b)).findall('.//{*}page')
+              for i,page in enumerate(pages,1):
+                  if '35.pdf' in path and i not in [3,4]:continue
+                  for side in ([0,1] if '512.pdf' not in path else [2]):
+                      lines={}
+                      for w in page.findall('.//{*}word'):
+                          if side!=2 and (float(w.get('xMin'))>float(page.get('width'))*.496)!=bool(side):continue
+                          lines.setdefault(round(float(w.get('yMin'))/5),[]).append((float(w.get('xMin')),w.text or ''))
+                      s=' '.join(v for k in sorted(lines) for x,v in sorted(lines[k]))
+                      if '512.pdf' in path:
+                          emit(path,i,len(s),[s[max(0,m.start()-20):m.end()+53] for m in re.finditer(r'(?i)section\s+\w+|effect|first appli|veto|commenc|transition',s)])
+                      else:
+                          for m in list(re.finditer('(?i)date of publication|991\\s*\\.\\s*11 Effective|day after',s))[:4]:
+                              emit(path,i,side,s[max(0,m.start()-63):m.end()+124])
           PY
