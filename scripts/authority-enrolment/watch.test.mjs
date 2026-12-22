@@ -139,3 +139,11 @@ test("Delaware packet limit is restricted to the direct PDF",async()=>{
  assert.equal((await inspect(source,async()=>pdf(8000001))).detail,"Document over 8 MB");
  assert.equal((await inspect({...source,url:source.url+"?v=2"},async()=>pdf(7967561))).detail,"Document over 5 MB");
 });
+test("Georgia accepts only the exact official embedded article",async()=>{
+ const s={source_id:"US-GA-KB",version:2,jurisdiction:"US-GA",url:"https://gadoe.org/parent-family-resources/home-school/"};
+ const content="20-2-690 Declaration of Intent to home school. "+"Education ".repeat(65);
+ const serve=(uri="/parent-family-resources/home-school/",article=content,prefix="")=>async()=>new Response(prefix+'<script id="__NEXT_DATA__" type="application/json">'+JSON.stringify({props:{pageProps:{__SEED_NODE__:{uri},__TEMPLATE_QUERY_DATA__:{page:{content:article}}}}})+'</script>',{headers:{"content-type":"text/html"}});
+ assert.equal((await inspect(s,serve())).body,content.trim());
+ for(const get of [serve("/other"),serve(undefined,"School ".repeat(100)),serve(undefined,content,"Access denied")])assert.equal((await inspect(s,get)).digest,undefined);
+ assert.equal((await inspect({...s,version:3},serve())).digest,undefined);
+});

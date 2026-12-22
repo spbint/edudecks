@@ -141,6 +141,19 @@ async function download(original,request,signal){
  }
  throw Error("Redirect limit");
 }
+// Georgia delivers the official article in a JSON script. Read the registered
+// page only. Never evaluate scripts or use cached neighbouring pages.
+function georgiaArticle(raw){
+ const blocks=[...raw.matchAll(/<script\s+id="__NEXT_DATA__"\s+type="application\/json"\s*>([\s\S]*?)<\/script>/gi)];
+ if(blocks.length!==1)return "";
+ try{
+  const data=JSON.parse(blocks[0][1])?.props?.pageProps;
+  const page=data?.__TEMPLATE_QUERY_DATA__?.page;
+  if(data?.__SEED_NODE__?.uri!=="/parent-family-resources/home-school/"||typeof page?.content!=="string")return "";
+  const text=visible(page.content);
+  return /20-2-690/.test(text)&&/declaration of intent/i.test(text)&&/home school/i.test(text)&&text.length>500?text:"";
+ }catch{return ""}
+}
 export async function inspect(s,request=fetch){
  const row={source_id:s.source_id,jurisdiction:s.jurisdiction,version:s.version};
  try{
@@ -188,6 +201,10 @@ export async function inspect(s,request=fetch){
   const big=bytes[0]===254&&bytes[1]===255||bytes[0]===0&&bytes[1]===60;
   const raw=new TextDecoder(sd&&little?"utf-16le":sd&&big?"utf-16be":"utf-8").decode(bytes);
   let text=visible(raw);
+  if(s.source_id==="US-GA-KB"&&s.version===2&&s.jurisdiction==="US-GA"&&s.url==="https://gadoe.org/parent-family-resources/home-school/"&&text.length<250&&
+    !/captcha|access denied|verify you are human|request rejected|just a moment/i.test(text)){
+    text=georgiaArticle(raw)||text;
+  }
   // Some state viewers put the statute outside an empty main element.
   if(canonical&&!direct&&text.length<250)text=visible(raw.replace(/<(\/?)main\b/gi,"<$1div"));
   if(canonical&&!direct&&(!/15-802\b/.test(text)||!/affidavit/i.test(text)||!/homeschool/i.test(text)))
