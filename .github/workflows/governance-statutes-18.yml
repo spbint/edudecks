@@ -17,7 +17,7 @@ jobs:
           def clean(s):return ' '.join(html.unescape(re.sub('<[^>]*>',' ',s)).split())
           def fetch(url):
               for i in range(4):
-                  r=subprocess.run(['curl','-q','-s','--proto','=https','--max-time','14','--max-filesize','35000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)','-w','\n%{http_code}\n%{redirect_url}',url],capture_output=True)
+                  r=subprocess.run(['curl','-q','-s','--proto','=https','--max-time','22','--max-filesize','35000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)','-w','\n%{http_code}\n%{redirect_url}',url],capture_output=True)
                   b,c,d=r.stdout.rsplit(b'\n',2)
                   if c==b'200' and not r.returncode:return b,url
                   if c.startswith(b'3') and d.startswith(b'https://docs.legis.wisconsin.gov/'):
@@ -40,7 +40,7 @@ jobs:
                   a=t.index('875 hours'); z=t.find('118.165(1)(e)',a)
                   x=t[a:z].split('118.165(1)(d)')[-1]
                   canonical=re.sub('[^a-z0-9]+','',t[a:z].lower())
-                  emit(path,hashlib.sha256(canonical.encode()).hexdigest(),t[a+925:a+1690],t[-320:])
+                  emit(path,hashlib.sha256(canonical.encode()).hexdigest(),t[a+925:a+1780],t[-320:])
               else:
                   emit(path,re.findall(r'.{0,50}(?:day after|day following|effective dates? of acts|991.11 History).{0,210}',t,re.I)[:4])
           with concurrent.futures.ThreadPoolExecutor(2) as pool:
