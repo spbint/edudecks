@@ -1,3 +1,5 @@
+import { headers } from "next/headers";
+import { familyReturnPath } from "@/lib/auth/familyReturnPath";
 import type { ReactNode } from "react";
 
 import { FamilyWorkspaceProvider } from "@/app/components/FamilyWorkspaceProvider";
@@ -7,7 +9,8 @@ import MyLearnaAppShellV2 from "@/app/components/clean/design-v2/MyLearnaAppShel
 import { requireAuthenticatedRoute } from "@/lib/auth/serverRouteAuth";
 
 export default async function AuthLayout({ children }: { children: ReactNode }) {
-  await requireAuthenticatedRoute("/my-day");
+  const requestHeaders=await headers();
+  await requireAuthenticatedRoute(familyReturnPath(requestHeaders.get("x-mylearna-family-return")));
 
   return (
     <FamilyWorkspaceProvider>

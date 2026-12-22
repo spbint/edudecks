@@ -1,5 +1,5 @@
 "use client";
-import {useState,useRef,useEffect} from "react";
+import {useState,useRef,useEffect,useMemo} from "react";
 import {week,comparison,type Destination,type LearnerRef,type Snapshot} from "./week";
 import {offset} from "./cycles";
 import c from "./week.module.css";
@@ -24,17 +24,24 @@ export default function FamilyWeek({initialOpen,people,load,open}:Props){
  async function refresh(){
   const key=++generation.current;
   setRows([]);setMode("loading");choose("All");
-  const next=[];
-  for(const person of people){
+  const next:typeof rows=[];
+  let position=0;
+  async function worker(){
+   while(position<people.length&&key===generation.current){
+    const index=position++;
+    const person=people[index];
    const result=await load(person.id).catch(()=>({evidence:null,cycles:null}));
    if(key!==generation.current)return;
-   next.push({...person,...result});
+    next[index]={...person,...result};
+   }
   }
+  await Promise.all(Array.from({length:Math.min(3,people.length)},worker));
+  if(key!==generation.current)return;
   setToday(localDay());setRows(next);setMode("open");
   requestAnimationFrame(()=>heading.current?.focus());
  }
+ const cards=useMemo(()=>rows.map(row=>({...row,...week(row,today)})),[rows,today]);
  if(!people.length)return null;
- const cards=rows.map(row=>({...row,...week(row,today)}));
  const filters=[
   {label:"All",matches:cards},
   {label:"Support",matches:cards.filter(x=>x.support)},
