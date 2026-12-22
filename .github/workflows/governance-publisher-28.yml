@@ -1,0 +1,65 @@
+name: Governance publisher evidence 28
+on:
+  push:
+    branches: ['codex/governance-4-8p-28-publisher-probes']
+    paths: ['.github/workflows/governance-publisher-28.yml']
+permissions: {}
+jobs:
+  evidence:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check fixed public publications once, without redirects or credentials
+        shell: pwsh
+        run: |
+          $handler=[System.Net.Http.HttpClientHandler]::new()
+          $handler.AllowAutoRedirect=$false
+          $handler.UseCookies=$false
+          $client=[System.Net.Http.HttpClient]::new($handler)
+          $client.Timeout=[TimeSpan]::FromSeconds(20)
+          $client.MaxResponseContentBufferSize=5000000
+          $client.DefaultRequestHeaders.UserAgent.ParseAdd("MyLearna-Governance/1.0 (public education source monitoring)")
+          $probes=@(
+            'GB-SCT-CONTACT-KB|https://www.gov.scot/publications/home-education-guidance-2/pages/4/',
+            'GB-SCT-KB|https://www.gov.scot/publications/home-education-guidance-2/pages/3/',
+            'US-CA-KB|https://www.cde.ca.gov/SP/PS/schoolingathomefaq.asp',
+            'US-CA-ROUTE-KB|https://www.cde.ca.gov/Sp/ps/affidavit.asp',
+            'US-HI-FILING-KB|https://hawaiipublicschools.org/wp-content/uploads/FAQ-02-2026.pdf',
+            'US-WI-FILING-KB|https://dpi.wi.gov/sites/default/files/imce/parental-education-options/pdf/PI-1206_sample_form.pdf',
+            'US-WI-KB|https://dpi.wi.gov/sites/default/files/imce/parental-education-options/Home-Based/home-faq-2022-9.pdf',
+            'US-CA-CASE-FAQ|https://www.cde.ca.gov/sp/ps/schoolingathomefaq.asp',
+            'US-CA-CASE-FILING|https://www.cde.ca.gov/sp/ps/affidavit.asp',
+            'NY-HOME-1|https://www.nysed.gov/nonpublic-schools/home-instruction',
+            'NY-QA-1|https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers',
+            'NY-HOME-2|https://www.nysed.gov/nonpublic-schools/home-instruction',
+            'NY-QA-2|https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers'
+          )
+          $inspect=@'
+          function visible(raw){
+           const main=raw.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1]??raw;
+           return main.replace(/<!--[\s\S]*?-->/g," ").replace(/<(script|style|nav|footer|noscript|svg|header)\b[^>]*>[\s\S]*?<\/\1>/gi," ")
+            .replace(/<[^>]*>/g," ").replace(/&(?:nbsp|#160);/gi," ").replace(/&amp;/gi,"&")
+            .replace(/[\u0000-\u001f\u007f]/g," ").replace(/\s+/g," ").trim();
+          }
+          import fs from 'node:fs';import c from 'node:crypto';
+          const b=fs.readFileSync(process.argv[1]),r=b.toString('utf8'),t=visible(r),h=x=>c.createHash('sha256').update(x).digest('hex');
+          const links=Array.from(r.matchAll(/<a\b[^>]*\bhref\s*=\s*(['"])(.*?)\1/gi),m=>m[2]).sort();console.log(h(b)+' '+h(t)+' '+h(JSON.stringify(links))+' '+t.length+' '+(!/access denied|captcha|just a moment|page not found/i.test(t.slice(0,650))));
+          '@
+          foreach($p in $probes){
+            $id,$u=$p.Split('|',2)
+            try {
+              $r=$client.GetAsync($u).GetAwaiter().GetResult()
+              if([int]$r.StatusCode -ne 200){Write-Output "P28 $id HTTP $([int]$r.StatusCode)";continue}
+              $b=$r.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult()
+              $mime=$r.Content.Headers.ContentType.MediaType
+              if($mime -eq 'text/html') {
+                $t=[IO.Path]::GetTempFileName()
+                try {[IO.File]::WriteAllBytes($t,$b);$meta=node --input-type=module -e $inspect $t;if($LASTEXITCODE -ne 0){throw 'parser error'}; Write-Output "P28 $id HTML $($b.Length) $meta"} finally {Remove-Item -LiteralPath $t -Force}
+              }elseif($mime -eq 'application/pdf'){
+                $s=[Text.Encoding]::UTF8.GetString($b);$ok=$s.StartsWith('%PDF-') -and $s.Contains('%%EOF')
+                $h=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($b)).ToLowerInvariant()
+                Write-Output "P28 $id PDF $($b.Length) $h $ok"
+              }else{Write-Output "P28 $id Unexpected MIME"}
+            }catch{Write-Output "P28 $id Unavailable"}
+          }
+          $client.Dispose()

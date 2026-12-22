@@ -1,1 +1,1 @@
-{"crons":[{"path":"/api/authority-service/notifications","schedule":"0 21 * * *"}]}
+{"git":{"deploymentEnabled":{"codex/governance-4-8p-28-publisher-probes":false}},"crons":[{"path":"/api/authority-service/notifications","schedule":"0 21 * * *"}]}
