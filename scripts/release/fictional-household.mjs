@@ -55,24 +55,21 @@ try{
 
  const pause=ms=>page.waitForTimeout(ms);
  const controls=async()=> (await page.locator('button:visible,a:visible').allTextContents()).map(x=>x.trim().slice(0,45)).filter(x=>x).slice(-26).join('|');
- await visit('/my-pathways');await page.getByText('Add to Portfolio',{exact:true}).first().waitFor({timeout:16000});
- const pdfPath=await page.getByText('Download worksheet',{exact:true}).first().getAttribute('href');
- if(pdfPath?.startsWith('/')){const res=await page.request.get('https://www.mylearna.com'+pdfPath);out('live pdf',res.status(),(await res.body()).subarray(0,5).toString());}
- step='mobile capture';
- await page.getByText('Add to Portfolio',{exact:true}).first().click();await pause(3600);
- out('capture context',new URL(page.url()).pathname,Array.from(new URL(page.url()).searchParams.keys()).join('|'));
- const file=page.locator('input[type=file][accept*="image"]').first();
- const buf=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=450;c.height=300;const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,450,300);ctx.fillStyle='black';ctx.font='28px sans-serif';ctx.fillText('Fictional worksheet: 3 + 4 = 7',20,100);return c.toDataURL().split(',')[1]});
- await file.setInputFiles({name:'fictional-worksheet.png',mimeType:'image/png',buffer:Buffer.from(buf,'base64')});await pause(800);
- step='progress';
- await page.getByRole('button',{name:'Consolidating',exact:true}).click();
- out('photo form',await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth));
- step='save';
- await page.locator('button[type=submit]:visible').last().click();
- await pause(8500);out('saved',/saved|capture another/i.test(await body()),Array.from(errors).join(','));
- await visit('/my-portfolio');await pause(5500);out('portfolio',/worksheet|Fictional mobile/i.test(await body()),await page.locator('img:visible').count(),Array.from(errors).join(','));
- step='logout';await page.locator('button[aria-label="Open account menu"]:visible').first().click();await pause(1500);out('logout options',(await controls()).replace(/TEAccount[^|]*/g,'Account'));
- await page.locator('button:visible').filter({hasText:/Sign out/i}).first().click({timeout:3500});await pause(2200);out('logout',new URL(page.url()).pathname);
- for(const route of ['my-profile','my-settings','my-portfolio','my-pathways','my-reports']){await visit('/'+route);await pause(2200);out('gate',route,new URL(page.url()).pathname,(await body()).includes('Indigo'))}
+ step='photo check';const [item]=await api(client.from('evidence_entries').select('image_url,include_in_portfolio,include_in_report').eq('family_id',t.f));
+ assert(item.image_url.startsWith('family/'+t.f+'/'));const bucket=client.storage.from('evidence');
+ const blob=await api(bucket.download(item.image_url));out('photo',blob.type,blob.size,item.include_in_portfolio,item.include_in_report);
+ await api(bucket.remove([item.image_url]));out('removed photo');
+ const login=async()=>{await visit('/login?next=%2Fmy-portfolio');await page.getByPlaceholder('Enter your email').fill(t.email);await page.getByText('Use password instead',{exact:true}).click();await page.getByPlaceholder('Enter your password').fill(t.pw);await page.getByPlaceholder('Enter your password').press('Enter');await page.waitForURL('**/my-portfolio*',{timeout:18000});await pause(3600)};
+ for(const width of [375,820,1320]){
+ await page.setViewportSize({width,height:812});
+ if(width!==375)await login();
+ step='menu '+width;
+ await page.locator('button[aria-label="Open account menu"]:visible').first().click();await pause(700);
+ const logout=page.getByRole('menuitem',{name:'Sign out',exact:true}).first();
+ out('position',width,await logout.evaluate(el=>{const r=el.getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom),el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))].join(' ')}));
+ if(width<900)await logout.tap();else await logout.click();
+ await pause(3000);out('logout',width,new URL(page.url()).pathname);
+ await visit('/my-portfolio');await pause(2500);out('gate',width,new URL(page.url()).pathname,(await body()).includes('Indigo'));
+ }
 } catch(e){out('browser-failed',step,e.name,e.message.split('\n')[0].replace(/https?:.*/,'').slice(0,110))}
-finally{try{const entries=await api(client.from('evidence_entries').select('attachment_urls,capture_source,include_in_portfolio,include_in_report,curriculum_node_ids').eq('family_id',t.f));for(const e of entries){out('evidence',e.capture_source,e.include_in_portfolio,e.include_in_report,e.curriculum_node_ids?.length);for(const name of e.attachment_urls||[]){if(typeof name==='string'&&name.startsWith('family/'+t.f+'/')){await api(client.storage.from('evidence').remove([name]));out('removed photo')}}}}catch{out('verify storage')};await browser?.close();server.kill();await client.auth.signOut({scope:'local'});out('finished')}
+finally{await browser?.close();server.kill();await client.auth.signOut({scope:'local'});out('finished')}

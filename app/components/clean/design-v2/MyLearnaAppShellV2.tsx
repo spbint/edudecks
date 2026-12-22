@@ -1013,6 +1013,15 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
             gap: 10px !important;
           }
 
+          /* A filtered header makes the fixed account panel relative to
+             the header instead of the phone viewport. */
+          .mylearna-v2-mobile-header:has(.mylearna-account-menu-panel) {
+            backdrop-filter: none !important;
+            -webkit-backdrop-filter: none !important;
+            background: #f7f9fc !important;
+            z-index: 71 !important;
+          }
+
           .mylearna-v2-mobile-header-leading {
             gap: 8px !important;
           }
@@ -1358,7 +1367,7 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
               >
                 Help
               </Link>
-              <CleanAccountMenu email={user?.email ?? null} redirectTo="/start-free" />
+              <CleanAccountMenu email={user?.email ?? null} redirectTo="/login" />
             </div>
           </header>
 
