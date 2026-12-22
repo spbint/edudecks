@@ -37,15 +37,16 @@ jobs:
           base='https://dos.ny.gov/state-register'
           seen=set()
           issues=set()
-          while base and base not in seen and len(seen)<7:
+          while base and base not in seen and len(seen)<14:
               seen.add(base)
               b,_=fetch(base)
               if not b: break
-              links=[urljoin(base,html.unescape(k)) for k in re.findall('href="([^"]+)"',b.decode('utf-8','ignore'))]
-              issues.update(k for k in links if re.match(r'https://dos\.ny\.gov/[a-z]+-\d+-2026-?vol.*?issue-\d+',k))
-              pages=[k for k in links if k.startswith('https://dos.ny.gov/state-register?') and 'page=' in k and k not in seen]
+              links=[urljoin(base,html.unescape(k)).split('#')[0] for k in re.findall('href="([^"]+)"',b.decode('utf-8','ignore'))]
+              issues.update(k for k in links if re.match(r'https://dos\.ny\.gov/[a-z]+-\d+-2026[-a-z0-9]*?issue-?\d+',k))
+              pages=sorted([k for k in links if re.fullmatch('https://dos.ny.gov/state-register[?]page=[0-9]+',k) and k not in seen],key=lambda u:int(u.split('=')[-1]))
               emit('index',base,len(issues),pages[:2])
-              base=pages[0] if pages else None
+              emit('unmatched',[k for k in links if '2026' in k and 'issue' in k and k not in issues][:18])
+              base=pages[0] if pages and int(pages[0].split('=')[-1])<13 else None
           def examine(url):
               b,final=fetch(url)
               if not b.startswith(b'%PDF-'):return
@@ -53,5 +54,5 @@ jobs:
               hits=[t[m.start()-48:m.end()+48] for m in re.finditer(r'(?<!\d)100\s*\.\s*10\b|home[ -]instruct(?:ed|ion)|home[ -]?school(?:ed|ing)',t,re.I)]
               emit('issue',url,final,len(t),hashlib.sha256(b).hexdigest(),hits[:6])
               time.sleep(0.5)
-          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(examine,sorted(issues)))
+          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(examine,sorted(issues-set(["https://dos.ny.gov/december-2-2026vol-xlviii-issue-48","https://dos.ny.gov/december-16-2026vol-xlviii-issue-50","https://dos.ny.gov/december-9-2026vol-xlviii-issue-49","https://dos.ny.gov/july-8-2026vol-xlviii-issue-27","https://dos.ny.gov/june-17-2026vol-xlviii-issue-24","https://dos.ny.gov/november-10-2026vol-xlviii-issue-45","https://dos.ny.gov/november-18-2026vol-xlviii-issue-46","https://dos.ny.gov/november-25-2026vol-xlviii-issue-47","https://dos.ny.gov/november-18-2026vol-xlviii-issue-46-dissolution-proclamations","https://dos.ny.gov/november-4-2026vol-xlviii-issue-44","https://dos.ny.gov/october-14-2026vol-xlviii-issue-41","https://dos.ny.gov/october-21-2026vol-xlviii-issue-42","https://dos.ny.gov/october-28-2026vol-xlviii-issue-43","https://dos.ny.gov/october-28-2026vol-xlviii-issue-43-quarterly-index","https://dos.ny.gov/october-7-2026vol-xlviii-issue-40"]))))
           PY
