@@ -10,21 +10,36 @@ import {createRoot} from "react-dom/client";
 import Demo from "./app/learning-preview/Demo";
 import {individual,validDay} from "./app/components/clean/learning-studio/model";
 import {saveUnifiedLearningCapture} from "./lib/clean/evidence/unifiedCapture";
+import {listCleanEvidenceEntries} from "./lib/clean/evidence/client";
+window.verifyLinks=async()=>{
+ const result=[];
+ for(const [ids,count,report] of [[["a"],1,true],[["a"],1,false],[[],0,true],[["a"],2,true],[["a","z"],2,true],[["a"],1,null],[["a"],null,true]]){
+  window.fixture=(table)=>({
+   select(fields,options){if(table==="evidence_entries")this.data=[{id:"e",family_id:"f",learner_id:"a",observed_on:"2026-01-01",what_happened:"Shared",include_in_portfolio:true,include_in_report:report}];
+    else {this.data=ids.map(learner_id=>({evidence_entry_id:"e",learner_id}));if(options?.count==="exact")this.count=count}
+    return this},
+   eq(){return this},in(){return this},order(){return this}
+  });
+  const [row]=await listCleanEvidenceEntries("f");
+  result.push(individual(row,"f","a"));
+ }
+ return result;
+};
 window.check=async()=>{
- const x={familyId:"f",learnerId:"a",includeInPortfolio:true,observedOn:"2026-01-01",whatHappened:"Shared"};
+ const x={verifiedIndividual:true,participantLearnerCount:1,participantLearnerIds:["a"],familyId:"f",learnerId:"a",includeInPortfolio:true,observedOn:"2026-01-01",whatHappened:"Shared"};
  const draft={...x,activityDate:x.observedOn,includeInReport:false,sourceType:"my-pathways",availableLearners:[{id:"a",familyId:"f"}],learnerContext:{familyId:"f",sourceFamilyId:"f",selectedLearnerId:"a",sourceLearnerId:"a"}};
  let writes=0;
  const options={createEntry:async(familyId,input)=>{writes++;return {...input,familyId}}};
  const {entry}=await saveUnifiedLearningCapture(draft,options);
  let blocked=false;
  try{await saveUnifiedLearningCapture({...draft,learnerContext:{...draft.learnerContext,sourceFamilyId:"other"}},options)}catch{blocked=true}
- return [individual(entry,"f","a"),entry.includeInReport,writes,blocked,validDay("2026-02-30"),
+ return [individual({...x,...entry},"f","a"),entry.includeInReport,writes,blocked,validDay("2026-02-30"),
  ...[{familyId:"b"},{learnerId:"z"},{participantLearnerCount:2},{participantLearnerIds:["a","z"]},{includeInPortfolio:false}].map(p=>individual({...x,...p},"f","a"))];
 };
 createRoot(document.querySelector("#root")).render(<Demo/>); `},bundle:true,alias:{"@":process.cwd()},jsx:"automatic",write:false,outdir:"unused",define:{"process.env.NODE_ENV":'"production"'},
 plugins:[{name:'isolated',setup(b){
- b.onResolve({filter:/\/(evidence\/client|pathways\/pathwayStepState)$/},args=>({path:args.path,namespace:"fixture"}));
- b.onLoad({filter:/.*/,namespace:"fixture"},()=>({contents:'export const createCleanEvidenceEntry=()=>{throw Error()},updateCleanEvidenceEntry=createCleanEvidenceEntry,normalizeProgressJudgementValue=()=>null'}));
+ b.onResolve({filter:/\/(supabaseClient|family\/client|coachRefresh|familyEvidence|freeGuardrails|pathways\/pathwayStepState)$/},args=>({path:args.path,namespace:"fixture"}));
+ b.onLoad({filter:/.*/,namespace:"fixture"},()=>({contents:'export const supabase={from:t=>window.fixture(t)},getCurrentCleanUserId=()=>null,normalizeCleanErrorMessage=()=>null,requestCoachStateRefresh=()=>{},removeFamilyEvidenceFiles=()=>{},summarizeFamilyEvidenceAttachments=()=>[],normalizePlatformGuardrailMessage=()=>null,normalizeProgressJudgementValue=()=>null'}));
 }}]});
 const browser=await chromium.launch({args:packed.args,executablePath:await packed.executablePath()});
 try{
@@ -39,6 +54,7 @@ try{
  const fit=async()=>assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await page.getByText("Why this step?").waitFor();
  assert.deepEqual(await page.evaluate(()=>window.check()),[true,false,1,true,false,false,false,false,false,false]);
+ assert.deepEqual(await page.evaluate(()=>window.verifyLinks()),[true,true,false,false,false,false,false]);
  await scan();await fit();
  await page.getByLabel("Communication choice").check();
  await click("3 · Learning story");
@@ -61,6 +77,21 @@ try{
  await scan();await fit();
  await page.evaluate(()=>{window.SpeechRecognition=undefined});
  await click("Dictate observation");await page.getByText(/unavailable/).waitFor();
+ const draft=page.getByLabel(/What did Avery/);
+ await draft.fill("Keep this");
+ await page.evaluate(()=>{window.SpeechRecognition=class{
+  processLocally=false;
+  start(){window.last=this;this.onresult({resultIndex:0,results:[{isFinal:true,0:{transcript:"Discard this"}}]})}
+  abort(){}
+ }});
+ await click("Dictate observation");
+ assert(await page.getByRole("button",{name:"Add fictional observation"}).isDisabled());
+ await click("Cancel listening");
+ assert.equal(await draft.inputValue(),"Keep this");
+ await click("Dictate observation");
+ await page.evaluate(()=>window.last.onerror());
+ assert.equal(await draft.inputValue(),"Keep this");
+ await draft.fill("");
  await page.evaluate(()=>{window.SpeechRecognition=class{
   processLocally=false;
   start(){if(!this.processLocally)throw Error();this.onresult({resultIndex:0,results:[{isFinal:true,0:{transcript:"Dictated draft"}}]});this.onend()}

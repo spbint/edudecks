@@ -187,16 +187,16 @@ async function loadParticipantIdsByEvidenceId(
 ) {
   const ids = [...new Set(evidenceEntryIds.map((id) => safe(id)).filter(Boolean))];
   const byEvidenceId = new Map<string, string[]>();
-  if (!ids.length) return byEvidenceId;
+  if (!ids.length) return {byEvidenceId, complete:false};
 
   const response = await supabase
     .from("evidence_entry_learner_links")
-    .select("evidence_entry_id,learner_id")
+    .select("evidence_entry_id,learner_id", {count:"exact"})
     .eq("family_id", familyId)
     .in("evidence_entry_id", ids);
 
   if (response.error) {
-    if (isMissingEvidenceLearnerLinks(response.error)) return byEvidenceId;
+    if (isMissingEvidenceLearnerLinks(response.error)) return {byEvidenceId, complete:false};
     throw response.error;
   }
 
@@ -210,7 +210,7 @@ async function loadParticipantIdsByEvidenceId(
     );
   }
 
-  return byEvidenceId;
+  return {byEvidenceId, complete:response.count === response.data?.length && response.count != null};
 }
 
 async function loadEvidenceIdsForParticipantLearner(
@@ -380,13 +380,21 @@ export async function listCleanEvidenceEntries(
   }
 
   const rows = ((response.data ?? []) as unknown) as EvidenceEntryRow[];
-  const participantIdsByEvidenceId = await loadParticipantIdsByEvidenceId(
+  const {byEvidenceId, complete} = await loadParticipantIdsByEvidenceId(
     familyId,
     rows.map((row) => row.id),
   );
 
   return sortEvidenceEntries(
-    rows.map((row) => toCleanEvidenceEntry(row, participantIdsByEvidenceId.get(safe(row.id)))),
+    rows.map((row) => {
+      const links = byEvidenceId.get(safe(row.id));
+      // A primary learner alone does not prove this was an individual observation.
+      return {
+        ...toCleanEvidenceEntry(row, links),
+        verifiedIndividual: complete && links?.length === 1 && links[0] === row.learner_id
+          && row.include_in_portfolio === true && typeof row.include_in_report === "boolean",
+      };
+    }),
   );
 }
 

@@ -10,9 +10,9 @@ export function validDay(day:string){
  return /^\d{4}-\d{2}-\d{2}$/.test(day)&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day;
 }
 export function individual(entry:CleanEvidenceEntry,family:string,learner:string){
- return !!family&&!!learner&&entry.familyId===family&&entry.learnerId===learner&&entry.includeInPortfolio===true
-  &&(entry.participantLearnerCount==null||entry.participantLearnerCount===1)
-  &&(!entry.participantLearnerIds||entry.participantLearnerIds.every(id=>id===learner))
+ return entry.verifiedIndividual===true&&!!family&&!!learner&&entry.familyId===family&&entry.learnerId===learner&&entry.includeInPortfolio===true
+  &&entry.participantLearnerCount===1
+  &&entry.participantLearnerIds?.length===1&&entry.participantLearnerIds[0]===learner
   &&validDay(entry.observedOn)&&!!entry.whatHappened.trim();
 }
 export function timeline(samples:Sample[],goal:string,from:string,to:string){

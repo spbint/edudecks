@@ -104,7 +104,7 @@ export default function Studio({name,goals,samples,save,demo}:Props){
      {problem&&<p role="alert">{problem}</p>}<p role="status">{message}</p>
     </>}
     {tab===2&&<>
-     <p>Up to 250 loaded records · Individual portfolio observations linked to this exact step. Only records marked for reports can enter the story.</p>
+     <p>Up to 250 loaded records · Individual portfolio observations linked to this exact step. Group records and records with unconfirmed participants are omitted. Only observations marked for reports can enter the story.</p>
      <div className={c.grid}><label>From<input type="date" value={from} onChange={e=>{start(e.target.value);select(null);show(null)}}/></label><label>Through<input type="date" value={to} onChange={e=>{end(e.target.value);select(null);show(null)}}/></label></div>
      {invalid?<p role="alert">Check the order and format of both dates.</p>:<>
       <p role="status">{chosen.length} of {rows.length} selected · {manual?"Your selection":"Automatic selection uses the earliest and up to three recent eligible examples."}</p>

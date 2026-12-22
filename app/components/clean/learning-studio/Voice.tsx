@@ -18,7 +18,7 @@ export function Voice({append,active,change}:{append:(text:string)=>void;active:
   }
  }
  useEffect(()=>{
-  const cancel=()=>{if(current.current){clear();change(false);say("Listening cancelled. Check your text.")}};
+  const cancel=()=>{if(current.current){clear();change(false);say("Listening cancelled. Your previous text is unchanged.")}};
   const hide=()=>{if(document.hidden)cancel()};
   window.addEventListener("pagehide",cancel);
   document.addEventListener("visibilitychange",hide);
@@ -34,22 +34,22 @@ export function Voice({append,active,change}:{append:(text:string)=>void;active:
    mic.processLocally=true;
    if(mic.processLocally!==true){say(fallback);return}
    current.current=mic;mic.lang="en-AU";mic.continuous=false;mic.interimResults=false;
-   let heard=false;
+   const parts:string[]=[];
    mic.onresult=e=>{
     if(current.current!==mic)return;
     for(let i=e.resultIndex;i<e.results.length;i++){
      const value=e.results[i][0].transcript.trim();
-     if(e.results[i].isFinal&&value){append(value);heard=true}
+     if(e.results[i].isFinal&&value){parts[i]=value}
     }
    };
-   mic.onend=()=>{if(current.current===mic){clear();change(false);say(heard?"Transcript added. Review the text before saving.":"No speech captured. Type or try again.")}};
+   mic.onend=()=>{if(current.current===mic){const transcript=parts.join(" ").trim();clear();change(false);if(transcript)append(transcript);say(transcript?"Transcript added. Review the text before saving.":"No speech captured. Type or try again.")}};
    mic.onerror=()=>{if(current.current===mic){clear();change(false);say(fallback)}};
-   change(true);say("Listening in Australian English…");mic.start();
+   change(true);say("Listening in Australian English. Stop to add text or cancel to discard.");mic.start();
   }catch{clear();change(false);say(fallback)}
  }
  return <div>
-  <button type="button" onClick={()=>{if(active){try{current.current?.stop()}catch{clear();change(false)}}else start()}}>{active?"Stop listening":"Dictate observation"}</button>
-  {active&&<button type="button" onClick={()=>{clear();change(false);say("Listening cancelled.")}}>Cancel listening</button>}
+  <button type="button" onClick={()=>{if(active){try{current.current?.stop()}catch{clear();change(false);say("Dictation stopped. Check your text.")}}else start()}}>{active?"Stop listening":"Dictate observation"}</button>
+  {active&&<button type="button" onClick={()=>{clear();change(false);say("Listening cancelled. Your previous text is unchanged.")}}>Cancel listening</button>}
   <small role="status">{status||"Optional on-device dictation. Only reviewed text can be saved."}</small>
  </div>;
 }
