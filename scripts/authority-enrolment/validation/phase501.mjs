@@ -20,7 +20,7 @@ const p=await b.newPage();p.setDefaultTimeout(3000);
 const ui=await compile(`import {createRoot} from 'react-dom/client';import Casework from './app/authority-service/tasmania/Casework';
 const items=['Alpha','Beta'].map(id=>({id,label:id,authority:'Test',role:'family'}));
 window.rev=1;window.writes=0;
-const run=async (id,action)=>{if(window.deny)return {error:'42501'};if(action==='list')return {data:{items}};if(action!=='read')window.writes++;
+const run=async (id,action)=>{if(window.deny)return {error:'42501'};if(action==='list')return {data:{items}};if(action==='family:read')return {data:{stamp:null,values:null}};if(action!=='read')window.writes++;
 return {data:{id,role:'family',revision:window.rev,version:1,history:[],actions:['apply']}}};
 createRoot(document.body).render(<Casework initial={items} run={run}/>);`);
 await p.setContent('<body></body>');await p.addScriptTag({content:ui.outputFiles.find(x=>x.path.endsWith('.js')).text});

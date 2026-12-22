@@ -31,10 +31,14 @@ export function FamilyPlanner({data,navigate}:{data:FamilyData;navigate:(to:Dest
   <div className={c.body} aria-live="polite">
    {tab===2&&<p>Including today through {format(shift(end,-1))}</p>}
    {!shown.length&&<p>No actions in this view.</p>}
-   {shown.map((x,i)=><button type="button" className={c.item} key={x.id+"-"+i} onClick={()=>navigate(x.to,x.id)}>
+   {shown.map((x,i)=><div key={x.id+"-"+i}><button type="button" className={c.item} onClick={()=>navigate(x.to,x.id)}>
     <span className={x.rank===0?c.late:c.date}>{x.date?<><b>{x.expiry?"Expiry · ":""}{x.rank===0?"Overdue":x.rank===1?"Today":x.expiry?"Upcoming":"Due"}</b>{format(x.date)}</>:"No date"}</span>
     <span><strong>{x.label}</strong><small>{x.name} · {x.authority} · {x.id.slice(0,8)}</small></span><span aria-hidden="true">→</span>
-   </button>)}
+   </button>
+    {x.to==="queue"&&<button type="button" className={c.prepare} onClick={()=>navigate("mapping",x.id)}>
+     Choose portfolio evidence for {x.name} · {x.authority} · {x.id.slice(0,8)}
+    </button>}
+   </div>)}
   </div>
   <div className={c.foot}><button type="button" disabled={!dated.length} onClick={download}>Download calendar ({dated.length})</button>
    <small>Only dated actions in this view. Names and record IDs are omitted. Import once to avoid duplicates. Dates won’t sync.</small></div>

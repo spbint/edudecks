@@ -5,6 +5,7 @@ import s from "../review/demo/demo.module.css";
 import a from "./cases.module.css";
 
 type Item=PilotStatus & {id:string;authority:string;role:string;label:string};
+type Snapshot={stamp:string|null;savedAt:string|null;values?:Details|null};
 type Details=Record<string,string>;
 type Entry={seq:number;version:number;role:string;at:string;action:string;details:Details};
 type FileData=PilotStatus & {id:string;revision:number;role:string;version:number;actions:string[];history:Entry[];provisional:boolean;expiry:string|null;opens:string;closes:string};
@@ -73,12 +74,16 @@ export default function Casework({run,initial,children}:{run:Run;initial:Item[]|
  const [message,note]=useState(initial?"":"Unable to check access. Refresh to try again.");
  const [busy,lock]=useState(false);
  const epoch=useRef(0);
- // In-memory only, scoped to this actor-keyed component. Never restore consent.
+ const [snapshot,sync]=useState<Snapshot|null>(null);
+ const [formKey,reset]=useState(0);
+ const [changed,dirty]=useState(false);
+ const programForm=file?.role==="family"&&(op==="apply"||op==="revise");
+ // Keep unsaved edits only in the actor-keyed tab. Never restore consent.
  const [restored,restore]=useState<Details>({});
- const draft=useRef<{id:string;revision:number;action:string;values:Details}|null>(null);
+ const draft=useRef<{id:string;revision:number;stamp:string|null;action:string;values:Details}|null>(null);
  const active=items?.find(i=>i.id===file?.id);
  useEffect(()=>{
-  const clear=(event:Event)=>{if(event.type==="pagehide"||document.hidden){if(event.type==="pagehide")draft.current=null;epoch.current++;list(null);set(null);restore({});choose("");lock(false);note("Refresh the queue and reopen your case to check access again.")}};
+  const clear=(event:Event)=>{if(event.type==="pagehide"||document.hidden){if(event.type==="pagehide")draft.current=null;epoch.current++;list(null);set(null);restore({});sync(null);dirty(false);choose("");lock(false);note("Refresh the queue and reopen your case to check access again.")}};
   document.addEventListener("visibilitychange",clear);
   window.addEventListener("pagehide",clear);
   return ()=>{epoch.current++;document.removeEventListener("visibilitychange",clear);window.removeEventListener("pagehide",clear)};
@@ -88,22 +93,46 @@ export default function Casework({run,initial,children}:{run:Run;initial:Item[]|
   lock(true);note("");
   const writing=!["read","list"].includes(action);
   try{
+   const editing=action==="family:save"||action==="family:discard";
    const result=await run(id,action,file?.revision??null,payload);
    if(token!==epoch.current)return;
    if(writing&&!result.error)draft.current=null;
+   if(editing&&!result.error){
+    dirty(false);reset(k=>k+1);
+    if(action==="family:save"){
+     const {operation,stamp,...values}=payload;
+     void operation;void stamp;
+     restore(values);sync(result.data as Snapshot);
+     note("Draft saved privately. Nothing was submitted.");
+    }else{
+     restore({});sync(null);note("Draft discarded.");
+    }
+    return;
+   }
    if(result.error==="22023"&&writing){note("Check every required field and shorten long entries.");return}
    if(result.error)throw Error(result.error);
-   choose("");set(null);restore({});
+   choose("");set(null);restore({});sync(null);dirty(false);
    if(action==="read"){
     const next=result.data as FileData;
+    const operation=next.role==="family"&&next.actions.find(v=>v==="apply"||v==="revise");
+    let remote:Snapshot|null=null;
+    if(operation){
+     const read=await run(next.id,"family:read",next.revision,{operation});
+     if(token!==epoch.current)return;
+     if(read.error||!read.data)throw Error(read.error??"Unavailable");
+     remote=read.data as Snapshot;
+     if(remote.stamp&&remote.values){
+      sync(remote);restore(remote.values);choose(operation);note("Saved draft reopened. Review all fields before submitting.");
+     }
+    }
     const saved=draft.current;
     if(saved&&next.id===saved.id&&next.id===id&&next.role==="family"&&
-       next.revision===saved.revision&&next.actions.includes(saved.action)){
-     restore(saved.values);choose(saved.action);
+       next.revision===saved.revision&&next.actions.includes(saved.action)&&saved.stamp===(remote?.stamp??null)){
+     restore(saved.values);dirty(true);choose(saved.action);
      note("Unsubmitted text restored. Review it and confirm again before saving.");
     }else if(saved){
      draft.current=null;
-     note("Draft cleared because the case, access or revision changed.");
+     note("Unsaved edits cleared because the case, access or saved version changed.");
     }
     set(next);return
    }
@@ -125,15 +154,26 @@ export default function Casework({run,initial,children}:{run:Run;initial:Item[]|
   }catch(err){
    if(token!==epoch.current)return;
    draft.current=null;
-   list(null);set(null);restore({});choose("");
-   note(err instanceof Error&&err.message==="PT409"?"The case changed. Refresh and review the latest entry.":"Access or connection changed. Refresh and check the history before retrying.");
+   list(null);set(null);restore({});sync(null);dirty(false);choose("");
+   note(err instanceof Error&&err.message==="PT409"?"The case or private draft changed. Refresh the queue and reopen the latest version. Nothing was overwritten.":"Access or connection changed. Refresh and check the history before retrying.");
   }finally{if(token===epoch.current)lock(false)}
+ }
+ function valuesFor(form:HTMLFormElement){
+  const values=new FormData(form);
+  return Object.fromEntries(fields[op].map(k=>[k,String(values.get(k)??"")]));
+ }
+ function edit(mode:"save"|"discard",form:HTMLFormElement){
+  if(!file||busy||!programForm)return;
+  if(mode==="discard"&&!window.confirm("Discard the saved draft and unsaved edits?"))return;
+  void load(file.id,"family:"+mode,{operation:op,stamp:snapshot?.stamp??"",...(mode==="save"?valuesFor(form):{})});
  }
  function submit(ev:FormEvent<HTMLFormElement>){
   ev.preventDefault();
   if(!file||busy||!op)return;
   const values=new FormData(ev.currentTarget);
-  void load(file.id,op,Object.fromEntries(fields[op].map(k=>[k,String(values.get(k)??"").trim()])));
+  const body=Object.fromEntries(fields[op].map(k=>[k,String(values.get(k)??"").trim()]));
+  if(programForm)void load(file.id,"family:submit",{operation:op,stamp:snapshot?.stamp??"",...body});
+  else void load(file.id,op,body);
  }
  return <main className={s.page}>
   <header><strong>MyLearna <span>Governance</span></strong><div className={s.links}><a href="/authority-service/access">Account</a>
@@ -154,25 +194,33 @@ export default function Casework({run,initial,children}:{run:Run;initial:Item[]|
     <p>{pilotStatus(file)}</p>
     {file.expiry&&<p>Current expiry {file.expiry} · Usual window {file.opens} to {file.closes}</p>}
     {file.provisional&&<p>Provisional approval active. Assess the final program independently.</p>}
-    <p className={a.next}>{handover(file)}</p>
+    <section className={a.next} aria-label="Case handover">
+     <strong>{file.expiry?"Renewal":"Initial application"} · revision {file.revision}</strong>
+     <p>{handover(file)}</p>
+     {file.history.length>0&&<small>Last visible action · {labels[file.history.at(-1)!.action]} · {new Date(file.history.at(-1)!.at).toLocaleDateString("en-AU",{timeZone:"Australia/Hobart"})}</small>}
+    </section>
     {file.actions.length>0&&<h3>Available actions</h3>}
     {file.actions.map(k=><button className={a.option} key={k} disabled={busy} aria-pressed={op===k} onClick={()=>{if(op!==k){draft.current=null;restore({})}choose(k)}}>{labels[k]}</button>)}
-    {op&&<form key={op} onSubmit={submit} className={a.form}>
+    {op&&<form key={op+formKey} onSubmit={submit} className={a.form}>
      <h3>{labels[op]}</h3>
      {["conditional","refuse","approve"].includes(op)&&<p>This records the determination and creates a draft notice. Check it before releasing it separately.</p>}
      {op==="release"&&<pre>{wording(file.history[file.history.length-1])}</pre>}
-     {fields[op].map(k=><label key={k}>{names[k]}<textarea name={k} required maxLength={5000} rows={k==="program"?7:4}
+     {fields[op].map(k=><label key={k}>{names[k]}<textarea disabled={busy} name={k} required maxLength={5000} rows={k==="program"?7:4}
       onChange={e=>{
        if(file.role!=="family"||!(op==="apply"||op==="revise"))return;
        const values=Object.fromEntries(new FormData(e.currentTarget.form!).entries());
-       draft.current={id:file.id,revision:file.revision,action:op,values:Object.fromEntries(fields[op].map(key=>[key,String(values[key]??"")]))};
+       dirty(true);draft.current={id:file.id,revision:file.revision,stamp:snapshot?.stamp??null,action:op,values:Object.fromEntries(fields[op].map(key=>[key,String(values[key]??"")]))};
       }}
       defaultValue={restored[k]??(op==="revise"?file.history.filter(e=>e.details.program).at(-1)?.details[k]:"")}/></label>)}
-     <label><input type="checkbox" required/> {confirmation(op)}</label>
-     <p>{file.role==="family"&&(op==="apply"||op==="revise")
-      ?"After switching tabs, refresh the queue and reopen this same case to recover text. Leaving or reloading the page, opening another case or a change in access or revision clears the draft."
-      :"Refresh or switching tabs clears unsaved text."}</p>
-     <button disabled={busy} className={s.primary}>Confirm and save</button>
+     {programForm?<div className={a.draft}>
+      <p role="status">{changed?"Unsaved edits. ":snapshot?.stamp?"Private draft. ":"No saved draft. "}
+       {snapshot?.savedAt&&"Last saved "+new Date(snapshot.savedAt).toLocaleString("en-AU",{timeZone:"Australia/Hobart"})+" Hobart."}</p>
+      <p>Save before leaving to resume on another device. Only application text is saved. Use fictional details only.</p>
+      <button type="button" disabled={busy||!changed} onClick={e=>edit("save",e.currentTarget.form!)}>Save private draft</button>
+      {(snapshot?.stamp||changed)&&<button type="button" disabled={busy} onClick={e=>edit("discard",e.currentTarget.form!)}>Discard draft</button>}
+     </div>:<p>Refresh or switching tabs clears unsaved text.</p>}
+     <label><input type="checkbox" disabled={busy} required/> {confirmation(op)}</label>
+     <button disabled={busy} className={s.primary}>{programForm?"Confirm and submit":"Confirm and save"}</button>
     </form>}
    </article>
    <aside className={s.panel}><h2>{file.role==="family"?"Pilot inbox and submissions":"Case history"}</h2>

@@ -23,6 +23,13 @@ export default async function TasmaniaCases(){
   const client=await getServerAuthClient();
   const auth=await client.auth.getUser();
   if(auth.error||auth.data.user?.id!==actor)return denied;
+  if(action.startsWith("family:")){
+   const {operation,stamp,...body}=details;
+   const result=await client.rpc("authority_tas_family_draft",{
+    p_id:id,p_mode:action.slice(7),p_expected:expected,p_action:operation,p_stamp:stamp||null,p_body:body
+   });
+   return result.error?{error:result.error.code,data:null}:{error:null,data:result.data};
+  }
   const result=await client.rpc("authority_tas_cases",{p_id:id,p_action:action,p_expected:expected,p_details:details});
   return result.error?{error:result.error.code,data:null}:{error:null,data:result.data};
  }

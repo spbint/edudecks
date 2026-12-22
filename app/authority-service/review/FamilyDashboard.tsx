@@ -124,14 +124,17 @@ export function FamilyDashboard({action,selected,select,navigate}:Props){
       <span aria-hidden="true">→</span></button>)}
     </section>
     <section className={s.card}>
-     <h2>Registration</h2><strong>{status(f,data.today)}</strong>
+     <h2>Registration and renewal</h2><strong>{status(f,data.today)}</strong>
      {f.expiry&&<p>Expiry · {dateLabel(f.expiry)}</p>}
      {f.phase!=="open"?<p>Registration actions are paused. Check the decision history for details.</p>:<>
       {f.check_due&&<p>Registrar condition check · {dateLabel(f.check_due)}</p>}
       {f.escalated&&<p className={c.warning}>Escalated for registrar review</p>}
       {f.intervention==="respond"&&<p>Your response is awaiting review.</p>}
      </>}
-     <button className={s.link} onClick={()=>go("registrations")}>Open registration and decisions →</button>
+     {f.pending==="renew"&&<p>Renewal submitted. Check the existing application for updates.</p>}
+     <button className={s.link} onClick={()=>go("registrations")}>
+      {actions.some(x=>x.to==="registrations"&&x.label==="Review renewal options")?"Review renewal options for "+f.name:"Open registration and decisions"} →
+     </button>
     </section>
     <section className={s.card}>
      <h2>Evidence and messages</h2>

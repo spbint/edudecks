@@ -28,3 +28,7 @@
 .panel button:not(.item){border-radius:var(--ml-button-radius);min-height:var(--ml-target)}
 .panel :is(input:not([type=checkbox]),select){font-size:var(--family-body-size)}
 .panel :is(h2,h3,h4){font-weight:750;letter-spacing:-.02em}
+
+
+.panel .prepare {margin:8px 0 12px;padding:9px 15px;font-size:14px;font-weight:750;background:var(--ml-tint);color:var(--ml-accent);border:1px solid var(--ml-line);max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.panel .prepare:hover {text-decoration:underline}

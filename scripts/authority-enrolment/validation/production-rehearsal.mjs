@@ -117,6 +117,11 @@ select kind,id,md5(regexp_replace(val,'[[:space:]]+',' ','g')) sig from objects 
  for(const n of pending)await apply(n);
  if((await db.query("select count(*) n from authority_enrolment_private.organisations where name='Synthetic retained office'")).rows[0].n!=='1')throw Error('Fixture lost');
  console.log('PASS 39 replay, office retained');
+ if(process.argv.includes("--draft502")){
+  await apply("20261222200000_tas_family_drafts");
+  await db.exec(sql("draft502.sql"));
+  console.log("PASS isolated 502 draft checks");
+ }
  for(const p of ["release-controls.sql","release-rehearsal.sql","statutory-check.sql","resilience-check.sql","regulatory-check.sql"]){await db.exec(sql(p)); console.log("PASS",p)}
 } catch(e){console.error(e.message,e.detail,e.where,e.position);process.exitCode=1}finally{await db?.close()}
 
