@@ -11,7 +11,6 @@ jobs:
     steps:
       - name: Read public publications
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
           python3 - <<'PY'
           import re,subprocess,json,hashlib,html,urllib.parse,shutil
           def emit(*a):print('PUBLICATION18 '+json.dumps(a),flush=True)
@@ -32,27 +31,24 @@ jobs:
                   return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
               return clean(b.decode('utf8','ignore'))
           
-          from urllib.parse import urljoin
-          import concurrent.futures,time
-          base='https://dos.ny.gov/state-register'
-          seen=set()
-          issues=set()
-          while base and base not in seen and len(seen)<14:
-              seen.add(base)
-              b,_=fetch(base)
-              if not b: break
-              links=[urljoin(base,html.unescape(k)).split('#')[0] for k in re.findall('href="([^"]+)"',b.decode('utf-8','ignore'))]
-              issues.update(k for k in links if re.match(r'https://dos\.ny\.gov/[a-z]+-\d+-2026[-a-z0-9]*?issue-?\d+',k))
-              pages=sorted([k for k in links if re.fullmatch('https://dos.ny.gov/state-register[?]page=[0-9]+',k) and k not in seen],key=lambda u:int(u.split('=')[-1]))
-              emit('index',base,len(issues),pages[:2])
-              emit('unmatched',[k for k in links if '2026' in k and 'issue' in k and k not in issues][:18])
-              base=pages[0] if pages and int(pages[0].split('=')[-1])<13 else None
-          def examine(url):
-              b,final=fetch(url)
-              if not b.startswith(b'%PDF-'):return
-              t=' '.join(read(b).split())
-              hits=[t[m.start()-48:m.end()+48] for m in re.finditer(r'(?<!\d)100\s*\.\s*10\b|home[ -]instruct(?:ed|ion)|home[ -]?school(?:ed|ing)',t,re.I)]
-              emit('issue',url,final,len(t),hashlib.sha256(b).hexdigest(),hits[:6])
-              time.sleep(0.5)
-          with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(examine,sorted(issues-set(["https://dos.ny.gov/december-2-2026vol-xlviii-issue-48","https://dos.ny.gov/december-16-2026vol-xlviii-issue-50","https://dos.ny.gov/december-9-2026vol-xlviii-issue-49","https://dos.ny.gov/july-8-2026vol-xlviii-issue-27","https://dos.ny.gov/june-17-2026vol-xlviii-issue-24","https://dos.ny.gov/november-10-2026vol-xlviii-issue-45","https://dos.ny.gov/november-18-2026vol-xlviii-issue-46","https://dos.ny.gov/november-25-2026vol-xlviii-issue-47","https://dos.ny.gov/november-18-2026vol-xlviii-issue-46-dissolution-proclamations","https://dos.ny.gov/november-4-2026vol-xlviii-issue-44","https://dos.ny.gov/october-14-2026vol-xlviii-issue-41","https://dos.ny.gov/october-21-2026vol-xlviii-issue-42","https://dos.ny.gov/october-28-2026vol-xlviii-issue-43","https://dos.ny.gov/october-28-2026vol-xlviii-issue-43-quarterly-index","https://dos.ny.gov/october-7-2026vol-xlviii-issue-40"]))))
+          from urllib.parse import urlencode,quote
+          import urllib.request
+          def public(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'MyLearna-Governance/1.0 (public education source monitoring)'})
+              with urllib.request.urlopen(req,timeout=22) as r:
+                  return r.read(24000000)
+          for q in ['collection:alabama-acts AND year:1927','title:("Alabama School Code") AND year:1927','collection:alabama-acts AND title:(1927)']:
+              try:
+                  url='https://archive.org/advancedsearch.php?'+urlencode({'q':q,'fl[]':'identifier,title','output':'json','rows':15})
+                  docs=json.loads(public(url))['response']['docs']
+                  emit('catalogue',q,docs)
+                  for doc in docs[:4]:
+                      key=quote(doc['identifier'],safe='')
+                      data=json.loads(public('https://archive.org/metadata/'+key))
+                      names=[f['name'] for f in data['files'] if f['name'].endswith('_djvu.txt') and not f.get('private')]
+                      emit('ocr',key,names)
+                      for name in names[:1]:
+                          text=' '.join(public('https://archive.org/download/'+key+'/'+quote(name)).decode('utf8','ignore').split())
+                          emit('act',key,len(text),[text[m.start()-52:m.end()+95] for m in list(re.finditer('Educational Code of Alabama|relating to education, prepared|private tutor|school code of alabama|the thirtieth day after the date',text,re.I))[:7]])
+              except Exception as e:emit('error',str(e)[:80])
           PY
