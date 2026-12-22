@@ -1,0 +1,33 @@
+name: Staging public document checks
+on:
+  push:
+    branches: ["codex/governance-4-8p-17-publications"]
+    paths: [".github/workflows/governance-publications-17.yml"]
+permissions: {}
+jobs:
+  publications:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check public document availability without register writes
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures, hashlib, json, re, subprocess
+          sources=[["US-AL-KB","https://www.alabamaachieves.org/wp-content/uploads/2022/02/PS_202224_AmendedAlabamaAttendanceManual2422_V1.0.pdf"],["US-CO-KB","https://www.cde.state.co.us/node/772"],["US-CT-ROUTE-KB","https://www.cga.ct.gov/2026/act/Pa/pdf/2026PA-00037-R00HB-05468-PA.PDF"],["US-GA-KB","https://gadoe.org/parent-family-resources/home-school/"],["US-ID-ROUTE-KB","https://legislature.idaho.gov/statutesrules/idstat/Title33/T33CH2/SECT33-202/"],["US-IL-KB","https://www.isbe.net/Documents/Illinois-Homeschooling.pdf"],["US-LA-FILING-KB","https://legis.la.gov/Legis/Law.aspx?d=80346"],["US-MO-KB","https://revisor.mo.gov/main/OneSection.aspx?section=167.012"],["US-MO-ROUTE-KB","https://revisor.mo.gov/main/OneSection.aspx?section=167.042"],["US-MT-KB","https://mca.legmt.gov/bills/2025/mca/title_0200/chapter_0050/part_0010/section_0090/0200-0050-0010-0090.html"],["US-MT-ROUTE-KB","https://mca.legmt.gov/bills/mca/title_0200/chapter_0010/part_0030/section_0010/0200-0010-0030-0010.html"],["US-NH-PRIVACY-KB","https://gc.nh.gov/rsa/html/XV/193-A/193-A-4.htm"],["US-NH-REPEAL-KB","https://gc.nh.gov/rsa/html/XV/193-A/193-A-6.htm"],["US-NY-9","https://www.nysed.gov/nonpublic-schools/home-instruction"],["US-NY-QA-KB","https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers"],["US-OH-KB","https://codes.ohio.gov/ohio-revised-code/section-3321.042"],["US-RI-CODE-KB","https://webserver.rilegislature.gov/statutes/title16/16-19/16-19-2.HTM"],["US-VT-KB","https://legislature.vermont.gov/statutes/section/16/003/00166b"],["US-WI-HOMER-KB","https://sms.dpi.wi.gov/HomeSchoolParent/"],["US-WI-STATUTE-KB","https://docs.legis.wisconsin.gov/statutes/statutes/118/165"],["WI-ACT","https://docs.legis.wisconsin.gov/1983/acts/512.pdf"],["AL-CATALOGUE","https://guides.library.law.ua.edu/c.php?g=1440661&p=10700441"],["NY-AGENDA","https://www.regents.nysed.gov/sites/regents/files/1226brca2.pdf"]]
+          def read(row):
+              name,url=row
+              # No redirects, relaxed TLS, credentials or active document rendering.
+              res=subprocess.run(['curl','-q','--proto','=https','--silent','--max-time','32','--max-filesize','5000000','--user-agent','MyLearna-Governance/1.0 (public education source monitoring)','-w','%{http_code}',url],capture_output=True)
+              raw,status=res.stdout[:-3],res.stdout[-3:].decode('ascii','ignore')
+              out=[name,status,res.returncode]
+              if status=="200" and res.returncode==0:
+                  pdf=raw.startswith(b'%PDF-') and b'%%EOF' in raw[-2048:]
+                  s=re.sub(r'\s+',' ',re.sub('<[^>]*>',' ',raw.decode('utf-8','ignore'))).strip()
+                  ok=len(s)>250 and re.search('school|educat|legislat|instruction|statutes',s,re.I) and not re.search('captcha|access denied|just a moment|page not found|verify you are human|request rejected|enable javascript|forbidden',s[:800],re.I)
+                  out += [len(raw),hashlib.sha256(raw).hexdigest(),'pdf' if pdf else 'candidate' if ok else 'manual']
+                  if name=='US-WI-STATUTE-KB' and ok:
+                      out += [bool(re.search('875 hours',s)),bool(re.search('sequentially progressive',s)),re.findall(r'(?:19|20)\d{2} (?:a|act)\.?(?:\s|&nbsp;)+\d+',s,re.I)[:12]]
+              print("PUBLICATION17 "+json.dumps(out),flush=True)
+          with concurrent.futures.ThreadPoolExecutor(4) as pool:
+              list(pool.map(read,sources))
+          PY
