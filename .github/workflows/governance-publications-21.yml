@@ -33,22 +33,19 @@ jobs:
               return clean(b.decode('utf8','ignore'))
           
           import concurrent.futures
-          def get(url):
+          def check(url):
               b,final=fetch(url)
               if not b:return
-              s=read(b)
-              links=[html.unescape(x) for x in re.findall(r'href=["\x27]([^"\x27]+)',b.decode('utf8','ignore'),re.I)]
+              s=' '.join(read(b).split())
               if 'dpi.wi.gov' in url:
-                  emit('DPI',final,[x for x in links if re.search(r'faq|home|1206|\.pdf',x,re.I)][:38])
-              if 'legis.wisconsin' in url:
-                  emit('acts',len(b),[x for x in links if '/24' in x][-12:],s[:430],s[-450:])
-              if 'dos.ny.gov' in url:
-                  pdf=[urllib.parse.urljoin(url,x) for x in links if x.endswith('.pdf') and ('2026/' in x or '2026-' in x)]
-                  emit('issue',url,pdf[:3])
-                  if pdf and pdf[0].startswith('https://dos.ny.gov/'):
-                      doc,_=fetch(pdf[0])
-                      if doc.startswith(b'%PDF'):
-                          t=' '.join(read(doc).split())
-                          emit('index',pdf[0],len(t),[t[m.start()-42:m.end()+60] for m in re.finditer(r'100\s*\.\s*10\b|home instruction|home.instructed',t,re.I)][:9])
-          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as p:list(p.map(get,["https://dpi.wi.gov/parental-education-options/home-based","https://docs.legis.wisconsin.gov/2025/related/acts","https://dos.ny.gov/december-16-2026vol-xlviii-issue-50","https://dos.ny.gov/december-9-2026vol-xlviii-issue-49","https://dos.ny.gov/december-2-2026vol-xlviii-issue-48","https://dos.ny.gov/november-25-2026vol-xlviii-issue-47","https://dos.ny.gov/november-18-2026vol-xlviii-issue-46-dissolution-proclamations"]))
+                  raw=b.decode('utf8','ignore')
+                  emit('DPI',s[:160],[raw[m.start()-128:m.end()+72] for m in re.finditer('frequently asked|sample form|sample report|faqs|PI-1206 sample',raw,re.I)][:8], [x for x in re.findall('href="([^"]+)"',raw) if 'media/' in x or 'document/' in x][:18])
+              elif '/related/acts' in url:
+                  a=sorted(set(int(x) for x in re.findall(r'href="/document/acts/2025/(\d+)"',b.decode())))
+                  emit('acts',len(a),a[-1],sorted(set(range(1,248))-set(a)),hashlib.sha256(b).hexdigest())
+              elif 'legis.wisconsin' in url:
+                  emit('chapter',hashlib.sha256(b).hexdigest(),s[-410:],[s[m.start():m.end()+150] for m in re.finditer('875 hours',s)][:2])
+              else:
+                  emit('register',url,len(s),hashlib.sha256(b).hexdigest(),[s[m.start()-52:m.end()+62] for m in re.finditer(r'100\s*\.\s*10\b|home instruction|home.instructed|home schooling',s,re.I)][:7])
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as p:list(p.map(check,["https://dos.ny.gov/system/files/documents/2026/12/121626.pdf","https://dos.ny.gov/system/files/documents/2026/12/120926.pdf","https://dos.ny.gov/system/files/documents/2026/12/120226.pdf","https://dos.ny.gov/system/files/documents/2026/11/112526.pdf","https://dos.ny.gov/system/files/documents/2026/11/111826dp.pdf","https://dpi.wi.gov/parental-education-options/home-based","https://docs.legis.wisconsin.gov/2025/related/acts","https://docs.legis.wisconsin.gov/statutes/statutes/118.pdf"]))
           PY
