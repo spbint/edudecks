@@ -112,6 +112,39 @@ const pins = [
     "v": 2,
     "docx": "https://dpi.wi.gov/media/27643/download?inline",
     "expected": "f1fa53ba24f6000c0d48a1156007efb0cf6d3d99df945c852ba335613eb674be"
+  },
+  {
+    "id": "US-DE-KB",
+    "j": "US-DE",
+    "v": 2,
+    "url": "https://education.delaware.gov/families/k12/homeschools-and-private-schools/annual-reporting/",
+    "page": "https://delcode.delaware.gov/title14/c027/sc01/",
+    "markers": [
+      "2704",
+      "july 31",
+      "september 30",
+      "statement of pupil enrollment"
+    ]
+  },
+  {
+    "id": "GB-NIR-KB",
+    "j": "GB-NIR",
+    "v": 2,
+    "url": "https://www.eani.org.uk/parents/other-help-for-parents/educating-your-child-at-home",
+    "page": "https://www.legislation.gov.uk/nisi/1986/594/article/45",
+    "markers": [
+      "45.",
+      "efficient full-time education",
+      "special educational needs"
+    ]
+  },
+  {
+    "id": "US-WI-KB",
+    "v": 2,
+    "j": "US-WI",
+    "url": "https://dpi.wi.gov/sites/default/files/imce/parental-education-options/Home-Based/home-faq-2022-9.pdf",
+    "pdf": "https://docs.legis.wisconsin.gov/statutes/statutes/115.pdf",
+    "expected": "4f3cdf414d6d9e052941e0d1c378a0ff95a475c7ed0746ca333d43ade781236a"
   }
 ];
 

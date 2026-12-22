@@ -100,6 +100,11 @@ try{
  }
  console.log(migrations.length+' Governance migrations applied to disposable PostgreSQL');
 
+ // Disposable DB only. The marker satisfies the staging script's environment
+ // assertion without any network calls, cron jobs, or real watch tickets.
+ await db.exec(`create function authority_enrolment_private.dispatch_watch() returns text language sql as $$ select 'owvxggviughmpursepof.supabase.co'::text $$;`);
+ await db.exec(sql("staging/review-options-22.sql"));
+ await db.exec(sql("staging/review-evidence-23.sql"));
  const org=randomUUID(),sessions=[];
  for(let n=1;n<=3;n++){
   const email='registrar'+n+'@example.test';
@@ -238,5 +243,40 @@ try{
  await sample('changed');
  assert.equal(row(await call(second)).state,'Recheck');
  console.log('PASS MFA, authority scope, registrar role, self-review, stale nomination, wrong run, independent confirmation, replay and changed fallback');
+ // The two real identifiers are fixtures only. Never send a decision to hosted staging.
+ for(const [region,primary,alt,sequence] of [
+  ['US-CT','US-CT-ROUTE-KB','US-CT-PA26-37-P22',2],
+  ['US-WI','US-WI-KB','US-WI-DPI-FAQ-P22',3]
+ ]){
+  await db.query("insert into authority_enrolment_private.legislative_events(authority_id,seq,actor,operation,jurisdiction) values($1,$2,$3,'map',$4)",[org,sequence,owner.user.id,region]);
+  const observe=async(source,outcome)=>db.query(`with w as (insert into authority_enrolment_private.watch_runs(receipt) values(sha256(uuid_send(gen_random_uuid()))) returning id)
+   insert into authority_enrolment_private.watch_log(run_id,jurisdiction,source_id,version,outcome)
+   select id,jurisdiction,source_id,version,$2 from w cross join authority_enrolment_private.watch_groups where source_id=$1`,[source,outcome]);
+  await observe(primary,'failed');
+  await observe(alt,'baseline');
+  const snapshot=await call(owner);
+  const item=snapshot.recovery.find(x=>x.source===primary);
+  const candidate=item.options.find(x=>x.source===alt);
+  assert.equal(candidate.eligible,true);
+  if(region==='US-WI'){
+   await observe('US-WI-FILING-KB','failed');
+   const form=(await call(owner)).recovery.find(x=>x.source==='US-WI-FILING-KB');
+   assert.ok(!form.options.some(o=>o.source===alt));
+  }
+  const request={source:primary,version:item.version,seq:item.seq,run:item.run,register:snapshot.register,
+   alternate:alt,checked:candidate.run,recovery:'nominate',reason:'Disposable fixture testing the scoped reference and second-review requirement.'};
+  await call(owner.beforeMfa,request,org,403);
+  const staged=await call(owner,request);
+  const find=r=>r.recovery.find(x=>x.source===primary);
+  assert.equal(find(staged).state,'Awaiting second reviewer');
+  const confirm={...request,seq:find(staged).seq,recovery:'verify'};
+  await call(owner,confirm,org,403);
+  await call(second,{...confirm,checked:0},org,403);
+  assert.equal(find(await call(second,confirm)).state,'Verified fallback');
+  await call(second,confirm,org,403);
+  await observe(alt,'changed');
+  assert.equal(find(await call(second)).state,'Recheck');
+  console.log('PASS scoped independent fallback and invalidation in disposable DB',region);
+ }
 } catch(e){console.error(e.message.slice(0,650),e.stack?.split('\n').slice(-2),e.where);process.exitCode=1}
 finally{await browser?.close();await rest?.close();await auth?.close();await db?.close()}
