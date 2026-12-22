@@ -108,6 +108,31 @@ try{
  await db.exec(sql("staging/review-options-24.sql"));
  await db.exec(sql("staging/review-evidence-24.sql"));
  await db.exec(sql("staging/review-evidence-26.sql"));
+ await db.exec(sql("staging/secondary-27.sql"));
+ await db.exec(sql("staging/research-27.sql"));
+ // Synthetic records in disposable PostgreSQL only.
+ const batch=[
+  " PUBLIC26 https://www.cga.ct.gov/2026/act/Pa/pdf/2026PA-00037-R00HB-05468-PA.PDF 200 application/pdf 154731 14e78ca905a902612a9310ec6d0e8ca41220fa59316ac473c78cd800db86d3ef content=True",
+  " PUBLIC26 https://www.nysed.gov/nonpublic-schools/home-instruction 200 text/html 62685 53223e3df26bf2d04ca521a80da64999f27e92618381d3be3385a5b82eae9e38 content=True",
+  " PUBLIC26 https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers 200 text/html 93347 7241b45c3dbdad9fa0e0eb093a56285c2af0441808ca0dfb0f8983604a7228b7 content=True"
+];
+ const collect=(job,lines)=>db.query("select authority_enrolment_private.collect_secondary_27($1,$2::jsonb)",[job,JSON.stringify(lines)]);
+ const fresh=(age=10000)=>batch.map(l=>new Date(Date.now()-age).toISOString()+l);
+ const old=fresh(40000);
+ await assert.rejects(collect(1,fresh(3600000)));
+ await assert.rejects(collect(2,[old[0],old[0],old[1]]));
+ await assert.rejects(collect(3,old.slice(0,2)));
+ await assert.rejects(collect(4,old.map(l=>l.replace('www.nysed.gov','example.org'))));
+ await collect(5,old.map((l,i)=>i===0?l.replace('154731','154730'):i===1?l.replace(/200 text.*/,'HTTP 503'):l));
+ const status=async()=> (await db.query("select result from authority_enrolment_private.secondary_live_27 order by source_id")).rows.map(x=>x.result);
+ assert.deepEqual(await status(),['different','unavailable','matched']);
+ await assert.rejects(collect(6,old));
+ await db.exec("update authority_enrolment_private.secondary_https_27 set observed=observed-interval '31 hours'");
+ assert.deepEqual(await status(),['expired','expired','expired']);
+ await collect(7,fresh());
+ assert.deepEqual(await status(),['matched','matched','matched']);
+ assert.equal((await db.query("select has_function_privilege('authenticated','authority_enrolment_private.collect_secondary_27(bigint,jsonb)','execute') allowed")).rows[0].allowed,false);
+ console.log('PASS private secondary collector, stale and duplicate batches, wrong edition, expiry, mismatch and outage');
  const org=randomUUID(),sessions=[];
  for(let n=1;n<=3;n++){
   const email='registrar'+n+'@example.test';
@@ -205,7 +230,9 @@ try{
  await work.exposeFunction("loadEvidence",async(op,args)=>{
   assert.ok(["knowledge","surveillance"].includes(op));assert.deepEqual(args,{});reads.push(op);
   const resp=await fetch(rest.url+"/rpc/authority_"+op,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessions[0].access_token},body:JSON.stringify({p_authority_id:org,p_data:{}})});
-  assert.equal(resp.status,200);return {data:await resp.json(),error:null};
+  assert.equal(resp.status,200);const data=await resp.json();
+  if(op==='surveillance')assert.equal(data.sources.filter(x=>x.secondary?.result==='matched').length,3);
+  return {data,error:null};
  });
  const native=await build({stdin:{contents:`import {createRoot} from 'react-dom/client';
  import {EvidenceWorkbench} from './app/authority-service/review/EvidenceWorkbench';
@@ -214,13 +241,17 @@ try{
  await work.setContent('<main id="root"></main>');
  for(const f of native.outputFiles)if(f.path.endsWith('.css'))await work.addStyleTag({content:f.text});else await work.addScriptTag({content:f.text});
  await work.getByText("Current register loaded.").waitFor({timeout:15000});
- await work.getByLabel('Queue').selectOption('1');
+ await work.getByLabel('Queue').selectOption('6');
+ await work.getByText('Secondary HTTPS · matched',{exact:true}).waitFor({timeout:3500});
  assert.equal(await work.getByRole('group',{name:'Publications'}).getByRole('button').count(),3);
+ await work.getByLabel('Queue').selectOption('1');
+ assert.equal(await work.getByRole('group',{name:'Publications'}).getByRole('button').count(),2);
+ await work.getByLabel('Queue').selectOption('7');
  await work.getByLabel('Jurisdiction',{exact:true}).selectOption('US-WI');
  await work.locator('textarea').fill('Proposed amendment only.');await work.getByText('Save revision',{exact:true}).click();
  await work.getByText('Revision history (1)').waitFor();
  assert.deepEqual(reads.sort(),['knowledge','surveillance']);
- console.log('PASS workbench with authenticated knowledge and surveillance, three holds and local draft isolation');
+ console.log('PASS workbench with authenticated knowledge and surveillance, secondary results, two open gaps, one research derivation and local draft isolation');
  await work.close();
  // Exercise the protected surveillance RPC independently of button visibility.
  const call=async(session,data={},authority=org,expected=200)=>{

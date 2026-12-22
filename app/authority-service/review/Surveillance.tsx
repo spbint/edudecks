@@ -7,7 +7,7 @@ import type {ReviewAction} from "../workspace";
 import s from "./review.module.css";
 import c from "./surveillance.module.css";
 
-type Source={jurisdiction:string;source_id:string;title:string;url:string;status:string;observed:string|null;
+type Source={secondary?:{result:string}|null;jurisdiction:string;source_id:string;title:string;url:string;status:string;observed:string|null;
  last_success:string|null;outcome:string|null;stale:boolean;detail:string|null;version:number};
 type Signal={run_id:number;jurisdiction:string;source_id:string;priority:string;observed:string;previous_excerpt:string|null;
  revised_excerpt:string|null;detail:string;resolution:string|null;rationale:string|null;version:number};
@@ -84,6 +84,7 @@ export function Surveillance({action,navigate}:{action:ReviewAction;navigate:(vi
    <div className={c.metrics}>
     <div><strong>{primary.length-failed.length} / {primary.length}</strong>Original sources current</div>
     <div><strong>{failed.length}</strong>Access or freshness issues</div>
+    <div><strong>{failed.filter(x=>x.secondary?.result==="matched").length}</strong>Issues with a secondary match</div>
     <div><strong>{pending.length}</strong>Local edits awaiting review</div>
    </div>
    <p>Compare public sources across jurisdictions. Only a registrar in the mapped jurisdiction can record a decision for this authority.</p>

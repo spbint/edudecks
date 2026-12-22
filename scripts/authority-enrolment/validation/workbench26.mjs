@@ -19,13 +19,14 @@ try{
  await p.goto(pathToFileURL(out).href);
  for(const width of [390,1440]){
   await p.setViewportSize({width,height:820});
-  for(const [i,n] of [18,3,2,3,0,123].entries()){
+  for(const [i,n] of [20,2,2,3,0,123,3,1].entries()){
    await p.getByLabel('Queue').selectOption(String(i));
    assert.equal(await p.locator('[role=group] button').count(),n);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
   }
  }
- await p.getByLabel('Queue').selectOption('1');await p.getByLabel('Jurisdiction').selectOption('US-WI');
+ await p.getByLabel('Queue').selectOption('6');await p.getByText('Secondary HTTPS · matched',{exact:true}).waitFor();
+ await p.getByLabel('Queue').selectOption('7');await p.getByLabel('Jurisdiction').selectOption('US-WI');
  await p.locator('textarea').fill('Draft A');
  await p.getByLabel('Proposed publication URL').fill('javascript:alert(1)');await p.getByText('Save revision').click();
  assert.match(await p.innerText('[role=status]'),/HTTPS/);

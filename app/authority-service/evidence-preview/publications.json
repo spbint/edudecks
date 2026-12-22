@@ -5,7 +5,7 @@
   "v": 2,
   "url": "https://www.act.gov.au/education-and-training/find-a-school-and-enrol/home-education-home-schooling",
   "title": "Home education reporting",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "failed",
   "detail": "HTTP 403",
   "issue": true,
@@ -18,7 +18,8 @@
     "tag": "Context · forms.act.gov.au"
    }
   ],
-  "note": "The publisher links a reporting form. It does not establish the guidance text or deadline."
+  "note": "The publisher links a reporting form. It does not establish the guidance text or deadline.",
+  "secondary": null
  },
  {
   "j": "AU-NSW",
@@ -26,7 +27,7 @@
   "v": 2,
   "url": "https://www.nsw.gov.au/education-and-training/home-schooling/requirements-home-schooling/fact-sheets/how-to-apply",
   "title": "Registration process",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -34,7 +35,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "AU-NT",
@@ -42,7 +44,7 @@
   "v": 2,
   "url": "https://service.nt.gov.au/services/education-training/apply-home-education",
   "title": "Territory Services application",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "failed",
   "detail": "HTTP 403",
   "issue": true,
@@ -63,7 +65,8 @@
     "tag": "Same bytes · legislation.nt.gov.au"
    }
   ],
-  "note": "Territory Services links the application. Use only as a filing destination. The older PDF needs edition review."
+  "note": "Territory Services links the application. Use only as a filing destination. The older PDF needs edition review.",
+  "secondary": null
  },
  {
   "j": "AU-NT",
@@ -71,7 +74,7 @@
   "v": 1,
   "url": "https://nt.gov.au/learning/primary-and-secondary-students/home-education",
   "title": "NT home education program",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "failed",
   "detail": "HTTP 403",
   "issue": true,
@@ -88,7 +91,8 @@
     "tag": "Same bytes · legislation.nt.gov.au"
    }
   ],
-  "note": "The publisher’s Year 4 exemplar illustrates planning. It does not establish the full policy."
+  "note": "The publisher’s Year 4 exemplar illustrates planning. It does not establish the full policy.",
+  "secondary": null
  },
  {
   "j": "AU-QLD",
@@ -96,7 +100,7 @@
   "v": 1,
   "url": "https://www.qld.gov.au/education/schools/information/programs/homeed",
   "title": "Queensland · Home education",
-  "run_id": 200,
+  "run_id": 212,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -104,7 +108,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "AU-QLD",
@@ -112,7 +117,7 @@
   "v": 1,
   "url": "https://education.qld.gov.au/schools-educators/other-education/home-education/reports",
   "title": "Queensland · Reporting requirements",
-  "run_id": 200,
+  "run_id": 212,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -120,7 +125,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "AU-QLD",
@@ -128,7 +134,7 @@
   "v": 1,
   "url": "https://education.qld.gov.au/schools-educators/other-education/home-education/registration",
   "title": "Queensland home education registration",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -136,7 +142,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "AU-QLD",
@@ -144,7 +151,7 @@
   "v": 1,
   "url": "https://www.legislation.qld.gov.au/view/whole/html/inforce/current/act-2006-039",
   "title": "Education (General Provisions) Act 2006 · Home education",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -152,7 +159,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "AU-SA",
@@ -160,7 +168,7 @@
   "v": 2,
   "url": "https://www.education.sa.gov.au/students/curriculum-and-learning/home-education",
   "title": "Home education applications",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "failed",
   "detail": "HTTP 403",
   "issue": true,
@@ -177,7 +185,8 @@
     "tag": "Same bytes · www.legislation.sa.gov.au"
    }
   ],
-  "note": "Review the linked responsibilities page separately. The legislation cannot stand in for application instructions."
+  "note": "Review the linked responsibilities page separately. The legislation cannot stand in for application instructions.",
+  "secondary": null
  },
  {
   "j": "AU-SA",
@@ -185,7 +194,7 @@
   "v": 1,
   "url": "https://www.sa.gov.au/topics/education-and-learning/schools/alternative-schooling/home-education",
   "title": "SA home education responsibilities",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -193,7 +202,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "AU-TAS",
@@ -201,7 +211,7 @@
   "v": 1,
   "url": "https://www.legislation.tas.gov.au/view/whole/html/current/act-2016-051",
   "title": "Education Act 2016 · s 67(2)–(3)",
-  "run_id": 200,
+  "run_id": 212,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -209,7 +219,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "AU-TAS",
@@ -217,7 +228,7 @@
   "v": 1,
   "url": "https://oer.tas.gov.au/wp-content/uploads/2025/07/VD4228-Office-of-the-Education-Registrar_NEW-Registration_FINAL.pdf",
   "title": "OER new home education registration guide",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "failed",
   "detail": "HTTP 403",
   "issue": true,
@@ -230,7 +241,8 @@
     "tag": "Context · www.legislation.tas.gov.au"
    }
   ],
-  "note": "The Act and Schedule 1 give the statutory basis. Request the current registrar guide for procedural requirements."
+  "note": "The Act and Schedule 1 give the statutory basis. Request the current registrar guide for procedural requirements.",
+  "secondary": null
  },
  {
   "j": "AU-TAS",
@@ -238,7 +250,7 @@
   "v": 1,
   "url": "https://www.legislation.tas.gov.au/view/whole/html/inforce/current/act-2016-051",
   "title": "Education Act 2016 · ss 67–75 and 85",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -246,7 +258,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "AU-TAS",
@@ -254,7 +267,7 @@
   "v": 1,
   "url": "https://www.legislation.tas.gov.au/view/whole/html/inforce/current/sr-2017-042",
   "title": "Education Regulations 2017 · Schedule 1",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -262,7 +275,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "AU-VIC",
@@ -270,7 +284,7 @@
   "v": 1,
   "url": "https://www2.vrqa.vic.gov.au/understand-home-education-reviews",
   "title": "VRQA · Home education reviews",
-  "run_id": 200,
+  "run_id": 212,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -278,7 +292,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "AU-VIC",
@@ -286,7 +301,7 @@
   "v": 1,
   "url": "https://www2.vrqa.vic.gov.au/develop-home-education-learning-plan",
   "title": "VRQA · Learning plans",
-  "run_id": 200,
+  "run_id": 212,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -294,7 +309,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "AU-VIC",
@@ -302,7 +318,7 @@
   "v": 1,
   "url": "https://www2.vrqa.vic.gov.au/register-home-educate",
   "title": "VRQA · Register to home educate",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -310,7 +326,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "AU-VIC",
@@ -318,7 +335,7 @@
   "v": 1,
   "url": "https://content.legislation.vic.gov.au/sites/default/files/2022-06/17-44sra009%20authorised.pdf",
   "title": "Victoria Education and Training Reform Regulations 2017 · Part 6",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -326,7 +343,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "AU-WA",
@@ -334,7 +352,7 @@
   "v": 1,
   "url": "https://www.education.wa.edu.au/home-educator-responsibilities-and-registration",
   "title": "WA home educator responsibilities",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -342,7 +360,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "AU-WA",
@@ -350,7 +369,7 @@
   "v": 2,
   "url": "https://www.education.wa.edu.au/en/register-for-home-education",
   "title": "Registration and moderation",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -358,7 +377,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "GB-ENG",
@@ -366,7 +386,7 @@
   "v": 1,
   "url": "https://www.gov.uk/home-education",
   "title": "GOV.UK · Educating your child at home",
-  "run_id": 200,
+  "run_id": 212,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -374,7 +394,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "GB-ENG",
@@ -382,7 +403,7 @@
   "v": 1,
   "url": "https://www.legislation.gov.uk/ukpga/2026/21/section/38",
   "title": "Children’s Wellbeing and Schools Act 2026 · s 38",
-  "run_id": 200,
+  "run_id": 212,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -390,7 +411,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "GB-ENG",
@@ -398,7 +420,7 @@
   "v": 1,
   "url": "https://consult.education.gov.uk/non-school-education-division/children-not-in-school/supporting_documents/children-not-in-school-statutory-guidance-consultation-document__pdf-1#page=1",
   "title": "DfE · Children Not in School consultation",
-  "run_id": 200,
+  "run_id": 212,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -406,7 +428,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "GB-NIR",
@@ -414,7 +437,7 @@
   "v": 1,
   "url": "https://www.education-ni.gov.uk/articles/elective-home-education",
   "title": "Department of Education, elective home education",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -422,7 +445,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "GB-NIR",
@@ -430,7 +454,7 @@
   "v": 2,
   "url": "https://www.eani.org.uk/parents/other-help-for-parents/educating-your-child-at-home",
   "title": "Education Authority guidance",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "failed",
   "detail": "HTTP 403",
   "issue": true,
@@ -451,7 +475,8 @@
     "tag": "Unavailable · www.education-ni.gov.uk"
    }
   ],
-  "note": "The department explains the statutory duty. Check Education Authority procedures separately."
+  "note": "The department explains the statutory duty. Check Education Authority procedures separately.",
+  "secondary": null
  },
  {
   "j": "GB-SCT",
@@ -459,20 +484,21 @@
   "v": 1,
   "url": "https://www.gov.scot/publications/home-education-guidance-2/pages/4/",
   "title": "Scottish home education guidance, section 4",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "failed",
   "detail": "HTTP 202",
   "issue": true,
-  "streak": 2,
+  "streak": 4,
   "attempts": 10,
-  "successes": 8,
+  "successes": 6,
   "refs": [
    {
     "url": "https://www.gov.scot/binaries/content/documents/govscot/publications/advice-and-guidance/2025/01/home-education-guidance-2/documents/home-education-guidance/home-education-guidance/govscot%253Adocument/home-education-guidance.pdf",
     "tag": "Unavailable · www.gov.scot"
    }
   ],
-  "note": "Compare section 4 on contact with local authorities against the complete guidance."
+  "note": "Compare section 4 on contact with local authorities against the complete guidance.",
+  "secondary": null
  },
  {
   "j": "GB-SCT",
@@ -480,20 +506,21 @@
   "v": 2,
   "url": "https://www.gov.scot/publications/home-education-guidance-2/pages/3/",
   "title": "Home education guidance, section 3",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "failed",
   "detail": "HTTP 202",
   "issue": true,
-  "streak": 2,
+  "streak": 4,
   "attempts": 10,
-  "successes": 8,
+  "successes": 6,
   "refs": [
    {
     "url": "https://www.gov.scot/binaries/content/documents/govscot/publications/advice-and-guidance/2025/01/home-education-guidance-2/documents/home-education-guidance/home-education-guidance/govscot%253Adocument/home-education-guidance.pdf",
     "tag": "Unavailable · www.gov.scot"
    }
   ],
-  "note": "Compare section 3 on withdrawal against the complete guidance."
+  "note": "Compare section 3 on withdrawal against the complete guidance.",
+  "secondary": null
  },
  {
   "j": "GB-WLS",
@@ -501,7 +528,7 @@
   "v": 2,
   "url": "https://www.gov.wales/sites/default/files/publications/2023-10/elective-home-education-guidance-oct-2023.pdf#page=7",
   "title": "Elective home education guidance",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -509,7 +536,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "GB-WLS",
@@ -517,7 +545,7 @@
   "v": 1,
   "url": "https://www.gov.wales/childrens-wellbeing-and-schools-act-2026-and-elective-home-education-html",
   "title": "Children’s Wellbeing and Schools Act 2026 in Wales",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -525,7 +553,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-AK",
@@ -533,7 +562,7 @@
   "v": 2,
   "url": "https://www.akleg.gov/statutesPDF/Title-14.pdf#page=186",
   "title": "Alaska Statutes §14.30.010(b)(12)",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -541,7 +570,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-AL",
@@ -549,7 +579,7 @@
   "v": 2,
   "url": "https://www.alabamaachieves.org/wp-content/uploads/2022/02/PS_202224_AmendedAlabamaAttendanceManual2422_V1.0.pdf",
   "title": "Alabama attendance manual and Title 16, Chapter 28",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -557,7 +587,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-AR",
@@ -565,7 +596,7 @@
   "v": 1,
   "url": "https://dese.ade.arkansas.gov/Offices/office-of-school-choice-and-parent-empowerment/home-schools/notice-of-intent",
   "title": "Arkansas annual notice",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -573,7 +604,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-AR",
@@ -581,7 +613,7 @@
   "v": 2,
   "url": "https://dese.ade.arkansas.gov/Files/Home_Schools_6CARpt.33_Legal.pdf",
   "title": "Arkansas home school rules, 6 CAR 33",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -589,7 +621,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-AZ",
@@ -597,7 +630,7 @@
   "v": 2,
   "url": "https://www.azleg.gov/viewdocument/?docName=http%3A%2F%2Fwww.azleg.gov%2Fars%2F15%2F00802.htm",
   "title": "Arizona Revised Statutes §15-802",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -605,7 +638,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-AZ",
@@ -613,7 +647,7 @@
   "v": 1,
   "url": "https://www.azleg.gov/viewdocument/?docName=http%3A%2F%2Fwww.azleg.gov%2Fars%2F15%2F00828.htm",
   "title": "Identity evidence under §15-828",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Arizona direct section 15-828",
   "issue": false,
@@ -621,7 +655,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-CA",
@@ -629,7 +664,7 @@
   "v": 2,
   "url": "https://www.cde.ca.gov/SP/PS/schoolingathomefaq.asp",
   "title": "California schooling at home",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "failed",
   "detail": "Unlisted redirect host blocked",
   "issue": true,
@@ -642,7 +677,8 @@
     "tag": "Unavailable · www.cde.ca.gov"
    }
   ],
-  "note": "The department’s overview discusses schooling at home. Check each FAQ topic separately."
+  "note": "The department’s overview discusses schooling at home. Check each FAQ topic separately.",
+  "secondary": null
  },
  {
   "j": "US-CA",
@@ -650,11 +686,11 @@
   "v": 1,
   "url": "https://www.cde.ca.gov/Sp/ps/affidavit.asp",
   "title": "Private School Affidavit filing calendar",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "failed",
   "detail": "Unlisted redirect host blocked",
   "issue": true,
-  "streak": 4,
+  "streak": 6,
   "attempts": 10,
   "successes": 1,
   "refs": [
@@ -663,7 +699,8 @@
     "tag": "Markers only · www3.cde.ca.gov"
    }
   ],
-  "note": "A validation redirect was blocked. The filing form alone cannot confirm the calendar."
+  "note": "A validation redirect was blocked. The filing form alone cannot confirm the calendar.",
+  "secondary": null
  },
  {
   "j": "US-CO",
@@ -671,7 +708,7 @@
   "v": 2,
   "url": "https://www.cde.state.co.us/node/772",
   "title": "Colorado CDE home schooling FAQ",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -679,7 +716,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-CT",
@@ -687,7 +725,7 @@
   "v": 2,
   "url": "https://portal.ct.gov/SDE/homeschooling/homeschooling-in-connecticut",
   "title": "Connecticut equivalent instruction and local guidance",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -695,7 +733,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-CT",
@@ -703,15 +742,16 @@
   "v": 1,
   "url": "https://prdext2.cga.ct.gov/2026/ACT/PA/PDF/2026PA-00037-R00HB-05468-PA.PDF",
   "title": "Connecticut Public Act 26-37 • legislature PDF",
-  "run_id": 200,
+  "run_id": 212,
   "outcome": "unchanged",
   "detail": "Matched publisher copy. Independent review required.",
   "issue": false,
   "streak": 0,
-  "attempts": 8,
-  "successes": 8,
+  "attempts": 10,
+  "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-CT",
@@ -719,7 +759,7 @@
   "v": 1,
   "url": "https://www.cga.ct.gov/2026/act/Pa/pdf/2026PA-00037-R00HB-05468-PA.PDF",
   "title": "Public Act 26-37 on parent-managed learning",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "failed",
   "detail": "TLS connection failed",
   "issue": true,
@@ -730,10 +770,20 @@
    {
     "url": "https://prdext2.cga.ct.gov/2026/ACT/PA/PDF/2026PA-00037-R00HB-05468-PA.PDF",
     "tag": "Context · prdext2.cga.ct.gov"
+   },
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50968872318",
+    "tag": "Follow-up Windows check · exact fingerprint matched"
    }
   ],
   "note": "The legislature’s other PDF identifies the same Act 26-37. Compare the whole instrument before substitution.",
-  "comparison": "US-CT-PA26-37-P22"
+  "comparison": "US-CT-PA26-37-P22",
+  "secondary": {
+   "job": "157354664591",
+   "digest": "14e78ca905a902612a9310ec6d0e8ca41220fa59316ac473c78cd800db86d3ef",
+   "result": "matched",
+   "observed": "2026-12-22T04:16:48Z"
+  }
  },
  {
   "j": "US-DC",
@@ -741,7 +791,7 @@
   "v": 2,
   "url": "https://osse.dc.gov/sites/default/files/dc/sites/osse/publication/attachments/DCMR%205200%20Homeschooling.pdf",
   "title": "District of Columbia home schooling regulations, chapter 52",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -749,7 +799,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-DC",
@@ -757,7 +808,7 @@
   "v": 1,
   "url": "https://osse.dc.gov/page/homeschooling-district-local-requirements",
   "title": "OSSE local requirements",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -765,7 +816,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-DE",
@@ -773,7 +825,7 @@
   "v": 1,
   "url": "https://education.delaware.gov/wp-content/uploads/2023/07/NEW-NPS-Info-Packet-updated-07102023.pdf",
   "title": "Delaware registration and withdrawal",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -781,7 +833,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-DE",
@@ -789,7 +842,7 @@
   "v": 2,
   "url": "https://education.delaware.gov/families/k12/homeschools-and-private-schools/annual-reporting/",
   "title": "Delaware annual reporting and data",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "failed",
   "detail": "HTTP 403",
   "issue": true,
@@ -806,7 +859,8 @@
     "tag": "Markers only · delcode.delaware.gov"
    }
   ],
-  "note": "The live register and §2704 agree on 31 July for attendance and 30 September for enrolment. The agency’s older October date is superseded. Check the separate opening procedure."
+  "note": "The live register and §2704 agree on 31 July for attendance and 30 September for enrolment. The agency’s older October date is superseded. Check the separate opening procedure.",
+  "secondary": null
  },
  {
   "j": "US-FL",
@@ -814,7 +868,7 @@
   "v": 2,
   "url": "https://www.flsenate.gov/Laws/Statutes/2026/1002.41",
   "title": "Florida Statutes 1002.41",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -822,7 +876,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-GA",
@@ -830,7 +885,7 @@
   "v": 2,
   "url": "https://gadoe.org/parent-family-resources/home-school/",
   "title": "Georgia Department of Education home study",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -838,7 +893,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-HI",
@@ -846,7 +902,7 @@
   "v": 1,
   "url": "https://hawaiipublicschools.org/wp-content/uploads/FAQ-DOE-02-2026.pdf",
   "title": "Hawaii DOE home schooling FAQ alternate publication",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -854,7 +910,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-HI",
@@ -862,7 +919,7 @@
   "v": 1,
   "url": "https://hawaiipublicschools.org/wp-content/uploads/FAQ-02-2026.pdf",
   "title": "Hawaii home school FAQ",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "failed",
   "detail": "HTTP 404",
   "issue": true,
@@ -884,7 +941,8 @@
    }
   ],
   "note": "The revised February 2026 FAQ includes Form 4140. Compare filing instructions and edition before nomination.",
-  "comparison": "US-HI-ASSURANCE-KB"
+  "comparison": "US-HI-ASSURANCE-KB",
+  "secondary": null
  },
  {
   "j": "US-HI",
@@ -892,7 +950,7 @@
   "v": 2,
   "url": "https://hawaiipublicschools.org/enrolling-in-school/homeschool/",
   "title": "Hawaii DOE home school guidance",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -900,7 +958,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-IA",
@@ -908,7 +967,7 @@
   "v": 2,
   "url": "https://educate.iowa.gov/pk-12/educational-choice/homeschooling",
   "title": "Iowa Department of Education private instruction options",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -916,7 +975,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-IA",
@@ -924,7 +984,7 @@
   "v": 1,
   "url": "https://educate.iowa.gov/media/7743/download?inline=",
   "title": "Iowa private instruction handbook",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -932,7 +992,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-ID",
@@ -940,7 +1001,7 @@
   "v": 2,
   "url": "https://www.sde.idaho.gov/about-us/departments/school-choice/home-school/",
   "title": "Idaho Department of Education home schooling",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -948,7 +1009,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-ID",
@@ -956,7 +1018,7 @@
   "v": 1,
   "url": "https://legislature.idaho.gov/statutesrules/idstat/Title33/T33CH2/SECT33-202/",
   "title": "Idaho Code §33-202",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -964,7 +1026,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-IL",
@@ -972,7 +1035,7 @@
   "v": 2,
   "url": "https://www.isbe.net/Documents/Illinois-Homeschooling.pdf",
   "title": "Illinois State Board of Education home schooling",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -980,7 +1043,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-IN",
@@ -988,7 +1052,7 @@
   "v": 2,
   "url": "https://www.in.gov/doe/students/homeschool-information/",
   "title": "Indiana DOE home school information",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -996,7 +1060,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-IN",
@@ -1004,7 +1069,7 @@
   "v": 1,
   "url": "https://www.in.gov/doe/students/homeschool-information/homeschool-help-sheet",
   "title": "Indiana withdrawal and attendance guidance",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1012,7 +1077,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-KS",
@@ -1020,7 +1086,7 @@
   "v": 2,
   "url": "https://www.ksde.gov/student-success/learning-alternatives/nonaccredited-private-schools",
   "title": "Kansas nonaccredited private schools",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1028,7 +1094,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-KY",
@@ -1036,7 +1103,7 @@
   "v": 1,
   "url": "https://www.education.ky.gov/comm/newtoKY/Pages/Kentucky-Enrollment-Requirements.aspx",
   "title": "Kentucky private school records",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1044,7 +1111,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-KY",
@@ -1052,7 +1120,7 @@
   "v": 2,
   "url": "https://apps.legislature.ky.gov/law/Statutes/statute.aspx?id=3644",
   "title": "Kentucky KRS 159.160",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -1060,7 +1128,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-LA",
@@ -1068,7 +1137,7 @@
   "v": 1,
   "url": "https://legis.la.gov/Legis/Law.aspx?d=80346",
   "title": "Louisiana RS 17:236.1",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1076,7 +1145,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-LA",
@@ -1084,7 +1154,7 @@
   "v": 2,
   "url": "https://doe.louisiana.gov/docs/default-source/school-choice/louisiana-home-study-options.pdf",
   "title": "Louisiana home study options",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -1092,7 +1162,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-MA",
@@ -1100,7 +1171,7 @@
   "v": 1,
   "url": "https://www.doe.mass.edu/homeschool/",
   "title": "Massachusetts DESE home schooling",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1108,7 +1179,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-MA",
@@ -1116,7 +1188,7 @@
   "v": 2,
   "url": "https://www.mass.gov/info-details/massachusetts-law-about-home-schooling",
   "title": "Massachusetts home schooling law",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1124,7 +1196,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-MD",
@@ -1132,7 +1205,7 @@
   "v": 2,
   "url": "https://regs.maryland.gov/us/md/exec/comar/13A.10/index.full.html",
   "title": "Maryland COMAR 13A.10 home instruction",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1140,7 +1213,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-ME",
@@ -1148,7 +1222,7 @@
   "v": 2,
   "url": "https://legislature.maine.gov/statutes/20-A/title20-Asec5001-A.html",
   "title": "Maine Title 20-A §5001-A",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1156,7 +1230,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-MI",
@@ -1164,7 +1239,7 @@
   "v": 2,
   "url": "https://www.michigan.gov/mde/services/flexible-learning/options/nonpub-home/home-school-information/exemption-f-home-school",
   "title": "Michigan Department of Education exemption (f)",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1172,7 +1247,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-MI",
@@ -1180,7 +1256,7 @@
   "v": 1,
   "url": "https://www.michigan.gov/-/media/Project/Websites/mde/Flexible-Learning-Options/homeschool/Homeschooling-in-Michigan.pdf",
   "title": "Michigan nonpublic and home school guidance",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -1188,7 +1264,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-MN",
@@ -1196,7 +1273,7 @@
   "v": 2,
   "url": "https://www.revisor.mn.gov/statutes/cite/120a.22",
   "title": "Minnesota Statutes 120A.22",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1204,7 +1281,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-MN",
@@ -1212,7 +1290,7 @@
   "v": 1,
   "url": "https://www.revisor.mn.gov/statutes/cite/120A.24",
   "title": "Minnesota Statutes 120A.24",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1220,7 +1298,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-MO",
@@ -1228,7 +1307,7 @@
   "v": 2,
   "url": "https://revisor.mo.gov/main/OneSection.aspx?section=167.012",
   "title": "Missouri Revised Statutes §167.012",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1236,7 +1315,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-MO",
@@ -1244,7 +1324,7 @@
   "v": 1,
   "url": "https://revisor.mo.gov/main/OneSection.aspx?section=167.042",
   "title": "Missouri withdrawal under §167.042",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1252,7 +1332,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-MS",
@@ -1260,7 +1341,7 @@
   "v": 2,
   "url": "https://mdek12.org/ocsa/home-school/",
   "title": "Mississippi annual home school enrolment",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "failed",
   "detail": "HTTP 403",
   "issue": true,
@@ -1273,7 +1354,8 @@
     "tag": "Unavailable · mdek12.org"
    }
   ],
-  "note": "The enrolment certificate is a form. Check annual reporting requirements separately."
+  "note": "The enrolment certificate is a form. Check annual reporting requirements separately.",
+  "secondary": null
  },
  {
   "j": "US-MT",
@@ -1281,7 +1363,7 @@
   "v": 2,
   "url": "https://mca.legmt.gov/bills/2025/mca/title_0200/chapter_0050/part_0010/section_0090/0200-0050-0010-0090.html",
   "title": "Montana Code §20-5-109(2)",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1289,7 +1371,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-MT",
@@ -1297,7 +1380,7 @@
   "v": 1,
   "url": "https://mca.legmt.gov/bills/mca/title_0200/chapter_0010/part_0030/section_0010/0200-0010-0030-0010.html",
   "title": "Montana Code §20-1-301 instruction time",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1305,7 +1388,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-NC",
@@ -1313,7 +1397,7 @@
   "v": 2,
   "url": "https://www.doa.nc.gov/divisions/non-public-education/home-schools/requirements-recommendations",
   "title": "NC DNPE home school requirements",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1321,7 +1405,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-ND",
@@ -1329,7 +1414,7 @@
   "v": 1,
   "url": "https://www.nd.gov/dpi/sites/default/files/documents/SFN%20Forms/SFN16909.pdf",
   "title": "North Dakota statement of intent",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -1337,7 +1422,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-ND",
@@ -1345,7 +1431,7 @@
   "v": 2,
   "url": "https://ndlegis.gov/cencode/t15-1c23.pdf",
   "title": "North Dakota Century Code 15.1-23",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -1353,7 +1439,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-NE",
@@ -1361,7 +1448,7 @@
   "v": 1,
   "url": "https://www.education.ne.gov/wp-content/uploads/2026/06/2627ESP_FAQs.pdf",
   "title": "Nebraska 2026–27 exempt school FAQ",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -1369,7 +1456,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-NE",
@@ -1377,7 +1465,7 @@
   "v": 2,
   "url": "https://www.education.ne.gov/fos/exempt-schools/",
   "title": "Nebraska exempt school program",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1385,7 +1473,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-NH",
@@ -1393,7 +1482,7 @@
   "v": 2,
   "url": "https://gc.nh.gov/rsa/html/XV/193-A/193-A-3.htm",
   "title": "New Hampshire RSA 193-A:3 (2026)",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1401,7 +1490,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-NH",
@@ -1409,7 +1499,7 @@
   "v": 1,
   "url": "https://gc.nh.gov/rsa/html/XV/193-A/193-A-4.htm",
   "title": "New Hampshire RSA 193-A:4",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1417,7 +1507,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-NH",
@@ -1425,7 +1516,7 @@
   "v": 1,
   "url": "https://gc.nh.gov/rsa/html/XV/193-A/193-A-6.htm",
   "title": "New Hampshire RSA 193-A:6 repeal",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1433,7 +1524,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-NJ",
@@ -1441,7 +1533,7 @@
   "v": 2,
   "url": "https://www.nj.gov/education/safety/nontraditional/faq_homeschool.shtml",
   "title": "New Jersey Department of Education home schooling FAQ",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1449,7 +1541,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-NM",
@@ -1457,7 +1550,7 @@
   "v": 2,
   "url": "https://web.ped.nm.gov/bureaus/options-for-parents-and-families/home-schooling/",
   "title": "New Mexico home school registration",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1465,7 +1558,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-NV",
@@ -1473,7 +1567,7 @@
   "v": 2,
   "url": "https://www.leg.state.nv.us/NRS/NRS-388D.html",
   "title": "Nevada NRS 388D.020–.060",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1481,7 +1575,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-NY",
@@ -1489,7 +1584,7 @@
   "v": 1,
   "url": "https://www.schools.nyc.gov/enrollment/enrollment-help/home-schooling",
   "title": "NYC Public Schools · Home schooling",
-  "run_id": 200,
+  "run_id": 212,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1497,7 +1592,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-NY",
@@ -1505,7 +1601,7 @@
   "v": 1,
   "url": "https://www.schools.nyc.gov/docs/default-source/default-document-library/home-schooling-quarterly-report.pdf#page=1",
   "title": "NYC · Quarterly report form",
-  "run_id": 200,
+  "run_id": 212,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -1513,7 +1609,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-NY",
@@ -1521,15 +1618,26 @@
   "v": 1,
   "url": "https://www.nysed.gov/nonpublic-schools/home-instruction",
   "title": "NYSED · Home instruction",
-  "run_id": 200,
+  "run_id": 212,
   "outcome": "failed",
   "detail": "TLS connection failed",
   "issue": true,
   "streak": 10,
   "attempts": 10,
   "successes": 0,
-  "refs": [],
-  "note": "State guidance needs a trusted connection. NYC forms cannot establish statewide policy."
+  "refs": [
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50968872318",
+    "tag": "Follow-up Windows check · exact fingerprint matched"
+   }
+  ],
+  "note": "State guidance needs a trusted connection. NYC forms cannot establish statewide policy.",
+  "secondary": {
+   "job": "157354664591",
+   "digest": "53223e3df26bf2d04ca521a80da64999f27e92618381d3be3385a5b82eae9e38",
+   "result": "matched",
+   "observed": "2026-12-22T04:16:49Z"
+  }
  },
  {
   "j": "US-NY",
@@ -1537,15 +1645,26 @@
   "v": 1,
   "url": "https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers",
   "title": "NYSED home instruction questions and answers",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "failed",
   "detail": "TLS connection failed",
   "issue": true,
   "streak": 10,
   "attempts": 10,
   "successes": 0,
-  "refs": [],
-  "note": "Check the state Q&A separately from the city forms. Retain the TLS requirement."
+  "refs": [
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50968872318",
+    "tag": "Follow-up Windows check · exact fingerprint matched"
+   }
+  ],
+  "note": "Check the state Q&A separately from the city forms. Retain the TLS requirement.",
+  "secondary": {
+   "job": "157354664591",
+   "digest": "7241b45c3dbdad9fa0e0eb093a56285c2af0441808ca0dfb0f8983604a7228b7",
+   "result": "matched",
+   "observed": "2026-12-22T04:16:49Z"
+  }
  },
  {
   "j": "US-OH",
@@ -1553,7 +1672,7 @@
   "v": 2,
   "url": "https://codes.ohio.gov/ohio-revised-code/section-3321.042",
   "title": "Ohio Revised Code 3321.042",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1561,7 +1680,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-OK",
@@ -1569,7 +1689,7 @@
   "v": 2,
   "url": "https://oklahoma.gov/education/services/school-choice/home-school.html",
   "title": "Oklahoma Department of Education home school guidance",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1577,7 +1697,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-OR",
@@ -1585,7 +1706,7 @@
   "v": 2,
   "url": "https://www.oregon.gov/ode/learning-options/HomeSchool/Pages/infoforfamilies.aspx",
   "title": "Oregon Department of Education family guidance",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1593,7 +1714,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-PA",
@@ -1601,7 +1723,7 @@
   "v": 1,
   "url": "https://www.legis.state.pa.us/WU01/LI/LI/US/HTM/1949/0/0014.013.000.027.001..HTM",
   "title": "Pennsylvania School Code §1327.1",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1609,7 +1731,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-PA",
@@ -1617,7 +1740,7 @@
   "v": 1,
   "url": "https://www.pa.gov/content/dam/copapwp-pagov/en/education/documents/instruction/home-education-and-private-tutoring/home%20education%20and%20private%20tutoring%20guide.pdf",
   "title": "Pennsylvania home education and private tutoring guide",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -1625,7 +1748,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-PA",
@@ -1633,7 +1757,7 @@
   "v": 2,
   "url": "https://www.pa.gov/agencies/education/resources/policies-acts-and-laws/basic-education-circulars-becs/purdons-statutes/home-education-program",
   "title": "Home education program circular",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1641,7 +1765,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-RI",
@@ -1649,7 +1774,7 @@
   "v": 1,
   "url": "https://webserver.rilegislature.gov/statutes/title16/16-19/16-19-2.HTM",
   "title": "Rhode Island §16-19-2",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1657,7 +1782,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-RI",
@@ -1665,7 +1791,7 @@
   "v": 2,
   "url": "https://ride.ri.gov/students-families/education-programs/home-schooling",
   "title": "Rhode Island home schooling guidance",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1673,7 +1799,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-SC",
@@ -1681,7 +1808,7 @@
   "v": 2,
   "url": "https://www.scstatehouse.gov/code/t59c065.php",
   "title": "South Carolina §§59-65-40, 45 and 47",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1689,7 +1816,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-SD",
@@ -1697,7 +1825,7 @@
   "v": 2,
   "url": "https://sdlegislature.gov/api/Statutes/13-27.html?all=true",
   "title": "South Dakota Codified Laws chapter 13-27",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1705,7 +1833,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-SD",
@@ -1713,7 +1842,7 @@
   "v": 1,
   "url": "https://doe.sd.gov/oatq/documents/AltInstNotif-Form-26.pdf",
   "title": "Alternative instruction notification form",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -1721,7 +1850,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-TN",
@@ -1729,20 +1859,21 @@
   "v": 2,
   "url": "https://www.tn.gov/content/dam/tn/education/nonpublic/Frequently_Asked_Questions_Home_School.pdf",
   "title": "Tennessee home school pathways",
-  "run_id": 205,
-  "outcome": "unchanged",
-  "detail": "PDF fingerprint",
-  "issue": false,
-  "streak": 0,
+  "run_id": 217,
+  "outcome": "failed",
+  "detail": "HTTP 403",
+  "issue": true,
+  "streak": 1,
   "attempts": 10,
-  "successes": 5,
+  "successes": 6,
   "refs": [
    {
     "url": "https://comptroller.aem.extglb.tn.gov/content/dam/tn/education/nonpublic/Home_School_FAQ.pdf",
     "tag": "Unavailable · comptroller.aem.extglb.tn.gov"
    }
   ],
-  "note": "Earlier checks were intermittent. Verify across scheduled cycles."
+  "note": "Previously retrieved. The latest 403 needs publisher access review.",
+  "secondary": null
  },
  {
   "j": "US-TN",
@@ -1750,20 +1881,21 @@
   "v": 1,
   "url": "https://www.tn.gov/content/dam/tn/education/nonpublic/Intent_to_Home_School_Form_updated.pdf",
   "title": "Independent notice of intent",
-  "run_id": 201,
-  "outcome": "unchanged",
-  "detail": "PDF fingerprint",
-  "issue": false,
-  "streak": 0,
+  "run_id": 213,
+  "outcome": "failed",
+  "detail": "HTTP 403",
+  "issue": true,
+  "streak": 1,
   "attempts": 10,
-  "successes": 8,
+  "successes": 7,
   "refs": [
    {
     "url": "https://www.tn.gov/content/dam/tn/education/nonpublic/hm_sch_intent_to_home_school.pdf",
     "tag": "Unavailable · www.tn.gov"
    }
   ],
-  "note": "The notice matched its prior fingerprint in run 171. The previous intermittent failures still require scheduled verification."
+  "note": "Previously retrieved. The latest 403 needs publisher access review.",
+  "secondary": null
  },
  {
   "j": "US-TX",
@@ -1771,7 +1903,7 @@
   "v": 1,
   "url": "https://tea2.tea.texas.gov/families-and-students/finding-school-your-child/home-schooling",
   "title": "Texas Education Agency · Home schooling",
-  "run_id": 200,
+  "run_id": 212,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1779,7 +1911,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-TX",
@@ -1787,7 +1920,7 @@
   "v": 1,
   "url": "https://tea.texas.gov/administrator-addressed-taa/taa-letters/home-schools",
   "title": "Texas Education Agency · Home Schools letter",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1795,7 +1928,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-UT",
@@ -1803,7 +1937,7 @@
   "v": 2,
   "url": "https://schools.utah.gov/parent/homeschool",
   "title": "Utah State Board of Education home school guidance",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1811,7 +1945,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-VA",
@@ -1819,7 +1954,7 @@
   "v": 2,
   "url": "https://law.lis.virginia.gov/vacode/title22.1/chapter14/section22.1-254.1/",
   "title": "Virginia Code §22.1-254.1",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1827,7 +1962,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-VT",
@@ -1835,7 +1971,7 @@
   "v": 2,
   "url": "https://legislature.vermont.gov/statutes/section/16/003/00166b",
   "title": "Vermont 16 VSA §166b",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1843,7 +1979,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-VT",
@@ -1851,7 +1988,7 @@
   "v": 1,
   "url": "https://education.vermont.gov/schools/end-year-assessment-eoya",
   "title": "Annual assessment guidance",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1859,7 +1996,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-WA",
@@ -1867,7 +2005,7 @@
   "v": 2,
   "url": "https://app.leg.wa.gov/rcw/default.aspx?cite=28A.200.010",
   "title": "Washington RCW 28A.200.010",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1875,7 +2013,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-WA",
@@ -1883,7 +2022,7 @@
   "v": 1,
   "url": "https://app.leg.wa.gov/rcw/default.aspx?cite=28A.225.010",
   "title": "Washington RCW 28A.225.010",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1891,7 +2030,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-WI",
@@ -1899,15 +2039,16 @@
   "v": 1,
   "url": "https://dpi.wi.gov/media/27643/download?inline",
   "title": "Wisconsin DPI • Home-Based Private Educational Program FAQ (Word)",
-  "run_id": 200,
+  "run_id": 212,
   "outcome": "unchanged",
   "detail": "Matched publisher copy. Independent review required.",
   "issue": false,
   "streak": 0,
-  "attempts": 8,
-  "successes": 8,
+  "attempts": 10,
+  "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-WI",
@@ -1915,7 +2056,7 @@
   "v": 1,
   "url": "https://dpi.wi.gov/sites/default/files/imce/parental-education-options/pdf/PI-1206_sample_form.pdf",
   "title": "Wisconsin PI-1206 program criteria",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "failed",
   "detail": "HTTP 404",
   "issue": true,
@@ -1928,7 +2069,8 @@
     "tag": "Context · sms.dpi.wi.gov"
    }
   ],
-  "note": "The portal provides filing access only. The sample form itself remains unverified."
+  "note": "The portal provides filing access only. The sample form itself remains unverified.",
+  "secondary": null
  },
  {
   "j": "US-WI",
@@ -1936,7 +2078,7 @@
   "v": 1,
   "url": "https://sms.dpi.wi.gov/HomeSchoolParent/",
   "title": "Wisconsin DPI · PI-1206 reporting portal",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1944,7 +2086,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-WI",
@@ -1952,7 +2095,7 @@
   "v": 2,
   "url": "https://dpi.wi.gov/sites/default/files/imce/parental-education-options/Home-Based/home-faq-2022-9.pdf",
   "title": "Wisconsin DPI home education FAQ",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "failed",
   "detail": "HTTP 404",
   "issue": true,
@@ -1974,7 +2117,8 @@
    }
   ],
   "note": "The Word FAQ and the certified Chapter 115 text support the annual reporting deadline. Review the original and late withdrawal guidance separately.",
-  "comparison": "US-WI-DPI-FAQ-P22"
+  "comparison": "US-WI-DPI-FAQ-P22",
+  "secondary": null
  },
  {
   "j": "US-WI",
@@ -1982,7 +2126,7 @@
   "v": 1,
   "url": "https://docs.legis.wisconsin.gov/statutes/statutes/118/165",
   "title": "Wisconsin Statutes §118.165",
-  "run_id": 202,
+  "run_id": 214,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -1995,7 +2139,8 @@
     "tag": "Same bytes · docs.legis.wisconsin.gov"
    }
   ],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-WV",
@@ -2003,7 +2148,7 @@
   "v": 1,
   "url": "https://code.wvlegislature.gov/pdf/18-8-1/",
   "title": "West Virginia Code §18-8-1 PDF",
-  "run_id": 203,
+  "run_id": 215,
   "outcome": "changed",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -2011,7 +2156,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-WV",
@@ -2019,20 +2165,21 @@
   "v": 2,
   "url": "https://code.wvlegislature.gov/18-8-1/",
   "title": "West Virginia Code §18-8-1(c)",
-  "run_id": 204,
+  "run_id": 216,
   "outcome": "changed",
   "detail": "West Virginia load time only. Registrar review required",
   "issue": false,
   "streak": 0,
   "attempts": 10,
-  "successes": 9,
+  "successes": 10,
   "refs": [
    {
     "url": "https://code.wvlegislature.gov/pdf/18-8-1/",
     "tag": "Context · code.wvlegislature.gov"
    }
   ],
-  "note": "Compare timing-only HTML changes separately from PDF fingerprints."
+  "note": "Compare timing-only HTML changes separately from PDF fingerprints.",
+  "secondary": null
  },
  {
   "j": "US-WY",
@@ -2040,7 +2187,7 @@
   "v": 2,
   "url": "https://edu.wyoming.gov/parents/homeschooling/",
   "title": "Wyoming Department of Education home schooling",
-  "run_id": 205,
+  "run_id": 217,
   "outcome": "unchanged",
   "detail": "Page text",
   "issue": false,
@@ -2048,7 +2195,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "j": "US-WY",
@@ -2056,7 +2204,7 @@
   "v": 1,
   "url": "https://wyoleg.gov/2025/Summaries/HB0046.pdf",
   "title": "Wyoming HB0046 summary",
-  "run_id": 201,
+  "run_id": 213,
   "outcome": "unchanged",
   "detail": "PDF fingerprint",
   "issue": false,
@@ -2064,7 +2212,8 @@
   "attempts": 10,
   "successes": 10,
   "refs": [],
-  "note": ""
+  "note": "",
+  "secondary": null
  },
  {
   "id": "LAW-US-AL",
@@ -2072,9 +2221,9 @@
   "v": 1,
   "title": "Alabama · Private tutor",
   "law": true,
-  "note": "The Legislature’s current §16-28-5 cites both 1927 §303 and 1940 Title 52 §300. The certificate, three hours daily, 140 days per calendar year, advance statement and daily records are consistent with the earlier evidence. The 1 October 1927 proclamation dates the historical code only. Check the intervening text, including the filing recipient and reporting duty. The adoption date of the 1975 Code is distinct from the original commencement of the tutor provision. The 1940 continuity check remains open.",
+  "note": "4.8P.26 · The October 1977 date discussed in Ex parte Stewart concerns adoption of the 1975 Code. It cannot establish the original tutor commencement. The UAH finding aid is an archive locator only. Compare the actual Title 52 §300 text before dating the rule. The Legislature’s current §16-28-5 cites both 1927 §303 and 1940 Title 52 §300. The certificate, three hours daily, 140 days per calendar year, advance statement and daily records are consistent with the earlier evidence. The 1 October 1927 proclamation dates the historical code only. Check the intervening text, including the filing recipient and reporting duty.",
   "question": "Compare the page images and Code of Alabama 1940, volume 8, Title 52 §300, with §16-28-5. Record intervening amendments or continuity before assigning an operative date.",
-  "detail": "Ala. Code §16-28-5 • School Code 1927 §303 • Code 1940 tit 52 §300",
+  "detail": "Open · historical date only",
   "url": "https://alison.legislature.state.al.us/code-of-alabama?section=16-28-5&tab=code-of-alabama",
   "refs": [
    {
@@ -2117,9 +2266,9 @@
   "v": 1,
   "title": "New York · Home instruction",
   "law": true,
-  "note": "The Department’s amendment text and July 2021 Regents materials place §100.10(h)(2-a) relief in 2019–20 and 2020–21, conditional on achieving IHIP learning outcomes. Exclude this exception from current assessment logic. The 2027 agenda cannot establish adoption. Recheck the operative Title 8 supplement and later filings.",
+  "note": "4.8P.26 · NYSED’s two pages each returned identical HTML on three separate Windows HTTPS checks. Its Q&A describes alternate-year evaluations in grades 4–8. The linked compilation returned HTTP 403. Obtain the current official supplement and check later filings before assigning a date or relying on guidance alone. The Department’s amendment text and July 2021 Regents materials place §100.10(h)(2-a) relief in 2019–20 and 2020–21, conditional on achieving IHIP learning outcomes. Exclude this exception from current assessment logic. The 2027 agenda cannot establish adoption. Recheck the operative Title 8 supplement and later filings.",
   "question": "Verify the current official Title 8 supplement, emergency filings and adoption history under §100.10(c) and (h). Test August receipt and alternate-year narrative assessment before signing.",
-  "detail": "8 NYCRR 100.10(c)(2), (h) • unofficial compilation and NYSED",
+  "detail": "Open · current regulation required",
   "url": "https://www.counsel.nysed.gov/sites/counsel/files/rulesandregs/terms-covid-19-ix_0.pdf",
   "refs": [
    {
@@ -2173,6 +2322,18 @@
    {
     "url": "https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers",
     "tag": "NYSED · operating guidance"
+   },
+   {
+    "url": "https://govt.westlaw.com/nycrr/Document/I3652de29c22211ddb29d8bee567fca9f?viewType=FullText&originationContext=documenttoc&transitionType=CategoryPageItem&contextData=(sc.Default)",
+    "tag": "govt.westlaw.com · I3652de29c22211ddb29d8bee567fca9f"
+   },
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50967819214",
+    "tag": "github.com · 50967819214"
+   },
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50967947470",
+    "tag": "github.com · 50967947470"
    }
   ]
  },
@@ -2182,9 +2343,9 @@
   "v": 1,
   "title": "Wisconsin · Programme criteria",
   "law": true,
-  "note": "Act 512 §5 and the certified 4 December 2026 chapter match across 425 normalised characters in §118.165(1)(c)–(d). The chapter lists four subsequent Acts. 1989 Act 336 §227d concerns returning home, 1995 Act 27 §3949 and 1997 Act 27 §2789 address subsection (2), and 2009 Act 41 §4 addresses (1)(e). No change to (c) or (d) was identified. Verify the 1989 scan because the letter is unclear in extraction. Act 512 records publication on 18 May 1984. The historical §991.11 text on pp 5547–5548 supports 19 May as a candidate commencement, subject to scan and exception review. Separate column scans support the next-day rule and place the 1989 amendment in paragraph (f). The date remains provisional.",
-  "question": "Check the scanned columns, special commencement provisions and subsequent orders before accepting 19 May 1984. Distinguish the 4 December chapter from the future-dated HTML. Compare the new FAQ only against the old FAQ.",
-  "detail": "Wis. Stat. §§118.165(1)(c)–(d), 115.30(3) • certified PDF editions and DPI FAQ",
+  "note": "4.8P.27 · Historical derivation for §118.165(1)(c)–(d) only. Act 512 §5 created the criteria. Publication on 18 May 1984 is printed in the Act. The two-page Act ends with §8, with no separate effective date identified in the extracted text. Historical §35.095(3)(b) governs the publication date and §991.11 supplies the next-day default, giving 19 May 1984. The certified 4 December 2026 chapter matches both clauses. Later amendments checked concern other paragraphs. The scans require independent confirmation. This research date is not an approved rule date.",
+  "question": "Review the original scan, the commencement derivation and the scope of the term and curriculum clauses. Preserve the religious qualification. No approval or release has occurred.",
+  "detail": "Research reconciled · independent confirmation pending",
   "url": "https://docs.legis.wisconsin.gov/statutes/statutes/118.pdf",
   "refs": [
    {
@@ -2254,7 +2415,32 @@
    {
     "url": "https://dpi.wi.gov/sites/default/files/imce/parental-education-options/pdf/home-faq-2020-12-final.pdf#page=3",
     "tag": "Evidence"
+   },
+   {
+    "url": "https://www.wicourts.gov/scrules/orders.htm",
+    "tag": "www.wicourts.gov · orders.htm"
+   },
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50968249582",
+    "tag": "github.com · 50968249582"
+   },
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50968523325",
+    "tag": "github.com · 50968523325"
+   },
+   {
+    "url": "https://docs.legis.wisconsin.gov/1983/statutes/statutes/35.pdf#page=4",
+    "tag": "Historical publication rule · 35.pdf#page=4"
+   },
+   {
+    "url": "https://docs.legis.wisconsin.gov/1983/statutes/statutes/991.pdf",
+    "tag": "Historical publication rule · 991.pdf"
+   },
+   {
+    "url": "https://github.com/spbint/edudecks/actions/runs/50970861627",
+    "tag": "Act 512 and historical statutes · verification"
    }
-  ]
+  ],
+  "reconciled": true
  }
 ]

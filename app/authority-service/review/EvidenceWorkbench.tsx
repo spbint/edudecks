@@ -5,7 +5,7 @@ import {matches,parseDrafts,readEvidence,safe,type Entry,type Draft} from "./evi
 import {secondary,observations} from "./transport26";
 import c from "./workbench.module.css";
 
-const queues=["Monitoring failures","Legislative gaps","Latest changes","Document comparisons","My drafts","All records"];
+const queues=["Monitoring failures","Legislative gaps","Latest changes","Document comparisons","My drafts","All records","Secondary HTTPS","Reconciled research"];
 const reason:Record<string,string>={
  "HTTP 403":"Access denied. Check publisher-supported distribution options.",
  "HTTP 404":"Check the replacement edition against the missing document.",
@@ -36,10 +36,11 @@ export function EvidenceWorkbench({action,preview}:{action?:ReviewAction;preview
  },[changed,pending]);
  const originals=rows.filter(x=>!x.law&&!x.id.endsWith("-P22")),issues=originals.filter(x=>x.issue);
  const visible=rows.filter(x=>(!region||x.j===region)&&[x.id,x.title,x.j,x.detail,x.note].join(" ").toLowerCase().includes(search.toLowerCase().trim())&&
-  [x.issue,x.law,x.outcome==="changed",x.comparison,drafts.has(x.id)||pending.has(x.id),true][queue]);
+  [x.issue,x.law&&!x.reconciled,x.outcome==="changed",x.comparison,drafts.has(x.id)||pending.has(x.id),true,!!secondary(x),x.reconciled][queue]);
  const r=visible.find(x=>x.id===id)||visible[0],d=r&&drafts.get(r.id),tmp=r&&pending.get(r.id);
  const value=tmp||d?.edits.at(-1)||{text:"",url:""};
  const independent=r&&secondary(r);
+ const check=independent&&r.secondary;
  const stale=!!(r&&d&&!matches(r,d));
  function update(patch:{text?:string;url?:string}){
   edit(new Map(pending).set(r.id,{text:value.text,url:value.url,...patch,version:r.v,original:r.url,stamp:r.stamp}));say("");
@@ -77,12 +78,13 @@ export function EvidenceWorkbench({action,preview}:{action?:ReviewAction;preview
   }catch{say("Import refused. Check duplicate drafts, format, URLs and editions. No changes applied.")}
  }
  return <section className={c.shell} aria-label="Evidence workbench">
-  <small>MYLEARNA GOVERNANCE · {preview?"PREVIEW · 22 DEC 2026 · RUNS 200–205":"RESEARCH DRAFTS"}</small>
+  <small>MYLEARNA GOVERNANCE · {preview?"PREVIEW · 22 DEC 2026 · RUNS 212–217":"RESEARCH DRAFTS"}</small>
   <h2>Evidence workbench</h2>
   <p>Compare publications and prepare revisions. Drafts stay in this tab and cannot change rules or approvals. Export before leaving. Use public information only.</p>
   {!!rows.length&&<div className={c.metrics}>
    <span><strong>{originals.length-issues.length} / {originals.length}</strong> originals current</span>
-   <span><strong>{issues.length}</strong> issues</span><span><strong>{rows.filter(x=>x.law).length}</strong> legislative gaps</span>
+   <span><strong>{issues.length}</strong> issues</span>
+   <span><strong>{issues.filter(x=>x.secondary?.result==="matched").length}</strong> with secondary matches</span><span><strong>{rows.filter(x=>x.law&&!x.reconciled).length}</strong> legislative gaps</span>
    <span><strong>{rows.filter(x=>x.id.endsWith("-P22")).length}</strong> supplemental</span></div>}
   <div className={c.tools}>
    {action&&<button disabled={busy||!!pending.size} onClick={()=>reload(x=>x+1)}>Refresh evidence</button>}
@@ -98,13 +100,20 @@ export function EvidenceWorkbench({action,preview}:{action?:ReviewAction;preview
   </div>
   <div className={c.body}><div className={c.list} role="group" aria-label="Publications">
    {visible.map(x=><button key={x.id} aria-current={x.id===r?.id} onClick={()=>pick(x.id)}>
-    <small>{x.j} · {x.law?"Open evidence":x.issue?x.detail:x.outcome}{pending.has(x.id)?" · Unsaved":drafts.has(x.id)?" · Draft":""}</small>{x.title}</button>)}
+    <small>{x.j} · {x.secondary?"HTTPS "+x.secondary.result+" · ":""}{x.reconciled?"Confirmation pending":x.law?"Open evidence":x.issue?x.detail:x.outcome}{pending.has(x.id)?" · Unsaved":drafts.has(x.id)?" · Draft":""}</small>{x.title}</button>)}
   </div>
   {r?<article key={r.id}><small>{r.id} · {r.law?"Legislative evidence":"Edition "+r.v} {r.observed&&" · "+r.observed.slice(0,10)}</small>
    <h3>{r.title}</h3>
    {safe(r.url)&&<a href={r.url} target="_blank" rel="noreferrer">Original publication ↗</a>}
    <div className={c.note}><strong>{r.detail}</strong><br/>{r.question||reason[r.detail]||"Check the document scope and edition."}</div>
-   {independent&&<details><summary>Separate HTTPS checks · 22 December 2026</summary>
+   {independent&&<div className={c.transport}>
+    <strong>Secondary HTTPS · {check?.result??"No observation"}</strong>
+    {check&&<><p>{check.observed.slice(0,19).replace("T"," ")} UTC · {preview?"Saved snapshot":"At last refresh"}</p>
+     {/^[0-9]+$/.test(check.job)&&<a href={"https://github.com/spbint/edudecks/actions/runs/50968872318/job/"+check.job} target="_blank" rel="noreferrer">Windows verification job ↗</a>}
+     <p>{check.result==="matched"?"The original URL returned the expected file.":check.result==="expired"?"The last result is older than 30 hours.":check.result==="different"?"Compare the returned edition before relying on it.":"No verified document returned."} The primary result and release controls are unchanged.</p>
+     <small>Observed SHA-256 · {check.digest||"Unavailable"}</small></>}
+   </div>}
+   {independent&&<details><summary>Earlier HTTPS checks · 22 December 2026</summary>
     <p>{r.j==="US-CT"?"Two identical PDFs and one timeout.":"Three identical HTML responses."} These Windows results do not change hosted monitoring status.</p>
     <small>SHA-256 · {independent.hash}</small>
     {observations.map((n,i)=><a key={n} href={"https://github.com/spbint/edudecks/actions/runs/"+n} target="_blank" rel="noreferrer">Check {i+1} ↗ </a>)}

@@ -1,11 +1,12 @@
 import type {ReviewAction} from "../workspace";
 
-export type Entry={id:string;j:string;v:number;url:string;title:string;detail:string;
- issue?:boolean;law?:boolean;outcome?:string;observed?:string;note?:string;question?:string;
+export type Transport={job:string;observed:string;result:string;digest:string|null};
+export type Entry={secondary?:Transport|null;id:string;j:string;v:number;url:string;title:string;detail:string;
+ issue?:boolean;law?:boolean;reconciled?:boolean;outcome?:string;observed?:string;note?:string;question?:string;
  refs:{url:string;tag:string}[];comparison?:string;stamp?:string};
 export type Edit={text:string;url:string;when:string};
 export type Draft={id:string;version:number;original:string;stamp?:string;edits:Edit[]};
-type Source={source_id:string;jurisdiction:string;version:number;url:string;title:string;detail:string|null;
+type Source={secondary?:Transport|null;source_id:string;jurisdiction:string;version:number;url:string;title:string;detail:string|null;
  stale:boolean;outcome:string;observed:string};
 type Region={name:string;jurisdiction:string;audit?:{stamp:string;checkpoint?:{currency?:{
  gapReview?:string;review:string;reviewQuestion:string;citation:string;sources:string[]}}}};
@@ -39,15 +40,15 @@ export async function readEvidence(action:ReviewAction):Promise<Entry[]>{
   const match=data.recovery?.find(x=>x.source===s.source_id)?.options.filter(x=>x.eligible)??[];
   const refs=data.sources.filter(x=>x.jurisdiction===s.jurisdiction&&x.source_id!==s.source_id&&safe(x.url))
     .map(x=>({url:x.url,tag:(match.some(m=>m.source===x.source_id)?"Comparison · ":"Context · ")+x.title}));
-  return {id:s.source_id,j:s.jurisdiction,v:s.version,url:s.url,title:s.title,issue:s.stale||s.outcome==="failed",
+  return {secondary:s.secondary,id:s.source_id,j:s.jurisdiction,v:s.version,url:s.url,title:s.title,issue:s.stale||s.outcome==="failed",
    outcome:s.outcome,detail:s.detail||"Awaiting observation",observed:s.observed,refs,
    comparison:match.length?match.map(m=>m.source).join(", "):undefined};
  });
  for(const region of library.data as Region[]){
   const c=region.audit?.checkpoint?.currency;
-  if(!c?.gapReview?.startsWith("Open"))continue;
+  if(!c?.gapReview||!(c.gapReview.startsWith("Open")||c.gapReview.startsWith("Research reconciled")))continue;
   const urls=c.sources.filter(safe);
-  result.push({id:"LAW-"+region.jurisdiction,j:region.jurisdiction,v:1,law:true,stamp:region.audit?.stamp,
+  result.push({id:"LAW-"+region.jurisdiction,j:region.jurisdiction,v:1,law:true,reconciled:c.gapReview.startsWith("Research reconciled"),stamp:region.audit?.stamp,
    title:region.name+" · "+c.citation,detail:c.gapReview,note:c.review,question:c.reviewQuestion,
    url:urls[0]||"",refs:urls.slice(1).map(url=>({url,tag:new URL(url).hostname+" · "+new URL(url).pathname.split("/").pop()}))});
  }

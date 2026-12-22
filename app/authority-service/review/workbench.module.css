@@ -18,3 +18,7 @@
 .shell a{color:#106660;text-decoration:underline}.shell summary{cursor:pointer;font-weight:600}
 .note{background:#f9f3e4;padding:14px;margin:12px 0;border-radius:9px}
 @media(max-width:850px){.body{grid-template-columns:minmax(0,1fr)}.list{max-height:215px}.shell select,.shell input{min-width:0}}
+
+.transport {padding:15px;margin:14px 0;background:#e9f2f8;border-left:4px solid #2f6277;border-radius:8px}
+.transport p {margin:6px 0}
+.transport small {overflow-wrap:anywhere}
