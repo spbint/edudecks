@@ -12,8 +12,8 @@ export type CycleStore = {
   create:(plan:Plan)=>Promise<Cycle>;
   update:(cycle:Cycle,change:Change)=>Promise<Cycle>;
 };
-export function practiceStore():CycleStore {
-  let rows:Cycle[]=[];
+export function practiceStore(seed:Cycle[]=[]):CycleStore {
+  let rows:Cycle[]=seed;
   return {
     async list(){return rows},
     async create(plan){

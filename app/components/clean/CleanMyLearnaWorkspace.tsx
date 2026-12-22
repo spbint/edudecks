@@ -3,6 +3,9 @@
 import Link from "next/link";
 import {helpNodes,readHelp} from "./learning-studio/progress";
 import {familyCycles} from "./learning-studio/familyCycles";
+import FamilyWeek from "./learning-studio/FamilyWeek";
+import type {Destination} from "./learning-studio/week";
+import {loadWeek} from "./learning-studio/loadWeek";
 import Studio from "./learning-studio/Studio";
 import {individual,type Goal,type Sample} from "./learning-studio/model";
 import {encodePathwayContextNodeIds} from "@/lib/clean/evidence/curriculumContext";
@@ -516,6 +519,7 @@ export default function CleanMyLearnaWorkspace() {
   const workspace = useCleanFamilyWorkspace();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [jump,setJump]=useState<(Destination&{scope:string;version:number})|undefined>();
   const [selectedLearnerId, setSelectedLearnerId] = useState("");
   const [entries, setEntries] = useState<CleanEvidenceEntry[]>([]);
   const [assessmentStatuses, setAssessmentStatuses] = useState<CleanAssessmentSkillStatus[]>([]);
@@ -910,7 +914,10 @@ export default function CleanMyLearnaWorkspace() {
         ? { label: "Building", copy: "Your learning record is taking shape." }
         : { label: "Attention", copy: "A recent note or photo would make this learning picture clearer." };
 
-  const handleLearnerChange = (learnerId: string) => {
+  const familyScope=JSON.stringify([workspace.currentUserId,profileId,workspace.learners.map(l=>l.id)]);
+  const destination=jump?.scope===familyScope&&jump.learner===selectedLearnerId?jump:undefined;
+  const handleLearnerChange = (learnerId: string, target?:Destination) => {
+    setJump(old=>target?{...target,scope:familyScope,version:(old?.version??0)+1}:undefined);
     setSelectedLearnerId(learnerId);
     const params = new URLSearchParams(searchParams.toString());
     if (learnerId) params.set("learner_id", learnerId);
@@ -982,6 +989,11 @@ export default function CleanMyLearnaWorkspace() {
           <span style={{ color: "#6c4df6", fontSize: 13, fontWeight: 800 }}>{entriesLoading ? "Refreshing recent records" : `${visibleEntries.length} learning records · ${summary.progressJudgementObservations.length} progress judgements`}</span>
         </aside>
       </section>
+      {profileId&&workspace.currentUserId&&!workspace.error&&!workspace.loading&&<FamilyWeek
+        key={familyScope}
+        people={workspace.learners.filter(l=>l.familyId===profileId).map(l=>({id:l.id,name:learnerDisplayName(l)}))}
+        load={id=>loadWeek(profileId,id)}
+        open={target=>handleLearnerChange(target.learner,target)}/>}
       <section aria-label="Learning intelligence loop" style={{ ...cardStyle, display: "grid", gap: 10 }}>
         <p style={{ margin: 0, color: "#64748b", fontSize: 12, fontWeight: 800, letterSpacing: "0.08em", textTransform: "uppercase" }}>The learning story</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 130px), 1fr))", gap: 8 }}>
@@ -990,7 +1002,7 @@ export default function CleanMyLearnaWorkspace() {
       </section>
       {selectedLearner&&evidenceKey&&!workspace.error&&!entriesError&&!assessmentError&&!entriesLoading&&!assessmentLoading&&
         loadedEvidenceKeyRef.current===evidenceKey&&loadedAssessmentKeyRef.current===evidenceKey&&
-        <Studio cycles={cycles} key={evidenceKey} name={selectedLearnerName} {...studio} save={async note=>{
+        <Studio cycles={cycles} destination={destination} key={JSON.stringify([workspace.currentUserId,evidenceKey,destination?.version])} name={selectedLearnerName} {...studio} save={async note=>{
           const step=pathwayStepIndex.get(note.goal)?.registryItem ?? getAllPathwaySteps().find(item=>item.id===note.goal);
           if(!step||selectedLearner.familyId!==profileId||!studio.goals.some(g=>g.id===step.id))throw Error();
           const context=buildPathwayCaptureContext({subjectKey:step.subjectKey,subjectLabel:step.subjectTitle,

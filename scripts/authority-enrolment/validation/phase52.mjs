@@ -39,6 +39,17 @@ window.verifyLinks=async()=>{
  }
  return result;
 };
+import {week,comparison} from "./app/components/clean/learning-studio/week";
+import FamilyWeek from "./app/components/clean/learning-studio/FamilyWeek";
+window.boundaries=()=>{
+ const today="2026-12-22";
+ const plan={id:"id",started:"2026-12-01",goal:"g",measure:"correct",total:10,due:"2026-12-29",checks:[]};
+ const previous={...plan,started:"2026-11-01",checks:[{date:"2026-11-05",score:5}],id:"prior",outcome:"Complete"};
+ const compare=(change)=>!!comparison(plan,[{...previous,...change}]).before;
+ const evidence={goals:[{id:"g",subject:"English",judgement:"Secure"}],samples:["18","19"].map(id=>({date:"2026-12-"+id,id,goal:"g",level:"cue"}))};
+ const bucket=week({evidence,cycles:[plan,{...plan,due:"2026-12-28"},{...plan,due:"2026-12-20"},previous]},today);
+ return [week({evidence:null,cycles:[{...plan,started:today}]},today).checks.length,bucket.reviews.length,bucket.checks.length,bucket.support,bucket.priority.mixed,bucket.strengths.length,compare({}),compare({goal:"other"}),compare({total:6}),compare({measure:"different"}),week({evidence:null,cycles:null},today).support];
+};
 window.check=async()=>{
  const x={verifiedIndividual:true,participantLearnerCount:1,participantLearnerIds:["a"],familyId:"f",learnerId:"a",includeInPortfolio:true,observedOn:"2026-01-01",whatHappened:"Shared"};
  const draft={...x,activityDate:x.observedOn,includeInReport:false,sourceType:"my-pathways",availableLearners:[{id:"a",familyId:"f"}],learnerContext:{familyId:"f",sourceFamilyId:"f",selectedLearnerId:"a",sourceLearnerId:"a"}};
@@ -50,7 +61,9 @@ window.check=async()=>{
  return [individual({...x,...entry},"f","a"),entry.includeInReport,writes,blocked,validDay("2026-02-30"),
  ...[{familyId:"b"},{learnerId:"z"},{participantLearnerCount:2},{participantLearnerIds:["a","z"]},{includeInPortfolio:false}].map(p=>individual({...x,...p},"f","a"))];
 };
-createRoot(document.querySelector("#root")).render(<Demo/>); `},bundle:true,alias:{"@":process.cwd()},jsx:"automatic",write:false,outdir:"unused",define:{"process.env.NODE_ENV":'"production"'},
+const root=createRoot(document.querySelector("#root"));
+window.partial=()=>root.render(<main><FamilyWeek people={[{id:"x",name:"Example"}]} load={async()=>{throw Error()}} open={()=>{}}/></main>);
+root.render(<Demo/>); `},bundle:true,alias:{"@":process.cwd()},jsx:"automatic",write:false,outdir:"unused",define:{"process.env.NODE_ENV":'"production"'},
 plugins:[{name:'isolated',setup(b){
  b.onResolve({filter:/\/(supabaseClient|family\/client|coachRefresh|familyEvidence|freeGuardrails|pathways\/pathwayStepState)$/},args=>({path:args.path,namespace:"fixture"}));
  b.onLoad({filter:/.*/,namespace:"fixture"},()=>({contents:'export const supabase={from:t=>window.fixture(t)},getCurrentCleanUserId=()=>null,normalizeCleanErrorMessage=()=>null,requestCoachStateRefresh=()=>{},removeFamilyEvidenceFiles=()=>{},summarizeFamilyEvidenceAttachments=()=>[],normalizePlatformGuardrailMessage=()=>null,normalizeProgressJudgementValue=()=>null'}));
@@ -72,6 +85,24 @@ try{
  assert.deepEqual(await page.evaluate(()=>window.verifyLinks()),[true,true,false,false,false,false,false]);
  await scan();await fit();
  assert.deepEqual(await page.evaluate(()=>window.interventions()),[true,false,false,false,false,false,1,2,"cue",false,false,"g"]);
+ assert.deepEqual(await page.evaluate(()=>window.boundaries()),[0,2,1,false,true,0,true,false,false,false,false]);
+ await click("View family dashboard");
+ const dashboard=page.getByRole("region",{name:"Family learning dashboard"});
+ await click("Support · 1");
+ assert(!/Avery/.test(await dashboard.innerText()));
+ assert((await dashboard.innerText()).includes("Morgan"));
+ await click("Review due · 1");
+ await dashboard.getByText(/Compare intervention cycles/).click();
+ assert((await dashboard.innerText()).includes("Previous cycle from 2026-11-01"));
+ assert(!/With a model|Chose a reason|Repeat with a different reader/.test(await dashboard.innerText()));
+ await scan();await fit();
+ await click("Review Give reasons for a request");
+ await page.getByText(/Target reached on latest check/).waitFor();
+ await click("View family dashboard");
+ await click("Open goal for Morgan");
+ await page.getByText("Review the sticking point").waitFor();
+ await click("View family dashboard");
+ await click("Open goal for Avery");
  await page.getByLabel("Communication choice").check();
  await click("3 · Learning story");
  await page.getByText(/4 of 6 selected/).waitFor();
@@ -193,11 +224,16 @@ try{
  await page.getByText(/Try a different audience/).waitFor();
  await page.getByLabel("Fictional learner").selectOption("Avery");
  await click("4 · Individual plan");
- await page.getByText(/New plan/).waitFor();
+ await page.getByRole("heading",{name:/New plan/}).waitFor();
  assert(!/Try a different audience/.test(await page.locator("body").innerText()));
  await page.getByLabel("Fictional learner").selectOption("Morgan");
  await click("4 · Individual plan");
  await page.getByLabel("Plans for Morgan").selectOption({index:1});
  await page.getByText(/Try a different audience/).waitFor();
- console.log("5.2.3 passed • capture guard, draft isolation, simulated dictation, report eligibility and export, layout and axe");
+ await page.evaluate(()=>window.partial());
+ await click("View family dashboard");
+ await page.getByText(/Counts are incomplete/).waitFor();
+ await scan();await fit();
+ assert.deepEqual(errors,[]);
+ console.log("5.2.4 passed • overview, support and review filters, conflicting evidence, private cycle comparison, learner handoff, partial failure, ILP • capture guard, draft isolation, simulated dictation, report eligibility and export, layout and axe");
 }finally{await browser.close()}

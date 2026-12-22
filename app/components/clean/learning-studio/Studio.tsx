@@ -8,15 +8,17 @@ import {asLevel,assistance,activities,type Assistance} from "./progress";
 import {Voice} from "./Voice";
 import c from "./studio.module.css";
 
-type Props={cycles:CycleStore;name:string;goals:Goal[];samples:Sample[];demo?:boolean;save:(note:Observation)=>Promise<void>};
+type Props={destination?:{goal:string;plan?:string};cycles:CycleStore;name:string;goals:Goal[];samples:Sample[];demo?:boolean;save:(note:Observation)=>Promise<void>};
 const day=(value:string)=>new Date(value+"T12:00:00Z").toLocaleDateString("en-AU",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
 function localDay(){
  const date=new Date();
  return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,10);
 }
-export default function Studio({cycles,name,goals,samples,save,demo}:Props){
- const [choice,pick]=useState(goals[0]?.id??"");
- const [tab,open]=useState(0);
+export default function Studio({destination,cycles,name,goals,samples,save,demo}:Props){
+ const [choice,pick]=useState(destination?.goal??goals[0]?.id??"");
+ const [tab,open]=useState(destination?.plan?3:0);
+ const panel=useRef<HTMLElement>(null);
+ useEffect(()=>{if(destination)panel.current?.focus()},[destination]);
  const [level,setLevel]=useState<Assistance>();
  const [approvedSet,includeSummary]=useState("");
  const [pace,adjust]=useState(0);
@@ -61,9 +63,9 @@ export default function Studio({cycles,name,goals,samples,save,demo}:Props){
   }catch{warn("The save could not be confirmed. Check the portfolio before retrying. Your text is still here.")}
   finally{gate.current=false;lock(false)}
  }
- const plans=<LearningPlans key={choice} store={cycles} name={name} today={localDay()} active={tab===3||!goal} goal={goal} demo={demo}
+ const plans=<LearningPlans initialPlan={destination?.goal===choice?destination.plan:undefined} key={choice} store={cycles} name={name} today={localDay()} active={tab===3||!goal} goal={goal} demo={demo}
   strategy={activity+" "+help.join(", ")} disabled={busy||listening} visit={()=>switchTab(3)}/>;
- if(!goals.length)return <section className={c.studio}><h2>Learning studio</h2><p>Choose a curriculum step to start an observation.</p><a href="/my-pathways">Open pathways</a>{plans}</section>;
+ if(!goals.length)return <section ref={panel} tabIndex={-1} className={c.studio}><h2>Learning studio</h2><p>Choose a curriculum step to start an observation.</p><a href="/my-pathways">Open pathways</a>{plans}</section>;
  const story=goal?[
   "Learning story · "+name,goal.subject+" · "+goal.strand+" · "+goal.stage,goal.title,
   "Selected observations · "+chosen.length,
@@ -78,7 +80,7 @@ export default function Studio({cycles,name,goals,samples,save,demo}:Props){
   const url=URL.createObjectURL(new Blob([story],{type:"text/plain;charset=utf-8"}));
   const a=document.createElement("a");a.download="learning-story.txt";a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
  }
- return <section aria-label="Learning studio" className={c.studio}>
+ return <section ref={panel} tabIndex={-1} aria-label="Learning studio" className={c.studio}>
   <header><div><small>MYLEARNA · {demo?"FICTIONAL PREVIEW":"FAMILY WORKSPACE"}</small>
    <h2>{name}’s learning studio</h2></div>
    <label>Learning goal<select disabled={busy||listening} value={goal?choice:""} onChange={e=>{

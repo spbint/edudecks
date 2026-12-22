@@ -4,11 +4,11 @@ import {CycleReport} from "./CycleReport";
 import type {Goal} from "./model";
 import c from "./studio.module.css";
 
-type Props={name:string;goal?:Goal;today:string;store:CycleStore;demo?:boolean;
+type Props={initialPlan?:string;name:string;goal?:Goal;today:string;store:CycleStore;demo?:boolean;
   active:boolean;visit:()=>void;disabled:boolean;strategy:string};
-export function LearningPlans({name,goal,today,store,demo,active,visit,disabled,strategy}:Props){
+export function LearningPlans({initialPlan,name,goal,today,store,demo,active,visit,disabled,strategy}:Props){
   const [rows,setRows]=useState<Cycle[]>([]);
-  const [selected,pick]=useState("");
+  const [selected,pick]=useState(initialPlan??"");
   const [state,status]=useState<"loading"|"ready"|"failed">("loading");
   const [refresh,reload]=useState(0);
   const [busy,saving]=useState(false);
@@ -62,6 +62,7 @@ export function LearningPlans({name,goal,today,store,demo,active,visit,disabled,
     finally{guard.current=false;saving(false)}
   }
   if(state!=="ready")return active?<div role="status">{state==="loading"?"Loading plans…":<>Plans unavailable. <button onClick={retry}>Try again</button></>}</div>:null;
+  if(selected&&!rows.some(x=>x.id===selected))return <p role="alert">That plan is no longer available. <button type="button" onClick={retry}>Reload plans</button></p>;
   const earliest=cycle?offset(cycle.checks[cycle.checks.length-1]?.date??cycle.started,1):today;
   return <>
     {!active&&due.length>0&&<button disabled={disabled} onClick={()=>{change(due[0].id);visit()}}>
