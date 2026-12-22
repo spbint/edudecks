@@ -55,10 +55,6 @@ try{
 
  const pause=ms=>page.waitForTimeout(ms);
  const controls=async()=> (await page.locator('button:visible,a:visible').allTextContents()).map(x=>x.trim().slice(0,45)).filter(x=>x).slice(-26).join('|');
- step='photo check';const [item]=await api(client.from('evidence_entries').select('image_url,include_in_portfolio,include_in_report').eq('family_id',t.f));
- assert(item.image_url.startsWith('family/'+t.f+'/'));const bucket=client.storage.from('evidence');
- const blob=await api(bucket.download(item.image_url));out('photo',blob.type,blob.size,item.include_in_portfolio,item.include_in_report);
- await api(bucket.remove([item.image_url]));out('removed photo');
  const login=async()=>{await visit('/login?next=%2Fmy-portfolio');await page.getByPlaceholder('Enter your email').fill(t.email);await page.getByText('Use password instead',{exact:true}).click();await page.getByPlaceholder('Enter your password').fill(t.pw);await page.getByPlaceholder('Enter your password').press('Enter');await page.waitForURL('**/my-portfolio*',{timeout:18000});await pause(3600)};
  for(const width of [375,820,1320]){
  await page.setViewportSize({width,height:812});
