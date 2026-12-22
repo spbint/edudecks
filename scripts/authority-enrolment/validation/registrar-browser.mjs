@@ -107,6 +107,7 @@ try{
  await db.exec(sql("staging/review-evidence-23.sql"));
  await db.exec(sql("staging/review-options-24.sql"));
  await db.exec(sql("staging/review-evidence-24.sql"));
+ await db.exec(sql("staging/review-evidence-26.sql"));
  const org=randomUUID(),sessions=[];
  for(let n=1;n<=3;n++){
   const email='registrar'+n+'@example.test';
