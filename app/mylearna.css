@@ -1,0 +1,17 @@
+:root {
+  /* Shared MyLearna identity. Family pages use the roomier card variant. */
+  --ml-font: Nunito, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --ml-heading: #17204b;
+  --ml-action: rgb(var(--text));
+  --ml-accent: rgb(var(--primary2));
+  --ml-tint: #eff6ff;
+  --ml-canvas: linear-gradient(180deg, #f8fafc, #eef6ff 38%, #f8fafc);
+  --ml-line: rgb(var(--border));
+  --ml-muted: rgb(var(--muted));
+  --ml-family-radius: 22px;
+  --ml-family-shadow: 0 16px 34px rgba(15,23,42,.06);
+  --ml-desk-radius: var(--radius);
+  --ml-desk-shadow: var(--shadow);
+  --ml-button-radius: 999px;
+  --ml-target: 44px;
+}

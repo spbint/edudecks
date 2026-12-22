@@ -2,6 +2,7 @@ import React from "react";
 import type { Metadata, Viewport } from "next";
 import "driver.js/dist/driver.css";
 import "./globals.css";
+import "./mylearna.css";
 
 import ApplicationSurface from "@/app/components/ApplicationSurface";
 import { GuidancePendingTourLauncher } from "@/app/components/clean/guidance/GuidanceToggle";
@@ -87,7 +88,7 @@ export default function RootLayout({
     <html lang="en">
       <body
         style={{
-          fontFamily: "var(--ml-font)",
+          fontFamily: "var(--ml-font, Nunito, system-ui, sans-serif)",
         }}
       >
         <ApplicationSurface
