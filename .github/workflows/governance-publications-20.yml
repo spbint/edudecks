@@ -32,9 +32,13 @@ jobs:
                   return subprocess.run(['pdftotext','-','-'],input=b,capture_output=True,timeout=60).stdout.decode('utf8','ignore')
               return clean(b.decode('utf8','ignore'))
           
-          for url in ["https://docs.legis.wisconsin.gov/statutes/statutes/118.pdf","https://docs.legis.wisconsin.gov/statutes/statutes/118/165","https://docs.legis.wisconsin.gov/statutes/prefaces/certificate","https://docs.legis.wisconsin.gov/1983/related/acts/512.pdf","https://docs.legis.wisconsin.gov/1983/statutes/statutes/991/11","https://prdext2.cga.ct.gov/2026/ACT/PA/PDF/2026PA-00037-R00HB-05468-PA.PDF","https://dos.ny.gov/system/files/documents/2021/07/072821.pdf"]:
-              b,final=fetch(url)
+          for path in ['statutes/statutes/118.pdf','1983/related/acts/512.pdf','1983/statutes/statutes/991.pdf','1981/statutes/statutes/991.pdf','statutes/prefaces/certificate']:
+              b,final=fetch('https://docs.legis.wisconsin.gov/'+path)
               if not b:continue
               s=' '.join(read(b).split())
-              emit(final,len(b),hashlib.sha256(b).hexdigest(),s[:320],s[-300:], [s[max(0,m.start()-40):m.end()+105] for m in list(re.finditer(r'875 hours|effective date|takes effect|Published [0-9]|EDU-13-21-00014-A|100\.10 and 175\.5|public act no. 26-37',s,re.I))[:9]])
+              flat=re.sub('[^a-z0-9]','',s.lower())
+              t=flat.find('875hoursofinstruction')
+              p=flat.find('99111')
+              m=re.search(r'875\s+hours',s)
+              emit(path,hashlib.sha256(b).hexdigest(),hashlib.sha256(flat[t:t+495].encode()).hexdigest() if t>=0 else None,flat[t:t+560] if t>=0 else '',s[m.start()-35:m.start()+835] if m else s[:320], [s[max(0,x.start()-40):x.end()+260] for x in re.finditer(r'takes? effect|effective date|day after|day following',s,re.I)][:6])
           PY
