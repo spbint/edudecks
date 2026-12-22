@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { StorageComparison } from "./StorageComparison";
 import Link from "next/link";
 import PublicSiteShell, {
   publicButtonStyle,
@@ -93,6 +94,7 @@ export default function PricingPage() {
           <p style={{ margin: "12px 0 0", fontWeight: 700, color: "#17204b" }}>
             {options.map(tier => tier.allowanceLabel).join(" · ")}
           </p>
+          <StorageComparison/>
         </div>
 
         <div style={publicCardStyle()}>

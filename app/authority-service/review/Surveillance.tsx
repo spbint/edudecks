@@ -16,7 +16,8 @@ type Recovery={source:string;version:number;run:number;seq:number;attempts:numbe
  independent:boolean;options:{source:string;run:number|null;eligible:boolean;lead:string|null}[]};
 type Report={recovery:Recovery[];region:string|null;register:number;sources:Source[];signals:Signal[]};
 const time=(x:string|null)=>x?new Date(x).toLocaleString("en-AU",{dateStyle:"medium",timeStyle:"short",timeZone:"UTC"})+" UTC":"No check recorded";
-const issue=(x:Source)=>x.stale||x.outcome==="failed";
+const issue=(x:Source)=>x.stale||x.outcome==="failed"||!x.outcome;
+const unchanged=(x:Source)=>!x.stale&&x.outcome==="unchanged";
 
 export function WatchNotice({action,open}:{action:ReviewAction;open:()=>void}){
  const [summary,show]=useState("");
@@ -39,6 +40,7 @@ export function Surveillance({action,navigate}:{action:ReviewAction;navigate:(vi
  const [report,set]=useState<Report>(),[busy,wait]=useState(true),[message,say]=useState("");
  const [scope,impact]=useState<{profile:string;learners:number;rules:string[]}|null>(null);
  const [filter,select]=useState("all");
+ const [resultFilter,filterByResult]=useState("all");
  useEffect(()=>{
   let live=true;
   action("surveillance",{}).then(r=>{if(live&&!r.error)set(r.data as Report)})
@@ -77,12 +79,16 @@ export function Surveillance({action,navigate}:{action:ReviewAction;navigate:(vi
   Number(b.priority==="Priority review")-Number(a.priority==="Priority review"));
  const primary=sources.filter(x=>!x.source_id.endsWith("-P22"));
  const failed=primary.filter(issue);
+ const filtered=sources.filter(x=>(filter==="all"||x.jurisdiction===filter)&&(
+  resultFilter==="all"||(resultFilter==="attention"?issue(x):resultFilter==="changed"?x.outcome==="changed":unchanged(x))));
+
  return <div className={s.stack}>
   <section className={s.card}>
    {bar}
    <p>Daily checks in six groups · 18:17–23:17 UTC · {region??"No jurisdiction mapped"}</p>
    <div className={c.metrics}>
-    <div><strong>{primary.length-failed.length} / {primary.length}</strong>Original sources current</div>
+    <div><strong>{primary.filter(unchanged).length} / {primary.length}</strong>Original sources unchanged and current</div>
+    <div><strong>{primary.filter(x=>x.outcome==="changed").length}</strong>Changed original sources</div>
     <div><strong>{failed.length}</strong>Access or freshness issues</div>
     <div><strong>{failed.filter(x=>x.secondary?.result==="matched").length}</strong>Issues with a secondary match</div>
     <div><strong>{pending.length}</strong>Local edits awaiting review</div>
@@ -147,9 +153,14 @@ export function Surveillance({action,navigate}:{action:ReviewAction;navigate:(vi
   </section>
   <section className={s.card}>
    <h2>Source checks</h2>
-   {sources.filter(x=>filter==="all"||x.jurisdiction===filter).map(x=><p key={x.source_id}>
+   <label>Check result<select value={resultFilter} onChange={e=>filterByResult(e.target.value)}>
+    <option value="all">All editions</option><option value="attention">Failed, pending or stale</option>
+    <option value="changed">Publisher changed</option><option value="unchanged">Current and unchanged</option>
+   </select></label>
+   <p role="status">{filtered.length} editions shown · Includes supplemental sources. A changed source can also be stale. Secondary matches leave the original result intact.</p>
+   {filtered.map(x=><p key={x.source_id}>
     <strong>{x.jurisdiction} · </strong><a href={x.url} target="_blank" rel="noreferrer">{x.title}</a>
-    <br/><small>{x.status==="watch"?"Watch only":"Reference"} · {x.outcome??"Pending"} · {x.detail} · {time(x.observed)}</small>
+    <br/><small>{x.status==="watch"?"Watch only":"Reference"} · {x.outcome??"Pending"}{x.stale?" · Stale":""} · {x.detail} · {time(x.observed)}</small>
    </p>)}
   </section>
  </div>;

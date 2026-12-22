@@ -83,7 +83,7 @@ function SignIn({ invitationToken }: { invitationToken: string }) {
 
   return <section className={styles.card}>
     <h2>{awaitingCode ? "Enter your email code" : "Sign in with your own email"}</h2>
-    {!awaitingCode && <p>Your authority provides access to its enrolments. No personal Homeschool subscription is required.</p>}
+    {!awaitingCode && <p>Your authority provides access to its enrolments. Your Homeschool account can use the same email. You do not need a paid plan.</p>}
     <p>{awaitingCode
       ? `If ${normalizedEmail} is eligible, you’ll receive a sign-in code there. Enter it in this tab.`
       : invitationToken
@@ -199,7 +199,7 @@ function SignedIn({ user, token, clearToken, openOffice }: {
               <div><dt>Learner</dt><dd>{preview.learner_label}</dd></div>
               <div><dt>Your role</dt><dd>Authorised respondent</dd></div>
             </dl>
-            <p>Accept to link this official enrolment to your sign-in. Your personal portfolio stays private.</p>
+            <p>Accept to link this enrolment to your sign-in. Your personal portfolio stays private.</p>
             <button type="button" className={styles.primary} disabled={busy} onClick={accept}>
               {busy ? "Please wait…" : "Accept invitation"}</button>
           </> : <p>Use the email your authority invited. If you already accepted, your enrolment appears below. Otherwise, ask the authority for a fresh invitation.</p>}
@@ -213,7 +213,8 @@ function SignedIn({ user, token, clearToken, openOffice }: {
             <p>{pilotStatus(item)}</p>
           </div>)}
           {reviewBackend && <p><a href="/authority-service/tasmania">Tasmania cases and THEAC referrals</a></p>}
-          {workspace.guardian_enrolments.length > 0 && reviewBackend && <p><a href="/authority-service/review?authority=family">Open registrations and reviews</a></p>}
+          {workspace.guardian_enrolments.length > 0 && reviewBackend && <p><a href="/authority-service/review?authority=family">Open family dashboard, registrations and reviews</a></p>}
+          {workspace.guardian_enrolments.length>0&&<p><a href="/my-portfolio">Open Homeschool portfolio</a> · Choose which observations to share when you open a request.</p>}
           {workspace.guardian_enrolments.length ? <ul className={styles.list}>
             {workspace.guardian_enrolments.map(enrolment => <li key={enrolment.id}>
               <h3>{enrolment.learner_label}</h3>

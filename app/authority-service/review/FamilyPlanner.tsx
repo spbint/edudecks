@@ -10,6 +10,7 @@ export function FamilyPlanner({data,navigate}:{data:FamilyData;navigate:(to:Dest
  const [learner,choose]=useState(""),[tab,filter]=useState(0);
  if(data.role!=="guardian")return null;
  const end=shift(data.today,7);
+ const available=!learner||data.items.some(item=>item.file.id===learner);
  const rows=agenda(data).filter(x=>!learner||x.id===learner);
  const group=(date?:string|null)=>!date?4:date<data.today?1:date<end?2:3;
  const shown=rows.filter(x=>!tab||group(x.date)===tab);
@@ -23,6 +24,7 @@ export function FamilyPlanner({data,navigate}:{data:FamilyData;navigate:(to:Dest
   <p>{format(data.today)} · Record dates use UTC</p></div>
   <label>Show actions for<select value={learner} onChange={e=>choose(e.target.value)}>
    <option value="">All learners</option>
+   {!available&&<option disabled value={learner}>Previous selection unavailable</option>}
    {data.items.map(({file:f})=><option key={f.id} value={f.id}>{f.name} · {f.authority} · {f.id.slice(0,8)}</option>)}
   </select></label></div>
   <div className={c.tabs} role="group" aria-label="Time range">
@@ -30,7 +32,7 @@ export function FamilyPlanner({data,navigate}:{data:FamilyData;navigate:(to:Dest
   </div>
   <div className={c.body} aria-live="polite">
    {tab===2&&<p>Including today through {format(shift(end,-1))}</p>}
-   {!shown.length&&<p>No actions in this view.</p>}
+   {!available?<p role="alert">This learner is no longer available. Choose another learner or all learners.</p>:!shown.length&&<p>No actions in this view.</p>}
    {shown.map((x,i)=><div key={x.id+"-"+i}><button type="button" className={c.item} onClick={()=>navigate(x.to,x.id)}>
     <span className={x.rank===0?c.late:c.date}>{x.date?<><b>{x.expiry?"Expiry · ":""}{x.rank===0?"Overdue":x.rank===1?"Today":x.expiry?"Upcoming":"Due"}</b>{format(x.date)}</>:"No date"}</span>
     <span><strong>{x.label}</strong><small>{x.name} · {x.authority} · {x.id.slice(0,8)}</small></span><span aria-hidden="true">→</span>

@@ -71,6 +71,11 @@ export default function Casework({run,initial,children}:{run:Run;initial:Item[]|
  const [items,list]=useState(initial);
  const [file,set]=useState<FileData|null>(null);
  const [op,choose]=useState("");
+ const [preview,showPreview]=useState<Details|null>(null);
+ const [problem,warn]=useState("");
+ const shared=op==="refer"||op==="report";
+ const previewHeading=useRef<HTMLHeadingElement>(null);
+ useEffect(()=>{if(preview)previewHeading.current?.focus()},[preview]);
  const [message,note]=useState(initial?"":"Unable to check access. Refresh to try again.");
  const [busy,lock]=useState(false);
  const epoch=useRef(0);
@@ -83,14 +88,14 @@ export default function Casework({run,initial,children}:{run:Run;initial:Item[]|
  const draft=useRef<{id:string;revision:number;stamp:string|null;action:string;values:Details}|null>(null);
  const active=items?.find(i=>i.id===file?.id);
  useEffect(()=>{
-  const clear=(event:Event)=>{if(event.type==="pagehide"||document.hidden){if(event.type==="pagehide")draft.current=null;epoch.current++;list(null);set(null);restore({});sync(null);dirty(false);choose("");lock(false);note("Refresh the queue and reopen your case to check access again.")}};
+  const clear=(event:Event)=>{if(event.type==="pagehide"||document.hidden){if(event.type==="pagehide")draft.current=null;epoch.current++;showPreview(null);warn("");list(null);set(null);restore({});sync(null);dirty(false);choose("");lock(false);note("Refresh the queue and reopen your case to check access again.")}};
   document.addEventListener("visibilitychange",clear);
   window.addEventListener("pagehide",clear);
   return ()=>{epoch.current++;document.removeEventListener("visibilitychange",clear);window.removeEventListener("pagehide",clear)};
  },[]);
  async function load(id:string|null=null,action=id?"read":"list",payload:Details={}){
   const token=++epoch.current;
-  lock(true);note("");
+  lock(true);note("");showPreview(null);warn("");
   const writing=!["read","list"].includes(action);
   try{
    const editing=action==="family:save"||action==="family:discard";
@@ -172,6 +177,13 @@ export default function Casework({run,initial,children}:{run:Run;initial:Item[]|
   if(!file||busy||!op)return;
   const values=new FormData(ev.currentTarget);
   const body=Object.fromEntries(fields[op].map(k=>[k,String(values.get(k)??"").trim()]));
+  if(shared){
+   const missing=fields[op].find(k=>!body[k]);
+   if(missing){warn("Complete the field “"+names[missing]+"” before sharing.");ev.currentTarget.querySelector<HTMLTextAreaElement>('[name="'+missing+'"]')?.focus();return}
+   if(!preview||fields[op].some(k=>preview[k]!==body[k])){
+    warn("");showPreview(body);return
+   }
+  }
   if(programForm)void load(file.id,"family:submit",{operation:op,stamp:snapshot?.stamp??"",...body});
   else void load(file.id,op,body);
  }
@@ -200,13 +212,15 @@ export default function Casework({run,initial,children}:{run:Run;initial:Item[]|
      {file.history.length>0&&<small>Last visible action · {labels[file.history.at(-1)!.action]} · {new Date(file.history.at(-1)!.at).toLocaleDateString("en-AU",{timeZone:"Australia/Hobart"})}</small>}
     </section>
     {file.actions.length>0&&<h3>Available actions</h3>}
-    {file.actions.map(k=><button className={a.option} key={k} disabled={busy} aria-pressed={op===k} onClick={()=>{if(op!==k){draft.current=null;restore({})}choose(k)}}>{labels[k]}</button>)}
+    {file.actions.map(k=><button className={a.option} key={k} disabled={busy} aria-pressed={op===k} onClick={()=>{if(op!==k){showPreview(null);warn("");draft.current=null;restore({})}choose(k)}}>{labels[k]}</button>)}
     {op&&<form key={op+formKey} onSubmit={submit} className={a.form}>
      <h3>{labels[op]}</h3>
      {["conditional","refuse","approve"].includes(op)&&<p>This records the determination and creates a draft notice. Check it before releasing it separately.</p>}
      {op==="release"&&<pre>{wording(file.history[file.history.length-1])}</pre>}
+     {shared&&<p>Use fictional information only. Remove private notes, contact details and unrelated names before previewing the shared text.</p>}
      {fields[op].map(k=><label key={k}>{names[k]}<textarea disabled={busy} name={k} required maxLength={5000} rows={k==="program"?7:4}
       onChange={e=>{
+       if(shared){showPreview(null);warn("")}
        if(file.role!=="family"||!(op==="apply"||op==="revise"))return;
        const values=Object.fromEntries(new FormData(e.currentTarget.form!).entries());
        dirty(true);draft.current={id:file.id,revision:file.revision,stamp:snapshot?.stamp??null,action:op,values:Object.fromEntries(fields[op].map(key=>[key,String(values[key]??"")]))};
@@ -219,8 +233,14 @@ export default function Casework({run,initial,children}:{run:Run;initial:Item[]|
       <button type="button" disabled={busy||!changed} onClick={e=>edit("save",e.currentTarget.form!)}>Save private draft</button>
       {(snapshot?.stamp||changed)&&<button type="button" disabled={busy} onClick={e=>edit("discard",e.currentTarget.form!)}>Discard draft</button>}
      </div>:<p>Refresh or switching tabs clears unsaved text.</p>}
-     <label><input type="checkbox" disabled={busy} required/> {confirmation(op)}</label>
-     <button disabled={busy} className={s.primary}>{programForm?"Confirm and submit":"Confirm and save"}</button>
+     {problem&&<p role="alert">{problem}</p>}
+     {shared&&preview&&<section className={a.next}>
+      <h3 ref={previewHeading} tabIndex={-1}>Review the shared text · Program v{file.version}</h3>
+      <p>{op==="report"?"For the registrar and THEAC reviewer.":"Referral request for THEAC."} Edit the fields above to remove anything private. Each edit requires another preview.</p>
+      {fields[op].map(k=><div key={k}><strong>{names[k]}</strong><pre>{preview[k]}</pre></div>)}
+     </section>}
+     {(!shared||preview)&&<label><input type="checkbox" disabled={busy} required/> {confirmation(op)}</label>}
+     <button disabled={busy} className={s.primary}>{shared&&!preview?"Preview shared text":programForm?"Confirm and submit":"Confirm and save"}</button>
     </form>}
    </article>
    <aside className={s.panel}><h2>{file.role==="family"?"Pilot inbox and submissions":"Case history"}</h2>

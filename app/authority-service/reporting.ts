@@ -7,6 +7,20 @@ export type Summary=Counts & {
 };
 export type Report={pilot?:PilotTotals;today:string;rows:Summary[];trend:(Counts & {cutoff:string})[]};
 
+export function reportConsistent(report:Report){
+ if(!Array.isArray(report?.rows)||!Array.isArray(report.trend))return false;
+ const totals=report.rows.filter(r=>r.kind==="all");
+ if(totals.length!==1)return false;
+ const c=totals[0];
+ const count=(n:number)=>Number.isSafeInteger(n)&&n>=0;
+ const valid=(row:Counts)=>[row.files,row.current_count,row.late,row.overdue].every(count)&&row.current_count<=row.files;
+ return report.rows.every(valid)&&report.trend.every(valid)
+  &&[c.first30,c.next30,c.final30,c.filed,c.ready,c.soon,c.initial,c.renewals,c.waiting,c.responses,c.expired,c.conditional].every(count)
+  &&c.filed<=c.first30+c.next30+c.final30
+  &&c.first30+c.next30+c.final30<=c.files
+  &&(report.pilot==null||pilotReconciles(report.pilot));
+}
+
 function cell(value:string|number){
  if(typeof value==="number")return String(value);
  const clean=value.replace(/[\x00-\x1f]/g," ");

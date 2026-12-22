@@ -1,5 +1,5 @@
 "use client";
-import {useState} from "react";
+import {useState,useEffect} from "react";
 import type {Destination,FamilyCase,FamilyData} from "../family";
 import {agenda} from "../planner";
 import {status,dateLabel} from "../registration";
@@ -33,6 +33,11 @@ export function Journey({item,today,navigate,action}:{item:FamilyCase;today:stri
  const {file:f}=item;
  const [result,set]=useState<Check>();
  const [busy,lock]=useState(false),[failed,fail]=useState(false);
+ useEffect(()=>{
+  if(!result)return;
+  const timeout=window.setTimeout(()=>set(undefined),60000);
+  return ()=>window.clearTimeout(timeout);
+ },[result]);
  const paused=f.phase==="closed"||f.phase==="suspended";
  const step=paused?"Check the decision history before taking further action.":f.invited?"Guardian · Accept the invitation using the invited email address.":f.intervention==="intervene"?"Guardian · Respond to the authority’s request.":f.intervention==="respond"?"Authority · Review your response.":f.pending?"Authority · Review the "+(f.pending==="renew"?"renewal.":"application."):!f.version?"Guardian · Prepare your first application.":f.check_due?"Registrar · Check registration conditions.":f.expiry&&f.expiry<=today?"Guardian · Check renewal arrangements with the authority.":"Guardian · Check the latest decision and upcoming dates.";
  const go=(to:Destination)=>navigate(to,f.id);
@@ -52,7 +57,7 @@ export function Journey({item,today,navigate,action}:{item:FamilyCase;today:stri
    <h3>Who acts next?</h3><p>{step}</p>
    <button className={c.prepare} type="button" onClick={()=>go("registrations")}>{f.version?"Review registration history":"Open application"}</button>
    <h3>Connect your learner and check evidence</h3>
-   <p>Check the learner and authority before sharing. A connection lets you choose Homeschool observations. Checking the link shares nothing.</p>
+   <p>Check the learner and authority before sharing. A connection lets you choose Homeschool observations. Checking the link shares nothing. Results clear after one minute.</p>
    <button className={c.prepare} type="button" disabled={busy} onClick={check}>{busy?"Checking…":result?"Check again":"Check connection and evidence"}</button>
    {failed&&<p role="alert">Could not verify this record. Refresh your dashboard before continuing.</p>}
    <div role="status">{result&&<>

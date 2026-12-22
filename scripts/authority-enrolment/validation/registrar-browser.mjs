@@ -105,7 +105,12 @@ try{
   const uri=new URL(db.url);uri.username='authenticator';uri.password=password;
   rest=await startRest(uri.href,auth.jwtSecret);
   const {exercise}=await import('./operations504.mjs');
-  await exercise(db,auth,rest);
+  await exercise(db,auth,rest,async()=>{
+   await rest.close();
+   await db.restoreCopy();
+   rest=await startRest(uri.href,auth.jwtSecret);
+   return rest;
+  });
  }else{
  // Disposable DB only. The marker satisfies the staging script's environment
  // assertion without any network calls, cron jobs, or real watch tickets.

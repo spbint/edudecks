@@ -1,7 +1,7 @@
 // Run via registrar-browser.mjs --operations504 in the disposable loopback harness only.
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
-export async function exercise(db,auth,rest){
+export async function exercise(db,auth,rest,restore){
  for(const url of [db.url,auth.url,rest.url])assert.equal(new URL(url).hostname,'127.0.0.1');
  const accounts=[];
  for(const name of ['family','other','officer','successor','manager']){
@@ -102,4 +102,25 @@ export async function exercise(db,auth,rest){
  assert.equal(after.items[0].unacknowledged,0);
  console.log('PASS family dashboard scope, verified connection, progress and inbox reconciliation');
  console.log('PASS application receipt, duplicate rejection, unrelated account excluded');
+ if(process.argv.includes("--restore51")){
+  const snapshot=async()=> (await db.query(`select
+    (select count(*) from authority_enrolment_private.release_decisions) releases,
+    (select jsonb_agg(to_jsonb(e) order by revision) from authority_enrolment_private.review_events e where enrolment_id=$1) events,
+    (select jsonb_agg(to_jsonb(e) order by revision) from authority_enrolment_private.revision_seals e where enrolment_id=$1) seals,
+    (select jsonb_agg(to_jsonb(e) order by seq) from authority_enrolment_private.registration_events e where enrolment_id=$1) documents,
+    (select count(*) from authority_enrolment_private.alerts where enrolment_id=$1 and accepted is not null) accepted`,[eid])).rows[0];
+  const before=await snapshot();
+  assert.ok(before.seals?.length&&before.documents?.length&&before.events?.length);
+  const start=performance.now();
+  rest=await restore();
+  const elapsed=Math.round(performance.now()-start);
+  assert.deepEqual(await snapshot(),before);
+  assert.deepEqual(await dispatch(),[]);
+  await thread(first,'read',{},403);
+  await rpc(other,'review_read',{p_enrolment_id:eid},403);
+  assert.equal((await thread(next)).history.length,inherited.history.length+1);
+  const restored=await rpc(family,'family_dashboard',{});
+  assert.deepEqual(restored.items,after.items);
+  console.log('PASS isolated cold copy and restore in '+elapsed+' ms, final application, seals, permissions and notification suppression');
+ }
 }
