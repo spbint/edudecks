@@ -153,9 +153,9 @@ async function probe(url, request, markers, docx) {
 }
 
 // Response diagnostics only. No data goes to the primary record RPC or release controls.
-export async function evidence(sources,request=fetch){
+export async function evidence(sources,request=fetch,separate=false){
  const checks=new Map();
- return Promise.all(pins.filter(p=>sources.some(s=>s.source_id===p.id&&s.jurisdiction===p.j&&
+ return Promise.all(pins.filter(p=>!(separate && references.has(p)) && sources.some(s=>s.source_id===p.id&&s.jurisdiction===p.j&&
   s.version===p.v&&s.url===p.url)).map(async p=>{
    const target=p.page??p.docx??p.pdf;
    if(!checks.has(target))checks.set(target,probe(target,request,p.markers,p.docx));
@@ -164,4 +164,20 @@ export async function evidence(sources,request=fetch){
     result.sha256===p.expected?"Same bytes":"Edition differs";
    return {id:p.id,version:p.v,...(p.page?{page:p.page}:p.docx?{docx:p.docx}:{pdf:p.pdf}),...result,comparison};
  }));
+}
+
+// Separate staging records only. A different edition is unavailable for nomination
+// until a human compares the document. Never return a primary source's ID.
+const references=new Map([
+ [pins.find(p=>p.id==="US-CT-ROUTE-KB"&&p.pdf),"US-CT-PA26-37-P22"],
+ [pins.find(p=>p.id==="US-WI-KB"&&p.docx),"US-WI-DPI-FAQ-P22"]
+]);
+export async function inspectReference(s,request=fetch){
+ const row={source_id:s.source_id,jurisdiction:s.jurisdiction,version:s.version};
+ const pin=[...references].find(([p,id])=>id===s.source_id&&s.version===1&&s.jurisdiction===p.j&&s.url===(p.docx||p.pdf))?.[0];
+ if(!pin?.expected)return {...row,detail:"Unapproved address"};
+ const r=await probe(s.url,request,undefined,pin.docx);
+ if(!r.sha256)return {...row,detail:r.status};
+ if(r.sha256!==pin.expected)return {...row,detail:"Edition differs. Check publisher document."};
+ return {...row,digest:r.sha256,body:(pin.docx?"DOCX ":"PDF ")+r.sha256,detail:"Matched publisher copy. Independent review required.",urgent:true};
 }

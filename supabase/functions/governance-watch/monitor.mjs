@@ -84,6 +84,12 @@ export function visible(raw){
 // Keep the original hashes and the independent review requirement on every change.
 const virginiaFooter=" Virginia Law Library The Code of Virginia, Constitution of Virginia, Charters, Authorities, Compacts and Uncodified Acts are available in both PDF and CSV formats. Helpful Resources Virginia Code Commission Virginia Register of Regulations U.S. Constitution For Developers The Virginia Law website data is available via a web service.";
 export function compare(old,body,sourceId=""){
+ if(sourceId==="US-WV-KB" && old!==body && [old,body].every(t=>t.includes("18-8-1")&&/home instruction/i.test(t))){
+  const timing=/Loading Articles 0\.[0-9]{5,20} Bill History/;
+  const a=old.match(timing), b=body.match(timing);
+  if(a&&b&&old.replace(timing,"")===body.replace(timing,"")&&a.index===b.index)
+   return {urgent:false,before_text:a[0],after_text:b[0],detail:"West Virginia load time only. Registrar review required"};
+ }
  if(sourceId==="US-VA-KB" && [old,body].every(x=>x.includes("22.1-254.1.")&&x.includes("home instruction")) &&
     (old===body+virginiaFooter||body===old+virginiaFooter)){
   return {urgent:false,before_text:old.slice(-430),after_text:body.slice(-430),detail:"Virginia library footer only. Registrar review required"};
@@ -158,7 +164,9 @@ export async function inspect(s,request=fetch){
  const row={source_id:s.source_id,jurisdiction:s.jurisdiction,version:s.version};
  try{
   // Keep both attempts inside the original budget. Never retry a policy rejection.
-  const deadline=AbortSignal.timeout(26000);
+  const wv=s.source_id==="US-WV-KB"&&s.jurisdiction==="US-WV"&&s.version===2&&s.url==="https://code.wvlegislature.gov/18-8-1/";
+  // Only the slow West Virginia statute gets additional time inside the 65s dispatch.
+  const deadline=AbortSignal.timeout(wv?41000:26000);
   // This viewer encodes the official document path itself. Pin the equivalent
   // HTTPS document and validate the printed section number before hashing it.
   const canonical=s.source_id==="US-AZ-KB" && s.jurisdiction==="US-AZ" &&
@@ -188,6 +196,7 @@ export async function inspect(s,request=fetch){
   const {bytes,type}=response;
   const pdf=new TextDecoder().decode(bytes.slice(0,5))==="%PDF-";
   if((canonical||direct)&&pdf)throw Error("Unexpected document type");
+  if(wv&&pdf)throw Error("Unexpected document type");
   if(pdf){
    if(!new TextDecoder().decode(bytes.slice(-2048)).includes("%%EOF"))throw Error("Incomplete PDF");
    const hash=await digest(bytes);
@@ -209,6 +218,7 @@ export async function inspect(s,request=fetch){
   if(canonical&&!direct&&text.length<250)text=visible(raw.replace(/<(\/?)main\b/gi,"<$1div"));
   if(canonical&&!direct&&(!/15-802\b/.test(text)||!/affidavit/i.test(text)||!/homeschool/i.test(text)))
    throw Error("Content needs manual verification");
+  if(wv&&(!/18-8-1\b/.test(text)||!/home instruction/i.test(text)))throw Error("Content needs manual verification");
   if(sd&&(!/13-27-3\b/.test(text)||!/alternative instruction/i.test(text)))throw Error("Content needs manual verification");
   if(/<(?:title|h1)\b[^>]*>[^<]{0,100}(?:\b404\b|page (?:not found|has moved)|document (?:not found|removed)|resource gone)/i.test(raw)
     ||/page not found|this publication has moved/i.test(text.slice(0,250)))throw Error("Publication moved or missing");
