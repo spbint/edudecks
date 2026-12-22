@@ -5,9 +5,9 @@ declare
  u uuid:=gen_random_uuid(); f uuid:=gen_random_uuid(); l uuid:=gen_random_uuid(); e uuid:=gen_random_uuid(); outsider uuid:=gen_random_uuid();
 begin
  insert into public.family_profiles(id,created_by_user_id,display_name) values(f,u,'Fictional 5.2 rehearsal');
- insert into public.learners(id,family_id,first_name,created_by_user_id) values(l,f,'Example',u);
  perform set_config('request.jwt.claim.sub',u::text,true);
  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ insert into public.learners(id,family_id,first_name,created_by_user_id) values(l,f,'Example',u);
  set local role authenticated;
  insert into public.evidence_entries(id,family_id,learner_id,capture_source,observed_on,title,what_happened,curriculum_node_ids,include_in_portfolio,include_in_report,created_by_user_id)
  values(e,f,l,'my_pathways',current_date,'Example','Shared counters','["pathway-source:my-pathways"]',true,false,u);

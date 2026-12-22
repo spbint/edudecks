@@ -38,10 +38,30 @@ select
  (select count(*) from pg_class where relnamespace='public'::regnamespace and relname in ('assessment_copies','assessment_event_classes','assessment_events','assessment_template_versions','assessment_templates','attribute_curriculum_map','attribute_definitions','attribute_rules','attribute_state_history','attribute_state_points','attribute_states','class_teachers','class_term_targets','curriculum_codes','curriculum_codes_staging','curriculum_framework_items','curriculum_frameworks','curriculum_skill_attribute_map','curriculum_skill_sets','curriculum_skills','development_domains','evidence_attribute_contributions','evidence_attribute_impacts','evidence_attribute_links','evidence_impact_rules','ilp_goals','instrument_domain_map','intervention_attribute_snapshots','intervention_templates','learning_area_framework_map','learning_tendencies','organisations','portfolio_representative_samples','scale_levels','scales','student_attribute_states','student_attribute_trend_points','student_domain_status','student_learning_tendencies','teacher_class_assignments') and has_table_privilege('service_role',oid,'select')) as service_access
 ), additional as (
 select count(*) filter(where has_table_privilege('anon',oid,'select,insert,update,delete')) anon_grants,count(*) filter(where has_table_privilege('authenticated',oid,'select')) signed_read,count(*) filter(where has_table_privilege('service_role',oid,'select')) as service,count(*) filter(where has_table_privilege('authenticated',oid,'select') and relname not in ('assessments','assessment_instruments','class_assessment_instruments','leadership_targets')) as unexpected from pg_class where relnamespace='public'::regnamespace and relname in ('intervention_evidence_links','intervention_reviews','intervention_students','interventions','student_notes','teacher_notes','assessments','assessment_instruments','class_assessment_instruments','leadership_targets','beta_interest','mv_latest_attribute_ratings')
+), protection as (
+ select (select count(*) from pg_policies where schemaname='storage' and tablename='objects') storage_total,
+ (select count(*) from pg_policies where schemaname='storage' and tablename='objects'
+ and roles='{authenticated}' and (policyname,cmd) in (
+ ('mylearna evidence storage delete own','DELETE'),
+ ('mylearna evidence storage insert own','INSERT'),
+ ('mylearna evidence storage select own','SELECT'),
+ ('mylearna evidence storage update own','UPDATE'),
+ ('mylearna learning resources insert reserved','INSERT'),
+ ('mylearna learning resources select family','SELECT'),
+ ('mylearna learning resources update reserved','UPDATE'))) storage_expected,
+ (select count(*) from pg_proc where pronamespace='public'::regnamespace
+ and (proname like 'mylearna%' or proname='clean_set_calendar_item_completion')
+ and has_function_privilege('anon',oid,'execute')) anonymous_learning_functions,
+ (select count(*) from pg_class where relnamespace='public'::regnamespace and relname in (select name from expected)
+ and has_table_privilege('anon',oid,'select,insert,update,delete,truncate')) anonymous_learning_tables,
+ (select count(*) from pg_class where relnamespace='public'::regnamespace and relname in (select name from expected)
+ and has_table_privilege('authenticated',oid,'truncate,references,trigger')) privileged_learning_tables,
+ coalesce(has_column_privilege('authenticated',to_regclass('public.calendar_feed_subscriptions'),'token_hash','select'),true) feed_hash_readable
 )
-select case when exists(select from missing) or without_rls<>0 or private_grants<>0
+select case when storage_total<>7 or storage_expected<>7 or anonymous_learning_functions<>0
+ or anonymous_learning_tables<>0 or privileged_learning_tables<>0 or feed_hash_readable or exists(select from missing) or without_rls<>0 or private_grants<>0
  or readonly_catalogues<>13 or legacy_view_grants<>0 or service_access<>40
  or anonymous_functions>2 or anon_grants<>0 or signed_read<>4 or service<>12 or unexpected<>0
  then 'HOLD' else 'REVIEW REQUIRED' end as disposition,
  (select array_agg(name order by name) from missing) missing_tables,
- legacy.*,additional.* from legacy cross join additional;
+ legacy.*,additional.*,protection.* from legacy cross join additional cross join protection;

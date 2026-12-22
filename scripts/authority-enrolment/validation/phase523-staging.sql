@@ -6,9 +6,9 @@ declare
 begin
  insert into auth.users(id) values(u);
  insert into public.family_profiles(id,created_by_user_id,display_name) values(f,u,'Fictional 5.2.3 rehearsal');
- insert into public.learners(id,family_id,first_name,created_by_user_id) values(l,f,'Example',u);
  perform set_config('request.jwt.claim.sub',u::text,true);
  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
+ insert into public.learners(id,family_id,first_name,created_by_user_id) values(l,f,'Example',u);
  set local role authenticated;
  insert into public.homeschool_goal_cycles(id,family_id,learner_id,goal,title,measure,strategy,started,due,total,baseline,target)
  values(e,f,l,'fictional','Example','Correct responses','Model together',current_date-10,current_date+4,10,2,8);
