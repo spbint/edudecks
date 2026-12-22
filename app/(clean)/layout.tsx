@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import React from "react";
 import { FamilyWorkspaceProvider } from "@/app/components/FamilyWorkspaceProvider";
 import CleanFamilyWorkspaceProvider from "@/app/components/clean/CleanFamilyWorkspaceProvider";
@@ -10,7 +11,9 @@ export default async function CleanRouteLayout({
 }: {
   children: React.ReactNode;
 }) {
-  await requireAuthenticatedRoute("/clean-my-day");
+  const path = (await headers()).get("x-mylearna-family-return")?.split("?")[0];
+  const destination = path === "/my-profile" || path === "/my-settings" ? path : "/clean-my-day";
+  await requireAuthenticatedRoute(destination);
 
   return (
     <FamilyWorkspaceProvider>
