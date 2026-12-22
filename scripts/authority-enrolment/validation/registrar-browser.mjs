@@ -106,6 +106,7 @@ try{
  await db.exec(sql("staging/review-options-22.sql"));
  await db.exec(sql("staging/review-evidence-23.sql"));
  await db.exec(sql("staging/review-options-24.sql"));
+ await db.exec(sql("staging/review-evidence-24.sql"));
  const org=randomUUID(),sessions=[];
  for(let n=1;n<=3;n++){
   const email='registrar'+n+'@example.test';
@@ -197,6 +198,29 @@ try{
  assert.equal(await button(peer,'Stage US-NY').count(),0);
  assert.deepEqual(errors,[]);
  console.log('PASS independent confirmation, staging, withdrawal, restaging, source quarantine');
+ // Isolated authenticated workbench reads only. Never post draft data.
+ const work=await browser.newPage({viewport:{width:390,height:860}});
+ const reads=[];
+ await work.exposeFunction("loadEvidence",async(op,args)=>{
+  assert.ok(["knowledge","surveillance"].includes(op));assert.deepEqual(args,{});reads.push(op);
+  const resp=await fetch(rest.url+"/rpc/authority_"+op,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+sessions[0].access_token},body:JSON.stringify({p_authority_id:org,p_data:{}})});
+  assert.equal(resp.status,200);return {data:await resp.json(),error:null};
+ });
+ const native=await build({stdin:{contents:`import {createRoot} from 'react-dom/client';
+ import {EvidenceWorkbench} from './app/authority-service/review/EvidenceWorkbench';
+ createRoot(document.getElementById("root")).render(<EvidenceWorkbench action={window.loadEvidence}/>);`,
+ resolveDir:dirname(fileURLToPath(import.meta.url))+'/../../..',loader:'tsx'},bundle:true,jsx:'automatic',write:false,outdir:'unused'});
+ await work.setContent('<main id="root"></main>');
+ for(const f of native.outputFiles)if(f.path.endsWith('.css'))await work.addStyleTag({content:f.text});else await work.addScriptTag({content:f.text});
+ await work.getByText("Current register loaded.").waitFor({timeout:15000});
+ await work.getByLabel('Queue').selectOption('1');
+ assert.equal(await work.getByRole('group',{name:'Publications'}).getByRole('button').count(),3);
+ await work.getByLabel('Jurisdiction',{exact:true}).selectOption('US-WI');
+ await work.locator('textarea').fill('Proposed amendment only.');await work.getByText('Save revision',{exact:true}).click();
+ await work.getByText('Revision history (1)').waitFor();
+ assert.deepEqual(reads.sort(),['knowledge','surveillance']);
+ console.log('PASS workbench with authenticated knowledge and surveillance, three holds and local draft isolation');
+ await work.close();
  // Exercise the protected surveillance RPC independently of button visibility.
  const call=async(session,data={},authority=org,expected=200)=>{
   const response=await fetch(rest.url+'/rpc/authority_surveillance',{method:'POST',

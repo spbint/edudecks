@@ -75,18 +75,20 @@ export function Surveillance({action,navigate}:{action:ReviewAction;navigate:(vi
  const shown=signals.filter(x=>filter==="all"||x.jurisdiction===filter).sort((a,b)=>
   Number(!!a.resolution)-Number(!!b.resolution)||Number(b.jurisdiction===region)-Number(a.jurisdiction===region)||
   Number(b.priority==="Priority review")-Number(a.priority==="Priority review"));
- const failed=sources.filter(issue);
+ const primary=sources.filter(x=>!x.source_id.endsWith("-P22"));
+ const failed=primary.filter(issue);
  return <div className={s.stack}>
   <section className={s.card}>
    {bar}
    <p>Daily checks in six groups · 18:17–23:17 UTC · {region??"No jurisdiction mapped"}</p>
    <div className={c.metrics}>
-    <div><strong>{sources.length-failed.length} / {sources.length}</strong>Current checks</div>
+    <div><strong>{primary.length-failed.length} / {primary.length}</strong>Original sources current</div>
     <div><strong>{failed.length}</strong>Access or freshness issues</div>
     <div><strong>{pending.length}</strong>Local edits awaiting review</div>
    </div>
    <p>Compare public sources across jurisdictions. Only a registrar in the mapped jurisdiction can record a decision for this authority.</p>
    <div className={s.actions}><button className={s.secondary} onClick={()=>navigate("assurance")}>Source register</button>
+    <button className={s.secondary} onClick={()=>navigate("workbench")}>Open evidence workbench</button>
     <button className={s.secondary} onClick={()=>navigate("changes")}>Assess impact and propose guidance</button></div>
    <p role="status">{busy?"Refreshing…":message}</p>
   </section>
@@ -236,4 +238,3 @@ function RecoveryLead({source}:{source:Source}){
   <p>This research lead does not close the monitoring failure or count as a registrar decision.</p>
  </aside>;
 }
-

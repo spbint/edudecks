@@ -27,6 +27,7 @@ import {Visits} from "./Visits";
 import {Executive} from "./Executive";
 import {Changes} from "./Changes";
 import {Surveillance,WatchNotice} from "./Surveillance";
+import {EvidenceWorkbench} from "./EvidenceWorkbench";
 import {Knowledge} from "./Knowledge";
 import {Harmonisation} from "./Harmonisation";
 import {Reporting} from "./Reporting";
@@ -369,6 +370,8 @@ export default function ReviewDesk({office,userId,peers=[],registrar=false,offic
   const [versions,saveVersions]=useState(frameworks);
   const landing=registrar?"overview":!office&&registrations?"family":"queue";
   const [view,setView]=useState(landing);
+  const [workbenchOpened,setWorkbenchOpened]=useState(false);
+  useEffect(()=>{if(view==="workbench")setWorkbenchOpened(true)},[view]);
   const [targetId,targetCase]=useState<string>();
   const [familyId,rememberFamily]=useState<string>();
   const sections=[
@@ -378,7 +381,7 @@ export default function ReviewDesk({office,userId,peers=[],registrar=false,offic
     ["queue",office?"My reviews":"Evidence requests"],
     ...(registrations?[["registrations","Registrations"],["messages","Messages"],["pathways","Exemptions & adjustments"]]:[]),
     ...(authority&&office?[["visits","Visits"]]:[]),
-    ...(registrar&&authority?[["executive","Executive intelligence"],["baseline","Universal baseline"],["knowledge","Legislative library"],["surveillance","Regulatory watch"],["changes","Legislative changes"],["reporting","Compliance reports"],["assurance","Assurance"]]:[]),
+    ...(registrar&&authority?[["executive","Executive intelligence"],["baseline","Universal baseline"],["knowledge","Legislative library"],["surveillance","Regulatory watch"],["workbench","Evidence workbench"],["changes","Legislative changes"],["reporting","Compliance reports"],["assurance","Assurance"]]:[]),
     ...(registrar?[["assign","Assignments and connections"]]:[]),
     ...(offices[0]?.admin?[["framework","Framework"]]:[]),
     ...(offices.length?[[ "staff",offices[0].admin?"Administration":"Team totals" ]]:[])
@@ -519,7 +522,7 @@ export default function ReviewDesk({office,userId,peers=[],registrar=false,offic
           navigate={(to,id)=>{rememberFamily(id);targetCase(id);if(to==="queue")void open(id);else setView(to)}}/>}
         {rows&&registrations&&view==="pathways"&&<Pathways initialId={targetId} key={authority?.id??"guardian"} action={reviewAction}/>}
         {rows&&registrations&&view==="messages"&&<Messages initialId={targetId} action={reviewAction} staff={office}/>}
-        {rows&&registrations&&view!=="family"&&view!=="mapping"&&view!=="monitoring"&&view!=="executive"&&view!=="changes"&&view!=="surveillance"&&view!=="knowledge"&&view!=="baseline"&&<Registrations key={targetId??"all"} initialId={view==="registrations"?targetId:undefined} action={reviewAction} visible={view==="registrations"} open={()=>{targetCase(undefined);setView("registrations")}}/>}
+        {rows&&registrations&&view!=="family"&&view!=="mapping"&&view!=="monitoring"&&view!=="executive"&&view!=="changes"&&view!=="workbench"&&view!=="surveillance"&&view!=="knowledge"&&view!=="baseline"&&<Registrations key={targetId??"all"} initialId={view==="registrations"?targetId:undefined} action={reviewAction} visible={view==="registrations"} open={()=>{targetCase(undefined);setView("registrations")}}/>}
         {rows&&registrar&&authority&&view==="overview"&&<WatchNotice key={authority.id} action={reviewAction} open={()=>setView("surveillance")}/> }
         {rows&&registrar&&view==="overview"&&<Overview reviewAction={reviewAction} register={home} manage={()=>setView("assign")}/>}
         {rows&&authority&&office&&view==="visits"&&<Visits name={authority.name} action={reviewAction}
@@ -527,6 +530,7 @@ export default function ReviewDesk({office,userId,peers=[],registrar=false,offic
         {rows&&registrar&&authority&&view==="executive"&&<Executive key={authority.id} action={reviewAction} peers={peers} navigate={setView}/>}
         {rows&&registrar&&authority&&view==="baseline"&&<Harmonisation key={authority.id} action={reviewAction} navigate={setView}/>}
         {rows&&registrar&&authority&&view==="knowledge"&&<Knowledge key={authority.id} action={reviewAction} watch={()=>setView("surveillance")}/>}
+        {rows&&registrar&&authority&&workbenchOpened&&<div hidden={view!=="workbench"}><EvidenceWorkbench key={authority.id} action={reviewAction}/></div>}
         {rows&&registrar&&authority&&view==="surveillance"&&<Surveillance key={authority.id} action={reviewAction} navigate={setView}/>}
         {rows&&registrar&&authority&&view==="changes"&&<Changes key={authority.id} action={reviewAction} open={()=>setView("assurance")}/> }
         {rows&&registrar&&authority&&view==="reporting"&&<Reporting name={authority.name} action={reviewAction}/> }
