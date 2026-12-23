@@ -22,8 +22,8 @@ export type DemoSectionId = DemoViewId;
 export const demoColors = {
   navy: "#0f172a",
   blue: "#2563eb",
-  green: "#16a34a",
-  orange: "#ea580c",
+  green: "#15713a",
+  orange: "#b33c06",
   purple: "#7c3aed",
   slate: "#475569",
   soft: "#f8fafc",
