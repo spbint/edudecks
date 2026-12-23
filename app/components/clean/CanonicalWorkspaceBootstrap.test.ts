@@ -38,9 +38,14 @@ describe("canonical authenticated clean workspace bootstrap", () => {
     "keeps %s on the clean workspace consumer path",
     (route, workspaceComponent) => {
       const source = readFileSync(
-        join(process.cwd(), `app/(auth)/${route}/page.tsx`),
+        join(process.cwd(), "app", route === "my-learna" ? "(my-learna-auth)" : "(auth)", route, "page.tsx"),
         "utf8",
       );
+      if (route === "my-learna") {
+        expect(source).toContain("await requireAuthenticatedRoute(");
+        expect(readFileSync(join(process.cwd(), "app/(my-learna-auth)/layout.tsx"), "utf8"))
+          .toContain("<CleanFamilyWorkspaceProvider>");
+      }
       expect(source).toContain(workspaceComponent);
       expect(source).not.toContain("CleanFamilyWorkspaceProvider");
     },
