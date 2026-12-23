@@ -98,7 +98,15 @@ function evidenceReferencesPath(row: EvidenceRow, objectPath: string) {
 
 export function createMediaManagerAdminClient() {
   const url = clean(process.env.NEXT_PUBLIC_SUPABASE_URL);
-  const serviceKey = clean(
+  // A staging media secret must never be sent to another project or used by a different branch.
+  const mediaKey = clean(process.env.MYLEARNA_STAGING_MEDIA_SECRET);
+  const mediaBranch = process.env.VERCEL_GIT_COMMIT_REF === "test/fictional-household-20261222";
+  const isolated = process.env.VERCEL_ENV === "preview" && mediaBranch
+    && url === "https://owvxggviughmpursepof.supabase.co";
+  if ((mediaKey || mediaBranch) && (!isolated || !mediaKey)) {
+    throw new Error("Staging media configuration is unavailable.");
+  }
+  const serviceKey = isolated ? mediaKey : clean(
     process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_KEY,
   );
   if (!url || !serviceKey) {
