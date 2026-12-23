@@ -50,18 +50,18 @@ describe("ordinary learner-context continuity", () => {
     expect(shellSource).toContain('searchParams.get("learner_id") || searchParams.get("learnerId")');
     expect(shellSource).toContain("workspace.learners.some((learner) => learner.id === learnerIdFromQuery)");
     expect(shellSource).toContain("buildShellLearnerHref(item.href, learnerId)");
-    expect(shellSource).toContain('buildShellLearnerHref("/my-calendar", shellLearnerId)');
+    const contextRoutes = shellSource.match(/const learnerContextNavHrefs = new Set\(\[([\s\S]*?)\]\)/)?.[1];
+    expect(contextRoutes).toContain('"/my-calendar"');
+    expect(contextRoutes).toContain('"/my-resources"');
     expect(shellSource).toContain("buildShellLearnerHref(dayNavItem.href, shellLearnerId)");
     expect(shellSource).toContain('buildShellLearnerHref("/my-portfolio", shellLearnerId)');
     expect(shellSource).toContain('buildLearnerContextHref("/my-capture?mode=quick", shellLearnerId');
     expect(shellSource).toContain('href === "/my-pathways"');
     expect(shellSource).toContain("learnerId=");
-    expect(shellSource).toContain('"/my-resources"');
     expect(shellSource).toContain('"/my-settings"');
     expect(shellSource).toContain('"/my-profile"');
     expect(shellSource).toContain('"/my-community"');
     expect(shellSource).toContain('homeHref={buildShellLearnerHref("/my-day", shellLearnerId)}');
-    expect(shellSource).toContain('buildShellLearnerHref("/my-resources", shellLearnerId)');
     expect(shellSource).toContain('buildShellLearnerHref("/my-community", shellLearnerId)');
   });
 
