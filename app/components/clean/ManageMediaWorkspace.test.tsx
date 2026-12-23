@@ -111,6 +111,19 @@ afterEach(() => {
 });
 
 describe("Manage Media workspace", () => {
+  it("shows one reassurance and recovers from a temporary outage", async () => {
+    mocks.fetch.mockResolvedValueOnce({
+      ok: false, status: 503,
+      json: async () => ({ error: "Family media is temporarily unavailable. Text learning records are unaffected." }),
+    });
+    render(<ManageMediaWorkspace />);
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(document.body.textContent?.match(/text learning records are unaffected/gi)).toHaveLength(1);
+    fireEvent.click(retry);
+    await screen.findByText("5 MB allowance");
+    expect(screen.queryByText("Media is temporarily unavailable")).toBeNull();
+  });
+
   it("shows authoritative usage, filters, largest-first ordering and year distinctions", async () => {
     render(<ManageMediaWorkspace />);
 
