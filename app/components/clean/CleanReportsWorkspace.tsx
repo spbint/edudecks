@@ -2995,13 +2995,13 @@ function CleanReportsWorkspaceBody() {
 
         {message ? (
           <section style={cardStyle}>
-            <p style={{ margin: 0, color: "#0f766e" }}>{message}</p>
+            <p role="status" style={{ margin: 0, color: "#0f766e" }}>{message}</p>
           </section>
         ) : null}
 
         {actionError ? (
           <section style={cardStyle}>
-            <p style={{ margin: 0, color: "#b91c1c" }}>{actionError}</p>
+            <p role="alert" style={{ margin: 0, color: "#b91c1c" }}>{actionError}</p>
           </section>
         ) : null}
       </div>
