@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "next build",
+    "build": "next build && npm install --prefix /tmp/qa --no-audit --no-fund --ignore-scripts @sparticuz/chromium@131.0.1 playwright-core@1.49.1 axe-core@4.10.3 && node scripts/release/qa.cjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit -p tsconfig.json",
