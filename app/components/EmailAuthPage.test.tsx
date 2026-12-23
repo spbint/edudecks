@@ -193,6 +193,48 @@ describe("EmailAuthPage OTP login", () => {
     expect(document.body.textContent).not.toContain("Token has expired");
   });
 
+  it("does not report a failed resend as delivered", async () => {
+    vi.useFakeTimers();
+    render(<EmailAuthPage mode="login" />);
+    submitEmail();
+    await act(async () => Promise.resolve());
+    await act(async () => { vi.advanceTimersByTime(60000); });
+    mocks.sendChallenge.mockRejectedValueOnce(new Error("rate limited"));
+    fireEvent.click(screen.getByRole("button", { name: "Resend code" }));
+    await act(async () => Promise.resolve());
+    expect(screen.getByRole("alert").textContent).toContain("We could not send your code");
+    expect(document.body.textContent).not.toMatch(/a new code has been sent/i);
+  });
+
+  it("keeps the same login flow for an unknown email when signup is disabled", async () => {
+    mocks.sendChallenge.mockRejectedValueOnce({code:"signup_disabled",message:"Signups not allowed for otp"});
+    render(<EmailAuthPage mode="login" />);
+    submitEmail();
+    expect(await screen.findByLabelText("Six-digit sign-in code")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("Signups not allowed");
+  });
+
+  it("rejects a used code without opening the family workspace", async () => {
+    mocks.verifyOtp.mockResolvedValueOnce({error:{code:"otp_expired"}});
+    render(<EmailAuthPage mode="signup" />);
+    submitEmail();
+    fireEvent.change(await screen.findByLabelText("Six-digit sign-in code"), {target:{value:"123456"}});
+    fireEvent.click(screen.getByRole("button",{name:"Verify code"}));
+    expect(await screen.findByText(/invalid or has expired/i)).toBeTruthy();
+    expect(mocks.replace).not.toHaveBeenCalled();
+    expect((screen.getByLabelText("Six-digit sign-in code") as HTMLInputElement).value).toBe("");
+  });
+
+  it("distinguishes a missing session from an invalid code", async () => {
+    mocks.getSession.mockResolvedValue({ data: {session:null} });
+    render(<EmailAuthPage mode="login" />);
+    submitEmail();
+    fireEvent.change(await screen.findByLabelText("Six-digit sign-in code"), {target:{value:"123456"}});
+    fireEvent.click(screen.getByRole("button",{name:"Verify code"}));
+    expect(await screen.findByText(/Your code was accepted/i)).toBeTruthy();
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
   it("enforces the resend cooldown and lets the user change email", async () => {
     vi.useFakeTimers();
     render(<EmailAuthPage mode="login" />);
