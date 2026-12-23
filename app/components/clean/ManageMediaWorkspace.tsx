@@ -78,6 +78,9 @@ export default function ManageMediaWorkspace() {
         | (FamilyMediaManagerPayload & { error?: unknown })
         | null;
       if (!response.ok || !usage || !payload) {
+        if (response.status === 503) {
+          throw new Error("We couldn’t load your files. Try again in a few minutes.");
+        }
         throw new Error(String(payload?.error ?? "Family media is temporarily unavailable."));
       }
       setState({ status: "ready", usage, payload });
