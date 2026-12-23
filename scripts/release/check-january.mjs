@@ -1,0 +1,6 @@
+import {spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+assert.equal(process.env.VERCEL_ENV,'preview');
+const v=spawnSync('node',['node_modules/vitest/vitest.mjs','run','--maxWorkers=2','--reporter=json','--outputFile=/tmp/v-results.json','EmailAuthPage','januaryFamilyEntry','authRedirect','authCallback','signup','onboarding','CanonicalWorkspaceBootstrap','PublicLaunchTruthfulness','familySettings.compatibility','familyReturnPath','billing','MediaStorageSettingsCard','setupFlow','authority-enrolment'],{env:{PATH:process.env.PATH,HOME:'/tmp',NODE_ENV:'test',CI:'true',NO_COLOR:'1'},stdio:'ignore',timeout:130000});
+const j=JSON.parse(readFileSync('/tmp/v-results.json','utf8'));console.log('JAN tests',j.numPassedTests,j.numFailedTests,j.numPendingTests);for(const x of j.testResults)if(x.status==='failed')for(const y of x.assertionResults.filter(y=>y.status==='failed'))console.log('JAN failed',x.name.split('/').pop(),y.title,y.failureMessages.join(' ').replace(/\s+/g,' ').slice(0,160));assert.equal(v.status,0);

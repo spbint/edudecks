@@ -1,3 +1,5 @@
+import { familyRegistrationOpen } from "@/lib/familyRegistration";
+import EmailAuthPage from "@/app/components/EmailAuthPage";
 import PublicSiteShell from "@/app/components/PublicSiteShell";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -6,8 +8,8 @@ import { MISSING_PUBLIC_SUPABASE_ENV_MESSAGE } from "@/lib/supabaseClient";
 import { buildPublicMetadata } from "@/app/lib/publicMetadata";
 
 export const metadata: Metadata = buildPublicMetadata({
-  title: "New Registrations Paused | MyLearna",
-  description:
+  title: familyRegistrationOpen() ? "Create a family account | MyLearna" : "New Registrations Paused | MyLearna",
+  description: familyRegistrationOpen() ? "Create a MyLearna Homeschool family account." :
     "MyLearna is temporarily pausing new account registrations while we improve the platform. Existing families can still sign in.",
   path: "/signup",
 });
@@ -25,6 +27,8 @@ export default async function SignupPage() {
       throw error;
     }
   }
+
+  if (familyRegistrationOpen()) return <EmailAuthPage mode="signup" />;
 
   return (
     <PublicSiteShell
