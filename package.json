@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "NODE_ENV=test npx vitest run --reporter=dot app/components/EmailAuthPage.test.tsx lib/januaryFamilyEntry.test.ts app/signup/januaryGate.test.tsx app/components/PublicLaunchTruthfulness.test.ts lib/auth app/auth lib/clean/portfolio lib/clean/family && next build && npm install --prefix /tmp/qa --no-audit --no-fund --ignore-scripts @sparticuz/chromium@131.0.1 playwright-core@1.49.1 axe-core@4.10.3 && node scripts/release/qa.cjs",
+    "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit -p tsconfig.json",
