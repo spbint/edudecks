@@ -55,6 +55,15 @@ describe("MyLearna Free V1 guardrails", () => {
     expect(FREE_FAMILY_PORTFOLIO_STORAGE_BYTES).toBe(5242880);
   });
 
+  it("guides families without a matching learning year while keeping uploads blocked", () => {
+    const result = getFreePortfolioStoragePresentation(
+      usage({ academicYearId: null, allowanceBytes: 0, remainingBytes: 0 }),
+    );
+    expect(result.level).toBe("full");
+    expect(result.message).toContain("My Calendar");
+    expect(result.message).not.toContain("storage is full");
+  });
+
   it("stays quiet below 70 percent storage usage", () => {
     expect(
       getFreePortfolioStoragePresentation(
