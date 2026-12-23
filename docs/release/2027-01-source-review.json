@@ -1,0 +1,227 @@
+{
+  "asOf": "2026-12-23",
+  "status": "Open for comparison only. No approval or baseline replacement.",
+  "proof": "The Hawaiʻi FAQ contains change-of-school or moving references on pages 4 and 5. The Wisconsin FAQ download contains PI-1206 and transfer terminology. The Connecticut PDF has 17 pages and references 26-37. Two fresh West Virginia PDFs had different file hashes but identical extracted text hashes across seven pages. Comparison with the previous edition remains outstanding.",
+  "evidence": [
+    "TEXTVERIFY US-CT-PA26-37-P22 [17, 33426, \"14e78ca905a902612a9310ec6d0e8ca41220fa59316ac473c78cd800db86d3ef\", \"72a5a269dd635a3e250b8435ecbec9bba3ea5b2cfa174fd9f7cfaf2420efdb75\", [\"26-37\", \"instruction\", \"assessment\", \"notice\"], [4]]",
+    "TEXTVERIFY US-HI-ASSURANCE-KB [6, 9159, \"38601f72d374acd349c6fdb54e19d965cb2b727b8621a091a7385e7962700dcd\", \"acf5a012d5f736bc36f3bea713f56f03bd6708972431a2f78c944e5828dcf6d5\", [\"4140\", \"principal\", \"instruction\", \"assessment\", \"notice\"], [4, 5]]",
+    "TEXTVERIFY US-WI-DPI-FAQ-P22 [1, 41381, \"f1fa53ba24f6000c0d48a1156007efb0cf6d3d99df945c852ba335613eb674be\", \"762e80d2db7ab3b81b4c5ef28ebd0fe2cafd4d2b98e2910d1a8ba6ac2d2a9cb4\", [\"transfer\", \"private educational\", \"pi-1206\", \"instruction\", \"assessment\", \"notice\"], [1]]",
+    "TEXTVERIFY WV-copy [7, 20909, \"2d061c1b39bc0cf01f3f508931265c7b7463fb52bfe358bca00fff1bf3fa487f\", \"88491cf88240cb9b74cbcf91c962d011171425a2d9a154fbe6f5843d1848dc6e\", [\"principal\", \"instruction\", \"assessment\", \"county\", \"notice\"], []]",
+    "TEXTVERIFY WV-repeat [7, 20909, \"a1cf8ba6a551ba25fbc1eea0ef282ede885c00898f78be74fa62200c81b92ebc\", \"88491cf88240cb9b74cbcf91c962d011171425a2d9a154fbe6f5843d1848dc6e\", [\"principal\", \"instruction\", \"assessment\", \"county\", \"notice\"], []]"
+  ],
+  "exceptions": [
+    {
+      "id": "AU-ACT-KB",
+      "version": 2,
+      "url": "https://www.act.gov.au/education-and-training/find-a-school-and-enrol/home-education-home-schooling",
+      "place": "ACT",
+      "issue": "HTTP 403",
+      "note": "The ACT government page was readable through a separate public retrieval. The automated check returned 403. Compare the registration and renewal sections manually.",
+      "comparisonSources": []
+    },
+    {
+      "id": "AU-NT-KB",
+      "version": 2,
+      "url": "https://service.nt.gov.au/services/education-training/apply-home-education",
+      "place": "Northern Territory",
+      "issue": "HTTP 403",
+      "note": "The application page opened through a separate public retrieval. Retain the official URL and check supporting material manually.",
+      "comparisonSources": []
+    },
+    {
+      "id": "AU-NT-PROGRAM-KB",
+      "version": 1,
+      "url": "https://nt.gov.au/learning/primary-and-secondary-students/home-education",
+      "place": "Northern Territory",
+      "issue": "HTTP 403",
+      "note": "The NT education page opened separately. Compare program guidance independently of the service application.",
+      "comparisonSources": []
+    },
+    {
+      "id": "AU-SA-KB",
+      "version": 2,
+      "url": "https://www.education.sa.gov.au/students/curriculum-and-learning/home-education",
+      "place": "South Australia",
+      "issue": "HTTP 403",
+      "note": "Department page opened separately. Check the application guidance against the SA portal. Keep the two sources distinct.",
+      "comparisonSources": [
+        "https://www.sa.gov.au/topics/education-and-learning/schools/alternative-schooling/home-education"
+      ]
+    },
+    {
+      "id": "AU-SA-PLAN-KB",
+      "version": 1,
+      "url": "https://www.sa.gov.au/topics/education-and-learning/schools/alternative-schooling/home-education",
+      "place": "South Australia",
+      "issue": "SA print date only. Registrar review required",
+      "note": "The stored comparison flags a print-date change. Check the full page and attachments before treating it as formatting only.",
+      "comparisonSources": []
+    },
+    {
+      "id": "AU-TAS-ASSURANCE-KB",
+      "version": 1,
+      "url": "https://oer.tas.gov.au/wp-content/uploads/2025/07/VD4228-Office-of-the-Education-Registrar_NEW-Registration_FINAL.pdf",
+      "place": "Tasmania",
+      "issue": "HTTP 403",
+      "note": "The OER guide is indexed but automated access was blocked. Obtain the current OER guide. Compare program standards with Schedule 1 and the Act. Neither replaces the guide.",
+      "comparisonSources": [
+        "https://www.legislation.tas.gov.au/view/whole/html/inforce/current/sr-2017-042",
+        "https://www.legislation.tas.gov.au/view/whole/html/inforce/current/act-2016-051"
+      ]
+    },
+    {
+      "id": "GB-NIR-KB",
+      "version": 2,
+      "url": "https://www.eani.org.uk/parents/other-help-for-parents/educating-your-child-at-home",
+      "place": "Northern Ireland",
+      "issue": "HTTP 403",
+      "note": "The Education Authority page is indexed. The Department guidance responded. Check applicability and retain the separate operational guidance.",
+      "comparisonSources": [
+        "https://www.education-ni.gov.uk/articles/elective-home-education"
+      ]
+    },
+    {
+      "id": "US-CA-KB",
+      "version": 2,
+      "url": "https://www.cde.ca.gov/SP/PS/schoolingathomefaq.asp",
+      "place": "California",
+      "issue": "Page text changed",
+      "note": "Stored excerpts show date padding and reordered trending links. The direct retry led to a firewall page. Compare the full FAQ before accepting any baseline.",
+      "comparisonSources": []
+    },
+    {
+      "id": "US-CA-ROUTE-KB",
+      "version": 1,
+      "url": "https://www.cde.ca.gov/Sp/ps/affidavit.asp",
+      "place": "California",
+      "issue": "Unlisted redirect host blocked",
+      "note": "The redirect points to a firewall notice. Do not allowlist the redirect or use its contents. Obtain the affidavit calendar from the department manually.",
+      "comparisonSources": []
+    },
+    {
+      "id": "US-CT-ROUTE-KB",
+      "version": 1,
+      "url": "https://www.cga.ct.gov/2026/act/Pa/pdf/2026PA-00037-R00HB-05468-PA.PDF",
+      "place": "Connecticut",
+      "issue": "TLS connection failed",
+      "note": "The alternate legislature PDF responded. The previous secondary TLS check matched. Compare the Act number, sections and effective dates before substituting it.",
+      "comparisonSources": [
+        "https://prdext2.cga.ct.gov/2026/ACT/PA/PDF/2026PA-00037-R00HB-05468-PA.PDF"
+      ]
+    },
+    {
+      "id": "US-DE-KB",
+      "version": 2,
+      "url": "https://education.delaware.gov/families/k12/homeschools-and-private-schools/annual-reporting/",
+      "place": "Delaware",
+      "issue": "HTTP 403",
+      "note": "Annual reporting was blocked. The accessible registration packet has a different scope. Obtain current annual reporting guidance.",
+      "comparisonSources": [
+        "https://education.delaware.gov/wp-content/uploads/2023/07/NEW-NPS-Info-Packet-updated-07102023.pdf"
+      ]
+    },
+    {
+      "id": "US-HI-FILING-KB",
+      "version": 1,
+      "url": "https://hawaiipublicschools.org/wp-content/uploads/FAQ-02-2026.pdf",
+      "place": "Hawaiʻi",
+      "issue": "HTTP 404",
+      "note": "The department’s homeschool page links to the replacement February FAQ. Check filing and change-of-school passages, including the existing page 4 citation. Preserve the old edition.",
+      "comparisonSources": [
+        "https://hawaiipublicschools.org/wp-content/uploads/FAQ-DOE-02-2026.pdf",
+        "https://hawaiipublicschools.org/enrolling-in-school/homeschool/"
+      ]
+    },
+    {
+      "id": "US-MS-KB",
+      "version": 2,
+      "url": "https://mdek12.org/ocsa/home-school/",
+      "place": "Mississippi",
+      "issue": "HTTP 403",
+      "note": "Both URL spellings returned 403. Confirm current certificate and enrolment guidance directly with the education department.",
+      "comparisonSources": []
+    },
+    {
+      "id": "US-NY-9",
+      "version": 1,
+      "url": "https://www.nysed.gov/nonpublic-schools/home-instruction",
+      "place": "New York",
+      "issue": "TLS connection failed",
+      "note": "The primary TLS check failed and the last secondary result differed. Compare the state page with the prior copy. Do not substitute city guidance.",
+      "comparisonSources": []
+    },
+    {
+      "id": "US-NY-QA-KB",
+      "version": 1,
+      "url": "https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers",
+      "place": "New York",
+      "issue": "TLS connection failed",
+      "note": "Reconcile the state question-and-answer page separately. The latest secondary comparison differed and does not establish a policy change.",
+      "comparisonSources": []
+    },
+    {
+      "id": "US-TN-KB",
+      "version": 2,
+      "url": "https://www.tn.gov/content/dam/tn/education/nonpublic/Frequently_Asked_Questions_Home_School.pdf",
+      "place": "Tennessee",
+      "issue": "HTTP 403",
+      "note": "The FAQ returned 403 to the monitor and reset the second connection. Obtain a dated department copy. Keep the independent-school requirements separate.",
+      "comparisonSources": []
+    },
+    {
+      "id": "US-TN-ROUTE-KB",
+      "version": 1,
+      "url": "https://www.tn.gov/content/dam/tn/education/nonpublic/Intent_to_Home_School_Form_updated.pdf",
+      "place": "Tennessee",
+      "issue": "HTTP 403",
+      "note": "The intent form remains indexed but could not be downloaded in the second check. Confirm revision and filing destination from a current copy.",
+      "comparisonSources": []
+    },
+    {
+      "id": "US-WI-FILING-KB",
+      "version": 1,
+      "url": "https://dpi.wi.gov/sites/default/files/imce/parental-education-options/pdf/PI-1206_sample_form.pdf",
+      "place": "Wisconsin",
+      "issue": "HTTP 404",
+      "note": "The sample PI-1206 form returned 404. The statutory criteria and reporting portal responded, but neither is a replacement form. Obtain the current sample or filing instructions.",
+      "comparisonSources": [
+        "https://docs.legis.wisconsin.gov/statutes/statutes/118/165",
+        "https://sms.dpi.wi.gov/HomeSchoolParent/"
+      ]
+    },
+    {
+      "id": "US-WI-KB",
+      "version": 2,
+      "url": "https://dpi.wi.gov/sites/default/files/imce/parental-education-options/Home-Based/home-faq-2022-9.pdf",
+      "place": "Wisconsin",
+      "issue": "HTTP 404",
+      "note": "The older PDF returned 404. The alternate DPI download and HOMER portal responded. Compare current filing, updating, late and moving instructions before replacing the PDF.",
+      "comparisonSources": [
+        "https://dpi.wi.gov/media/27643/download?inline",
+        "https://sms.dpi.wi.gov/HomeSchoolParent/"
+      ]
+    },
+    {
+      "id": "US-WV-ASSURANCE-KB",
+      "version": 1,
+      "url": "https://code.wvlegislature.gov/pdf/18-8-1/",
+      "place": "West Virginia",
+      "issue": "PDF fingerprint",
+      "note": "Two fresh PDFs had the same byte count and different digests. Compare extracted text, citations and operative dates against the prior document. Byte changes alone are inconclusive.",
+      "comparisonSources": [
+        "https://code.wvlegislature.gov/18-8-1/"
+      ]
+    },
+    {
+      "id": "US-WV-KB",
+      "version": 2,
+      "url": "https://code.wvlegislature.gov/18-8-1/",
+      "place": "West Virginia",
+      "issue": "West Virginia load time only. Registrar review required",
+      "note": "The stored excerpt changes the article load time. Check the entire legal text and linked history before resolving the alert.",
+      "comparisonSources": [
+        "https://code.wvlegislature.gov/pdf/18-8-1/"
+      ]
+    }
+  ]
+}
