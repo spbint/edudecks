@@ -22,8 +22,8 @@ export type DemoSectionId = DemoViewId;
 export const demoColors = {
   navy: "#0f172a",
   blue: "#2563eb",
-  green: "#16a34a",
-  orange: "#ea580c",
+  green: "#15713a",
+  orange: "#b33c06",
   purple: "#7c3aed",
   slate: "#475569",
   soft: "#f8fafc",
@@ -81,13 +81,23 @@ export default function DemoShell({ initialView }: { initialView?: "capture" | "
   }
 
   return (
-    <main
+    <main className="carter-demo"
       style={{
         minHeight: "100vh",
         background: "var(--ml-canvas)",
         color: demoColors.navy,
       }}
     >
+      <style>{`
+        @media (max-width: 740px) {
+          .carter-demo :where(div, section, header, article, nav, details, button) {
+            min-width: 0;
+            overflow-wrap: anywhere;
+          }
+          .carter-demo > div > header { position: static !important; }
+          .carter-demo nav[aria-label="Carter demo workspace"] > button { flex: 1 1 40%; }
+        }
+      `}</style>
       <div style={{ maxWidth: 1120, margin: "0 auto", padding: "clamp(14px, 4vw, 30px) clamp(12px, 4vw, 22px) 54px", display: "grid", gap: 16 }}>
         <header style={{ ...demoCard, padding: "14px 16px", display: "grid", gap: 14, position: "sticky", top: 0, zIndex: 10, background: "rgba(255,255,255,0.96)", backdropFilter: "blur(10px)" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>

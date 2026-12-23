@@ -48,12 +48,14 @@ function renderCard(countryCode: string | null = "AU") {
 }
 
 beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_MYLEARNA_MEDIA_CHECKOUT", "true");
   vi.stubGlobal("fetch", mocks.fetch);
   vi.stubGlobal("location", { search: "", assign: mocks.assign });
   mocks.fetch.mockResolvedValue({ ok: true, json: async () => ({ checkoutUrl: "https://checkout.stripe.test/cs-1" }) });
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   cleanup();
   vi.unstubAllGlobals();
   vi.clearAllMocks();

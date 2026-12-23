@@ -10,7 +10,11 @@ describe("authority document privacy", () => {
       expect(isAuthorityServicePath(path)).toBe(true);
     }
     for (const path of ["/authority", "/authority-service-guides", "/my-reports", "/"]) expect(isAuthorityServicePath(path)).toBe(false);
-    expect(config.matcher).toEqual(["/authority-service/:path*", "/api/authority-service/:path*"]);
+    expect(config.matcher.filter(path => !path.startsWith("/my-"))).toEqual(["/authority-service/:path*", "/api/authority-service/:path*"]);
+    expect(config.matcher).toContain("/my-profile");
+    const family = proxy(new NextRequest("https://example.org/my-profile"));
+    expect(family.headers.get("content-security-policy")).toBeNull();
+    expect(family.headers.get("x-middleware-request-x-mylearna-family-return")).toBe("/my-profile");
   });
 
   it("sends restrictive response headers and passes the same fresh nonce to the Next renderer", () => {
