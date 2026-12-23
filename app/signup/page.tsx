@@ -28,7 +28,11 @@ export default async function SignupPage() {
     }
   }
 
-  if (familyRegistrationOpen()) return <EmailAuthPage mode="signup" />;
+  const rehearsal = process.env.VERCEL_ENV === "preview"
+    && process.env.VERCEL_GIT_COMMIT_REF === "test/fictional-household-20261222"
+    && process.env.NEXT_PUBLIC_SUPABASE_URL === "https://owvxggviughmpursepof.supabase.co"
+    && Date.now() < Date.parse("2026-12-23T10:00:00Z");
+  if (rehearsal || familyRegistrationOpen()) return <EmailAuthPage mode="signup" />;
 
   return (
     <PublicSiteShell
