@@ -4,6 +4,8 @@ const pw=require('/tmp/qa/node_modules/playwright-core');
 const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','3822'],{stdio:'inherit'});
 let browser;
 (async()=>{
+process.env.AWS_EXECUTION_ENV='AWS_Lambda_nodejs20.x';
+process.env.LD_LIBRARY_PATH='/tmp/al2023/lib:'+(process.env.LD_LIBRARY_PATH||'');
 browser=await pw.chromium.launch({executablePath:await chrome.executablePath(),args:chrome.args,headless:true});
 const p=await browser.newPage();p.setDefaultTimeout(10000);
 await p.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:3822/')?r.continue():r.abort());
@@ -17,4 +19,4 @@ await p.addScriptTag({path:'/tmp/qa/node_modules/axe-core/axe.min.js'});
 const violations=await p.evaluate(async()=> (await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})).violations.map(x=>[x.id,x.nodes.length,x.nodes.slice(0,2).map(n=>[n.target,n.failureSummary.slice(0,160)])]));
 console.log('QACHECK',JSON.stringify([width,route,resp.status(),data,violations]));
 }
-})().catch(e=>{console.log('QAexception',e.message.slice(0,350));process.exitCode=1}).finally(async()=>{if(browser)await browser.close();server.kill()});
+})().catch(e=>{console.log('QAexception',e.message.slice(-1200));process.exitCode=1}).finally(async()=>{if(browser)await browser.close();server.kill()});
