@@ -8,7 +8,18 @@ process.env.AWS_EXECUTION_ENV='AWS_Lambda_nodejs20.x';
 process.env.LD_LIBRARY_PATH='/tmp/al2023/lib:'+(process.env.LD_LIBRARY_PATH||'');
 browser=await pw.chromium.launch({executablePath:await chrome.executablePath(),args:chrome.args,headless:true});
 const p=await browser.newPage();p.setDefaultTimeout(10000);
-await p.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:3822/')?r.continue():r.abort());
+let sent=0,verified=0;
+await p.route('**/*',r=>{
+ const u=new URL(r.request().url());
+ if(u.origin==='http://127.0.0.1:3822')return r.continue();
+ if(u.hostname==='owvxggviughmpursepof.supabase.co'&&u.pathname.startsWith('/auth/v1/')){
+ const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST,GET,OPTIONS'};
+ if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
+ if(u.pathname==='/auth/v1/otp'){sent++;return r.fulfill({status:200,headers,json:{}})}
+ if(u.pathname==='/auth/v1/verify'){verified++;return r.fulfill({status:403,headers,json:{error_code:'otp_expired',msg:'Token has expired or is invalid'}})}
+ }
+ return r.abort()
+});
 p.on('pageerror',e=>console.log('QAerror',e.message.slice(0,80)));
 for(const width of [375,1280,320])for(const route of ['/','/login','/signup','/privacy','/terms','/start-free','/auth/callback','/my-profile']){
 await p.setViewportSize({width,height:812});
@@ -18,5 +29,16 @@ const data=await p.evaluate(()=>({finalPath:location.pathname,overflow:document.
 await p.addScriptTag({path:'/tmp/qa/node_modules/axe-core/axe.min.js'});
 const violations=await p.evaluate(async()=> (await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}})).violations.map(x=>[x.id,x.nodes.length,x.nodes.slice(0,2).map(n=>[n.target,n.failureSummary.slice(0,160)])]));
 console.log('QACHECK',JSON.stringify([width,route,resp.status(),data,violations]));
+}
+for(const width of [320,375,1280]){
+ await p.setViewportSize({width,height:812});
+ await p.goto('http://127.0.0.1:3822/login');
+ await p.evaluate(()=>sessionStorage.clear());await p.reload();
+ await p.getByLabel('Email address',{exact:true}).fill('fictional@example.invalid');
+ await p.getByRole('button',{name:'Continue',exact:true}).click();
+ await p.getByLabel('Six-digit sign-in code').fill('123456');
+ await p.getByRole('button',{name:'Verify code'}).click();
+ await p.getByText(/invalid or has expired/i).waitFor({state:'visible'});
+ console.log('QACODE',width,sent,verified,await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth));
 }
 })().catch(e=>{console.log('QAexception',e.message.slice(-1200));process.exitCode=1}).finally(async()=>{if(browser)await browser.close();server.kill()});
