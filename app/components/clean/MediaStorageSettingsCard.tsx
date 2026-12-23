@@ -134,7 +134,8 @@ export default function MediaStorageSettingsCard({
     !currentState.usage.isCompatibilityFallback &&
     (currentState.usage.entitlementStatus === "active" ||
       currentState.usage.entitlementStatus === "grace");
-  const canPurchase = Boolean(displayCurrency) && currentState.status === "ready" && !hasCurrentEntitlement;
+  const purchasesOpen = process.env.NEXT_PUBLIC_MYLEARNA_MEDIA_CHECKOUT === "true";
+  const canPurchase = purchasesOpen && Boolean(displayCurrency) && currentState.status === "ready" && !hasCurrentEntitlement;
 
   async function beginCheckout(productKey: string) {
     if (!displayCurrency || checkoutProductKey) return;
@@ -197,6 +198,7 @@ export default function MediaStorageSettingsCard({
           <h3 style={{ margin: 0, color: "#0f172a", fontSize: 18 }}>Media storage options</h3>
           <p style={{ margin: "6px 0 0", color: "#475569", lineHeight: 1.55 }}>
             Annual family media storage is shared across every learner and follows your learning year.
+            {!purchasesOpen && " New purchases are paused. Your current storage is unchanged."}
           </p>
         </div>
         <div

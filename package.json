@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",
-    "build": "npm install --no-audit --no-fund --prefix /tmp/audit playwright-core@1.57.0 @sparticuz/chromium@143.0.4 axe-core@4.10.3 && node scripts/release/check811.mjs && next build",
+    "build": "next build && npm install --no-audit --no-fund --prefix /tmp/audit playwright-core@1.57.0 @sparticuz/chromium@143.0.4 axe-core@4.10.3 && node scripts/release/check811.mjs",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit -p tsconfig.json",

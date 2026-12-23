@@ -23,6 +23,13 @@ export async function POST(request: Request) {
     );
   }
 
+  if (process.env.NEXT_PUBLIC_MYLEARNA_MEDIA_CHECKOUT !== "true") {
+    return NextResponse.json(
+      { code: "checkout_paused", error: "New media storage purchases are paused." },
+      { status: 503, headers: { "cache-control": "no-store" } },
+    );
+  }
+
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) {
     return NextResponse.json(

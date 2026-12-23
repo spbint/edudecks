@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getUser: vi.fn(),
@@ -31,7 +31,18 @@ function request(body: Record<string, unknown>) {
 }
 
 describe("POST /api/billing/stripe/checkout", () => {
+  afterEach(() => { vi.unstubAllEnvs(); });
+
+  it("blocks checkout before contacting Stripe when purchases are paused", async () => {
+    vi.stubEnv("NEXT_PUBLIC_MYLEARNA_MEDIA_CHECKOUT", undefined);
+    const response = await POST(request({ familyId: "family-1", productKey: "MEDIA_250" }));
+    expect(response.status).toBe(503);
+    expect(mocks.createCheckout).not.toHaveBeenCalled();
+    expect(mocks.stripe).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
+    vi.stubEnv("NEXT_PUBLIC_MYLEARNA_MEDIA_CHECKOUT", "true");
     vi.clearAllMocks();
     mocks.getUser.mockResolvedValue({ id: "adult-1", email: "adult@example.com" });
     mocks.repository.mockReturnValue({});
