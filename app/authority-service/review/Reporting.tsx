@@ -1,4 +1,5 @@
 "use client";
+import {PilotSummary} from "./PilotSummary";
 import {useEffect,useState} from "react";
 import type {ReviewAction} from "../workspace";
 import {executiveCSV,type Report,type Counts,type Summary} from "../reporting";
@@ -67,6 +68,12 @@ export function Reporting({name,action}:{name:string;action:ReviewAction}){
    <div><dt>Evidence overdue</dt><dd>{c.late}</dd></div>
    <div><dt>Actions overdue</dt><dd>{c.overdue}</dd></div>
   </dl>
+  {c.suspended!==undefined&&<section className={s.card}>
+   <h2>Registration exceptions</h2>
+   <p>{c.suspended} suspended · {c.registration_closed} closed · {c.checks_open} condition checks outstanding ({c.checks_late} overdue)</p>
+   <p>Suspended and closed registrations are excluded from current approvals. Their learner files remain open for evidence and review.</p>
+  </section>}
+  <PilotSummary pilot={data.pilot}/>
   <div className={b.grid}>
    <section className={s.card}><h2>Renewal forecast</h2>
     <p>{due} expiring within 90 days · {c.filed} renewals filed · {due-c.filed} yet to file</p>

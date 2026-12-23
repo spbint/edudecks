@@ -14,10 +14,21 @@ import {FrameworkPanel} from "./FrameworkPanel";
 import {sentGuidance,type Framework} from "../framework";
 import {Overview} from "./Overview";
 import {Assurance} from "./Assurance";
+import {Configuration} from "./Configuration";
+import {Monitoring} from "./Monitoring";
 import {Workflow} from "./Workflow";
 import {CaseDesk} from "./CaseDesk";
+import {OfficerAssessment} from "./OfficerAssessment";
+import {EvidenceMap} from "./EvidenceMap";
+import {FamilyDashboard} from "./FamilyDashboard";
+import {Pathways} from "./Pathways";
 import {Messages} from "./Messages";
 import {Visits} from "./Visits";
+import {Executive} from "./Executive";
+import {Changes} from "./Changes";
+import {Surveillance,WatchNotice} from "./Surveillance";
+import {Knowledge} from "./Knowledge";
+import {Harmonisation} from "./Harmonisation";
 import {Reporting} from "./Reporting";
 import a from "./overview.module.css";
 import {Administration,type Office} from "./Administration";
@@ -160,7 +171,8 @@ function Respond({review,busy,send}:{review:Review;busy:boolean;send:Send}){
   </section>
 }
 
-function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string;due?:string};r:Review;busy:boolean;send:Send}){
+function Decision({r,busy,send,template,suggestions=[],references=[]}:{references?:string[];suggestions?:string[];template?:{focus:string;prompt:string;due?:string};r:Review;busy:boolean;send:Send}){
+  const [question,editQuestion]=useState("");
   const [number,setNumber]=useState("");
   const [problem,setProblem]=useState("");
   const [mode,setMode]=useState<"question"|"record"|null>(null);
@@ -174,7 +186,8 @@ function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string;
     try{if(action==="request")prompt=makeRequest(f)}catch(e){setProblem((e as Error).message);return}
     setProblem("");
     const label=t("finding")==="sufficient"?guidance?.sufficient:guidance?.visit;
-    const reason=(label?label+" · ":"")+t("reason");
+    const cited=f.getAll("cite").filter(v=>references.includes(String(v)));
+    const reason=(label?label+" · ":"")+t("reason")+(cited.length?"\nEvidence reviewed · "+cited.join(", "):"");
     if(action==="record"&&(!t("reason")||reason.length>1500)){setProblem("Enter a reason and keep the complete finding within 1,500 characters.");return}
     void send(action,action==="request"?{focus:t("focus"),due:t("due"),prompt}:action==="record"?{finding:t("finding"),reason}:{text:t("text")});
   }}>
@@ -192,8 +205,16 @@ function Decision({r,busy,send,template}:{template?:{focus:string;prompt:string;
      {guidance&&<p className={s.note}>Criteria from the request · {guidance.criteria}</p>}
      {problem&&<p role="alert">{problem}</p>}
      <label>Finding<select name="finding" required defaultValue=""><option value="">Choose a finding</option><option value="sufficient">Evidence sufficient{guidance?" · "+guidance.sufficient:""}</option><option value="visit">Discuss at next visit{guidance?" · "+guidance.visit:""}</option></select></label>
+     {!!references.length&&<details><summary>Cite examples in the shared finding</summary>
+      {references.map(ref=><label key={ref} className={s.check}><input type="checkbox" name="cite" value={ref}/>{ref}</label>)}
+     </details>}
      <label>Reason and next step<textarea name="reason" required rows={3} maxLength={1500}/></label><label className={s.check}><input name="confirm" type="checkbox" required/>I have reviewed the evidence and replies.</label></>:
-     <label>Your question<textarea name="text" required rows={3} maxLength={1200}/></label>}
+     <>
+      {!!suggestions.length&&<div className={s.stack}><h3>Suggested follow-up</h3>
+        <small>Choose a draft and edit before sending. Clear the field to choose a different draft.</small>
+        {suggestions.map(q=><button type="button" className={s.secondary} key={q} disabled={!!question} onClick={()=>editQuestion(q)}>{q}</button>)}
+      </div>}
+      <label>Your question<textarea name="text" value={question} onChange={e=>editQuestion(e.target.value)} required maxLength={1200} rows={4}/></label></>}
     <div className={s.actions}>{mode&&<button type="button" className={s.secondary} disabled={busy} onClick={()=>setMode(null)}>Cancel</button>}
     <button type="submit" className={s.primary} disabled={busy}>{({record:"Save outcome",question:"Send question",request:"Request evidence",reply:"Send reply"})[action]}</button></div>
   </form>
@@ -259,7 +280,7 @@ function Current({detail,send,busy,reviewAction,framework}:{framework?:Framework
       {!officer&&r.state==="asked"&&<button className={s.primary} onClick={()=>document.getElementById("reply-options")?.scrollIntoView()} type="button">Go to question and reply ↓</button>}
       {display.map(({action,role,at,version,data})=><section tabIndex={-1} className={s.card} id={officer&&version===latest?.version?"latest-response":action==="request"?"original-request":officer&&version===replies[0]?.version?"previous-response":action==="question"&&version===r.version?"reply-options":undefined} key={version}>
         {officer&&version===latest?.version&&<strong className={s.next}>Latest response · Revision {version}</strong>}
-        {action==="request"?<><h2>{data.focus} review</h2><p style={{whiteSpace:"pre-line"}}>{data.prompt}</p><small>Due {date(data.due)}</small><Checklist review={r}/></>:
+        {action==="request"?<><h2>{data.focus} review</h2><p style={{whiteSpace:"pre-line"}}>{data.prompt}</p><small>Due {date(data.due)}</small>{!officer&&<Checklist review={r}/>}</>:
         action==="submit"||(action==="reply"&&data.samples)?<><h2>{action==="reply"?"Guardian reply with evidence":""}{action==="submit"&&(officer?"Submitted evidence":"Your submitted copy")}</h2>
           <small>{sourceLabel(receipts[version]?.integrity)} · {activityTime(at)}</small>
           <h3>{action==="reply"?"Reply":"Guardian statement"}</h3><p>{data.statement||data.text}</p>{data.samples.map((x,i)=><Work key={i} sample={x}/>)}
@@ -269,7 +290,11 @@ function Current({detail,send,busy,reviewAction,framework}:{framework?:Framework
          <div className={s.message} data-role={role}><strong>{role==="officer"?"Question from the officer":"Guardian reply"}</strong><p>{data.text}</p><small>{activityTime(at)}</small></div>}
         {integrity(version)}
       </section>)}
-      {(r.state==="waiting"||r.state==="asked")&&!officer?<Respond review={r} busy={busy} send={send}/>:officer&&r.state==="done"&&!another?<button className={s.secondary} onClick={()=>start(true)}>Start another review</button>:<div id="decision" tabIndex={-1}><Decision key={JSON.stringify(template)} template={template} r={r} busy={busy} send={send}/></div>}
+      {officer&&lastRequest>0&&r.state!=="closed"&&!another&&<OfficerAssessment detail={detail} action={reviewAction}>
+        {(token,suggestions,references)=><div id="decision" tabIndex={-1}><Decision r={r} busy={busy} suggestions={suggestions} references={references}
+          send={(kind,data)=>send("assessment",{p_action:kind,p_data:data,p_token:token})}/></div>}
+      </OfficerAssessment>}
+      {officer&&lastRequest>0&&!another&&r.state!=="done"?null:(r.state==="waiting"||r.state==="asked")&&!officer?<Respond review={r} busy={busy} send={send}/>:officer&&r.state==="done"&&!another?<button className={s.secondary} onClick={()=>start(true)}>Start another review</button>:<div id="decision" tabIndex={-1}><Decision key={JSON.stringify(template)} template={template} r={r} busy={busy} send={send}/></div>}
     </div><aside className={s.stack}>
       {!officer&&r.events.some(e=>["submit","reply"].includes(e.action))&&<section className={s.card}><h2>Submission receipts</h2>
         {r.events.filter(e=>["submit","reply"].includes(e.action)).reverse().map(e=><p key={e.version}><strong>{e.action==="reply"?"Reply":"Evidence"} received · Revision {e.version}</strong><br/>{activityTime(e.at)}<br/>
@@ -339,17 +364,21 @@ function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boole
     </div></>;
 }
 
-export default function ReviewDesk({office,userId,registrar=false,offices=[],authority,picker,reviewAction,frameworks,registrations=false}:{registrations?:boolean;frameworks?:Framework[]|null;
+export default function ReviewDesk({office,userId,peers=[],registrar=false,offices=[],authority,picker,reviewAction,frameworks,registrations=false}:{peers?:Authority[];registrations?:boolean;frameworks?:Framework[]|null;
   authority?:Authority;picker?:React.ReactNode;reviewAction:ReviewAction;offices?:Office[];registrar?:boolean;office:boolean;userId:string}){
   const [versions,saveVersions]=useState(frameworks);
-  const [view,setView]=useState(registrar?"overview":"queue");
+  const landing=registrar?"overview":!office&&registrations?"family":"queue";
+  const [view,setView]=useState(landing);
+  const [targetId,targetCase]=useState<string>();
+  const [familyId,rememberFamily]=useState<string>();
   const sections=[
+    ...(landing==="family"?[["family","Family dashboard"]]:[]),
     ...(registrar?[["overview","Authority overview"]]:[]),
-    ...(authority&&office&&registrations?[["workflow","Workflow"],["cases","Learner cases"]]:[]),
+    ...(authority&&office&&registrations?[["monitoring","Monitoring & support"],["workflow","Workflow"],["cases","Learner cases"],["configuration","Configuration"]]:[]),
     ["queue",office?"My reviews":"Evidence requests"],
-    ...(registrations?[["registrations","Registrations"],["messages","Messages"]]:[]),
+    ...(registrations?[["registrations","Registrations"],["messages","Messages"],["pathways","Exemptions & adjustments"]]:[]),
     ...(authority&&office?[["visits","Visits"]]:[]),
-    ...(registrar&&authority?[["reporting","Compliance reports"],["assurance","Assurance"]]:[]),
+    ...(registrar&&authority?[["executive","Executive intelligence"],["baseline","Universal baseline"],["knowledge","Legislative library"],["surveillance","Regulatory watch"],["changes","Legislative changes"],["reporting","Compliance reports"],["assurance","Assurance"]]:[]),
     ...(registrar?[["assign","Assignments and connections"]]:[]),
     ...(offices[0]?.admin?[["framework","Framework"]]:[]),
     ...(offices.length?[[ "staff",offices[0].admin?"Administration":"Team totals" ]]:[])
@@ -441,6 +470,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
     try{
       const args={p_enrolment_id:r.id,p_version:r.version,p_key:retry.current.key};
       if(kind==="submit")await rpc("bundle",{...args,...values});
+      else if(kind==="assessment")await rpc("assessment",{...args,...values},reviewAction);
       else await rpc("write",{...args,p_action:kind,p_data:values},reviewAction);
       if(liveBackend)void fetch("/api/authority-service/notifications",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:args.p_key}),keepalive:true}).catch(()=>{});
       if(n===epoch.current){
@@ -458,7 +488,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
     if(error)setError("Unable to sign out. Return to your account and try again.");else location.replace("/authority-service/access")};
   return <div className={s.wrap}>
     <aside className={s.rail}><div><MyLearnaIdentity descriptor={false}/><strong>Governance</strong></div>
-      <nav><button className={s.active} onClick={()=>{setView(registrar?"overview":"queue");dashboard()}}>{registrar?"Authority dashboard":"Review dashboard"}</button>
+      <nav><button className={s.active} onClick={()=>{targetCase(undefined);setView(landing);dashboard()}}>{registrar?"Authority dashboard":landing==="family"?"Family dashboard":"Review dashboard"}</button>
         <a href={home}>{office?"Learner register":"My enrolments"}</a></nav>
       {!office&&<a href="/my-day">Back to My Day</a>}
       <small>Private pilot · Fictional records</small><button onClick={()=>void leave()}>Sign out</button></aside>
@@ -476,18 +506,32 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
           {registrar&&authority&&<a className={s.link} href="/authority-service/review/demo">Guided demonstration</a>}
           {registrar&&authority&&<a className={s.link} href="/authority-service/review/demo/tasmania">Tasmania pilot</a>}
           <a className={s.link} href="/authority-service/tasmania">Tasmania cases</a>
-          {sections.map(([key,label])=><button key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}
+          {sections.map(([key,label])=><button key={key} aria-pressed={view===key} onClick={()=>{targetCase(undefined);setView(key)}}>{label}</button>)}
         </nav>}
+        {rows&&authority&&office&&registrations&&view==="monitoring"&&<Monitoring key={authority.id} action={reviewAction}
+          navigate={(to,id)=>{targetCase(id);if(to==="queue"&&id)void open(id);else setView(to)}}/>}
         {rows&&authority&&office&&view==="workflow"&&<Workflow key={authority.id} action={reviewAction}
           navigate={setView} review={id=>void open(id)}/>}
         {rows&&authority&&office&&view==="cases"&&<CaseDesk rows={rows} action={reviewAction}/>}
-        {rows&&registrations&&view==="messages"&&<Messages action={reviewAction} staff={office}/>}
-        {rows&&registrations&&<Registrations action={reviewAction} visible={view==="registrations"} open={()=>setView("registrations")}/>}
+        {rows&&landing==="family"&&view==="mapping"&&targetId&&<EvidenceMap key={targetId} id={targetId} action={reviewAction}
+          back={()=>setView("family")} record={()=>{setView("family");void open(targetId)}}/>}
+        {rows&&landing==="family"&&view==="family"&&<FamilyDashboard action={reviewAction} selected={familyId} select={rememberFamily}
+          navigate={(to,id)=>{rememberFamily(id);targetCase(id);if(to==="queue")void open(id);else setView(to)}}/>}
+        {rows&&registrations&&view==="pathways"&&<Pathways initialId={targetId} key={authority?.id??"guardian"} action={reviewAction}/>}
+        {rows&&registrations&&view==="messages"&&<Messages initialId={targetId} action={reviewAction} staff={office}/>}
+        {rows&&registrations&&view!=="family"&&view!=="mapping"&&view!=="monitoring"&&view!=="executive"&&view!=="changes"&&view!=="surveillance"&&view!=="knowledge"&&view!=="baseline"&&<Registrations key={targetId??"all"} initialId={view==="registrations"?targetId:undefined} action={reviewAction} visible={view==="registrations"} open={()=>{targetCase(undefined);setView("registrations")}}/>}
+        {rows&&registrar&&authority&&view==="overview"&&<WatchNotice key={authority.id} action={reviewAction} open={()=>setView("surveillance")}/> }
         {rows&&registrar&&view==="overview"&&<Overview reviewAction={reviewAction} register={home} manage={()=>setView("assign")}/>}
         {rows&&authority&&office&&view==="visits"&&<Visits name={authority.name} action={reviewAction}
           guidance={versions?.[0]?.policy?.visit} allocate={registrar?()=>setView("assign"):undefined}/>}
+        {rows&&registrar&&authority&&view==="executive"&&<Executive key={authority.id} action={reviewAction} peers={peers} navigate={setView}/>}
+        {rows&&registrar&&authority&&view==="baseline"&&<Harmonisation key={authority.id} action={reviewAction} navigate={setView}/>}
+        {rows&&registrar&&authority&&view==="knowledge"&&<Knowledge key={authority.id} action={reviewAction} watch={()=>setView("surveillance")}/>}
+        {rows&&registrar&&authority&&view==="surveillance"&&<Surveillance key={authority.id} action={reviewAction} navigate={setView}/>}
+        {rows&&registrar&&authority&&view==="changes"&&<Changes key={authority.id} action={reviewAction} open={()=>setView("assurance")}/> }
         {rows&&registrar&&authority&&view==="reporting"&&<Reporting name={authority.name} action={reviewAction}/> }
         {rows&&registrar&&authority&&view==="assurance"&&<Assurance key={authority.id} action={reviewAction} navigate={setView}/>}
+        {rows&&authority&&(registrar||(office&&registrations))&&view==="configuration"&&<Configuration key={authority.id} action={reviewAction} open={()=>setView("assurance")}/>}
         {rows&&authority&&offices[0]?.admin&&view==="framework"&&(versions?
           <FrameworkPanel name={authority.name} versions={versions} save={saveVersions} action={reviewAction}/>:
           <p role="alert">Frameworks unavailable. Reload the page to check access.</p>)}

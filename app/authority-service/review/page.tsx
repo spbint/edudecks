@@ -51,6 +51,94 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
     if (actor.error || actor.data.user?.id!==userId) return denied;
     const membership=await db.rpc("authority_my_workspaces");
     if (membership.error || !membership.data) return denied;
+    if(op==="evidence-map"||op==="share-map"){
+      const scope=reviewScope(membership.data,authority);
+      if(authority||scope?.role!=="guardian"||typeof args.id!=="string"||!scope.ids.has(args.id))return denied;
+      if(op==="share-map"){
+        if(args.confirm!==true)return denied;
+        const result=await db.rpc("authority_share_evidence_map",{p_id:args.id,p_token:args.token,
+          p_key:args.key,p_sources:args.sources,p_statement:args.statement,p_samples:args.samples});
+        return result.error?{data:null,error:{code:result.error.code}}:{data:{version:result.data.version},error:null};
+      }
+      const {data:context,error}=await db.rpc("authority_evidence_context",{p_id:args.id});
+      if(error||!context)return denied;
+      if(context.linked===false)return {data:{linked:false},error:null};
+      if(context.review?.id!==args.id||context.review.role!=="guardian"||!context.child)return denied;
+      const samples=await db.rpc("authority_review_samples",{p_enrolment_id:args.id,p_learner_id:context.child});
+      if(samples.error||!Array.isArray(samples.data))return denied;
+      return {data:{linked:true,review:context.review,guide:context.guide,today:context.today,
+        prior:context.prior,token:context.token,entries:samples.data},error:null};
+    }
+    if(op==="family"){
+      const scope=reviewScope(membership.data,authority);
+      if(authority||scope?.role!=="guardian")return denied;
+      const result=await db.rpc("authority_family_dashboard");
+      if(result.error||result.data?.role!=="guardian"||!Array.isArray(result.data.items)||
+         !result.data.items.every((row:{file:{id:string}})=>scope.ids.has(row.file.id)))return denied;
+      return {data:result.data,error:null};
+    }
+    if(op==="pathways"){
+      const m=membership.data;
+      if(m.staff_mfa_required!==false||(authority?!m.authorities?.some((o:Authority)=>o.id===authority):!m.guardian_enrolments?.length))return denied;
+      const result=await db.rpc("authority_pathways",{p_authority_id:authority,p_id:args.id??null,p_command:args.command??"list",p_data:args.data??{}});
+      return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
+    }
+    if(op==="configuration"){
+      const m=membership.data;
+      if(!authority||m.staff_mfa_required!==false||!m.authorities?.some((o:Authority)=>o.id===authority))return denied;
+      const result=await db.rpc("authority_configuration",{p_authority_id:authority,p_command:args.command,p_data:args.data??{}});
+      return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
+    }
+    if(op==="rules"||op==="legislation"||op==="changes"||op==="surveillance"||op==="knowledge"||op==="harmonise"){
+      const m=membership.data;
+      if(!authority||m.staff_mfa_required!==false||!m.authorities?.some((o:Authority)=>o.id===authority&&o.is_registrar===true))return denied;
+      if(op==="harmonise"){
+        const result=await db.rpc("authority_harmonisation",{p_authority_id:authority,p_data:args.data??{}});
+        return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
+      }
+      if(op==="knowledge"){
+        const result=await db.rpc("authority_knowledge",{p_authority_id:authority,p_data:args.data??{}});
+        return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
+      }
+      if(op==="surveillance"){
+        const result=await db.rpc("authority_surveillance",{p_authority_id:authority,p_data:args.data??{}});
+        return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
+      }
+      if(op==="changes"){
+        const result=await db.rpc("authority_changes",{p_authority_id:authority,p_command:args.command??"list",p_data:args.data??{}});
+        return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
+      }
+      if(op==="legislation"){
+        const result=await db.rpc("authority_legislative_change",{p_authority_id:authority,p_expected:args.expected,
+          p_operation:args.operation,p_jurisdiction:args.code??null,p_source_id:args.source??null,p_version:args.version??null});
+        return result.error?denied:{data:result.data,error:null};
+      }
+      const result=await db.rpc("authority_rule_preview",{p_authority_id:authority,p_command:args.command,
+        p_profile:args.profile??null,p_revision:args.revision??null,p_day:args.day??null,p_inputs:args.inputs??{}});
+      return result.error?denied:{data:result.data,error:null};
+    }
+    if(op==="executive"){
+      const m=membership.data;
+      const authorised=(id:string)=>m.authorities?.some((o:Authority)=>o.id===id&&o.is_registrar===true);
+      if(!authority||m.staff_mfa_required!==false||!authorised(authority))return denied;
+      const format=args.format??"view";
+      const peer=args.compare;
+      if(!["view","csv","print"].includes(String(format))||
+        (peer!==undefined&&(format!=="view"||typeof peer!=="string"||peer===authority||!authorised(peer))))return denied;
+      const result=await db.rpc("authority_executive",{p_authority_id:peer??authority,p_format:format});
+      if(result.error||!result.data)return denied;
+      const {authority:name,jurisdiction,summary,today}=result.data;
+      return {data:peer?{authority:name,jurisdiction,summary,today}:result.data,error:null};
+    }
+    if(op==="monitoring"){
+      const m=membership.data;
+      const current=m.authorities?.find((o:Authority)=>o.id===authority);
+      if(!authority||!current||m.staff_mfa_required!==false||
+        (["settings","allocate"].includes(String(args.command))&&!current.is_registrar))return denied;
+      const result=await db.rpc("authority_monitoring",{p_authority_id:authority,
+        p_command:args.command??"list",p_id:args.id??null,p_data:args.data??{}});
+      return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
+    }
     if(op==="workflow"){
       const m=membership.data;
       const current=m.authorities?.find((o:Authority)=>o.id===authority);
@@ -116,7 +204,7 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
       return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
     });
   }
-  return <ReviewDesk registrations key={userId+":"+authority} userId={userId} office={!!active}
+  return <ReviewDesk peers={authorities.filter(o=>o.is_registrar&&o.id!==authority)} registrations key={userId+":"+authority} userId={userId} office={!!active}
     frameworks={Array.isArray(frameworks?.data)?frameworks.data:null} authority={active} registrar={registrar} offices={office?[office]:[]} reviewAction={reviewAction}
     picker={<WorkspacePicker authorities={authorities} selected={active?.id} userId={userId} family={family&&!!authorities.length} role={role}/>}/>;
 }
