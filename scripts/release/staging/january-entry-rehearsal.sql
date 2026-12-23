@@ -1,7 +1,7 @@
 -- Isolated staging only. Run the entire transaction including ROLLBACK.
 begin;
 do $rehearsal$
-declare u uuid:=gen_random_uuid();f uuid:=gen_random_uuid();l uuid:=gen_random_uuid();y uuid:=gen_random_uuid(); blocked boolean:=false; e uuid:=gen_random_uuid(); c_id uuid; second_user uuid:=gen_random_uuid();
+declare u uuid:=gen_random_uuid();f uuid:=gen_random_uuid();l uuid:=gen_random_uuid();y uuid:=gen_random_uuid(); blocked boolean:=false; e uuid:=gen_random_uuid(); c_id uuid; second_user uuid:=gen_random_uuid(); snapshot jsonb; restored jsonb;
 begin
 insert into auth.users(id) values(u),(second_user);
 perform set_config('request.jwt.claim.sub',u::text,true);
@@ -40,6 +40,32 @@ begin
  raise exception using errcode='P9011',message='Rehearse transaction recovery';
 exception when sqlstate 'P9011' then null;end;
 if not exists(select from public.evidence_entries where id=e and reflection='Retained after recovery') then raise exception 'Recovery failed';end if;
+reset role;
+-- Export and rehydrate only the observation created inside this transaction.
+select jsonb_build_object(
+ 'entry',to_jsonb(x),'note',to_jsonb(n),'highlight',to_jsonb(h)
+ ) into snapshot
+ from public.evidence_entries x
+ join public.evidence_entry_followups n on n.evidence_entry_id=x.id
+ join public.portfolio_highlights h on h.evidence_entry_id=x.id
+ where x.id=e and x.family_id=f and x.created_by_user_id=u;
+if snapshot is null then raise exception 'Missing rehearsal backup';end if;
+delete from public.portfolio_highlights where family_id=f and evidence_entry_id=e;
+delete from public.evidence_entry_followups where evidence_entry_id=e;
+delete from public.evidence_entries where id=e and family_id=f and created_by_user_id=u;
+if not found then raise exception 'Expected synthetic observation';end if;
+insert into public.evidence_entries select * from jsonb_populate_record(null::public.evidence_entries,snapshot->'entry');
+insert into public.evidence_entry_followups select * from jsonb_populate_record(null::public.evidence_entry_followups,snapshot->'note');
+insert into public.portfolio_highlights select * from jsonb_populate_record(null::public.portfolio_highlights,snapshot->'highlight');
+set local role authenticated;
+select jsonb_build_object(
+ 'entry',to_jsonb(x),'note',to_jsonb(n),'highlight',to_jsonb(h)
+ ) into restored
+ from public.evidence_entries x
+ join public.evidence_entry_followups n on n.evidence_entry_id=x.id
+ join public.portfolio_highlights h on h.evidence_entry_id=x.id
+ where x.id=e and x.family_id=f and x.created_by_user_id=u;
+if restored is distinct from snapshot then raise exception 'Restored evidence differs';end if;
 reset role;
 perform set_config('request.jwt.claim.sub',second_user::text,true);
 perform set_config('request.jwt.claims',jsonb_build_object('sub',second_user,'role','authenticated')::text,true);
