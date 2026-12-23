@@ -68,6 +68,15 @@ export function getFreePortfolioStoragePresentation(
 ): FreePortfolioStoragePresentation {
   if (!usage) return { level: "none", message: null };
 
+  // Both capture forms disable uploads for the blocking "full" presentation.
+  // Without a matching year the server returns zero remaining, even for a new family.
+  if (!usage.academicYearId && usage.remainingBytes <= 0) {
+    return {
+      level: "full",
+      message: "Set up a learning year in My Calendar that includes this date to add photos or files. You can still save a text learning record.",
+    };
+  }
+
   const allowanceBytes = Math.max(1, usage.allowanceBytes);
   const usedBytes = Math.max(0, usage.usedBytes + usage.reservedBytes);
   const ratio = usedBytes / allowanceBytes;
