@@ -93,6 +93,21 @@ describe("EmailAuthPage OTP login", () => {
     vi.unstubAllGlobals();
   });
 
+  it("starts a new family at Profile after successful signup verification", async () => {
+    mocks.searchParams = new URLSearchParams();
+    mocks.loadProfile.mockResolvedValue({ profile: null });
+    mocks.hasSettings.mockReturnValue(false);
+    render(<EmailAuthPage mode="signup" />);
+    submitEmail("new-family@example.invalid");
+    const field = await screen.findByLabelText("Six-digit sign-in code");
+    expect(mocks.sendChallenge).toHaveBeenCalledWith(expect.objectContaining({
+      mode: "signup", nextPath: "/my-profile", delivery: "otp-code",
+    }));
+    fireEvent.change(field, { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/my-profile"), { timeout: 3000 });
+  });
+
   it("reveals the six-digit OTP state after email submission", async () => {
     render(<EmailAuthPage mode="login" />);
     submitEmail();
