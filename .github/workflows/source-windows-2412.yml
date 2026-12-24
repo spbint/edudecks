@@ -1,0 +1,63 @@
+name: Public source Windows delivery check
+on:
+  push:
+    branches: [codex/governance-source-check-2412]
+    paths: [.github/workflows/source-windows-2412.yml]
+permissions: {}
+jobs:
+  delivery:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check publisher responses with platform trust
+        shell: pwsh
+        run: |
+          $targets=@{
+            'AU-ACT-KB'='https://www.act.gov.au/education-and-training/find-a-school-and-enrol/home-education-home-schooling'
+            'AU-NT-KB'='https://service.nt.gov.au/services/education-training/apply-home-education'
+            'AU-NT-PROGRAM-KB'='https://nt.gov.au/learning/primary-and-secondary-students/home-education'
+            'AU-SA-KB'='https://www.education.sa.gov.au/students/curriculum-and-learning/home-education'
+            'AU-SA-PLAN-KB'='https://www.sa.gov.au/topics/education-and-learning/schools/alternative-schooling/home-education'
+            'AU-TAS-ASSURANCE-KB'='https://oer.tas.gov.au/wp-content/uploads/2025/07/VD4228-Office-of-the-Education-Registrar_NEW-Registration_FINAL.pdf'
+            'GB-NIR-KB'='https://www.eani.org.uk/parents/other-help-for-parents/educating-your-child-at-home'
+            'US-DE-KB'='https://education.delaware.gov/families/k12/homeschools-and-private-schools/annual-reporting/'
+            'US-HI-FILING-KB'='https://hawaiipublicschools.org/wp-content/uploads/FAQ-02-2026.pdf'
+            'US-MS-KB'='https://mdek12.org/ocsa/home-school/'
+            'US-NY-9'='https://www.nysed.gov/nonpublic-schools/home-instruction'
+            'US-NY-QA-KB'='https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers'
+            'US-TN-KB'='https://www.tn.gov/content/dam/tn/education/nonpublic/Frequently_Asked_Questions_Home_School.pdf'
+            'US-TN-ROUTE-KB'='https://www.tn.gov/content/dam/tn/education/nonpublic/Intent_to_Home_School_Form_updated.pdf'
+            'US-WI-FILING-KB'='https://dpi.wi.gov/sites/default/files/imce/parental-education-options/pdf/PI-1206_sample_form.pdf'
+            'US-WI-KB'='https://dpi.wi.gov/sites/default/files/imce/parental-education-options/Home-Based/home-faq-2022-9.pdf'
+            'HI-FAQ'='https://hawaiipublicschools.org/wp-content/uploads/FAQ-DOE-02-2026.pdf'
+            'MS-WWW'='https://www.mdek12.org/ocsa/home-school/'
+            'TN-FAQ'='https://www.tn.gov/content/dam/tn/education/nonpublic/Home_School_FAQ.pdf'
+          }
+          $handler=[System.Net.Http.HttpClientHandler]::new()
+          $handler.AllowAutoRedirect=$false
+          $handler.UseCookies=$false
+          $client=[System.Net.Http.HttpClient]::new($handler)
+          $client.MaxResponseContentBufferSize=8000000
+          $client.Timeout=[TimeSpan]::FromSeconds(12)
+          function HashBytes([byte[]]$b){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($b)).ToLowerInvariant()}
+          foreach ($k in $targets.Keys) {
+            try {
+              $res=$client.GetAsync($targets[$k]).GetAwaiter().GetResult()
+              $status=[int]$res.StatusCode
+              if ($status -ne 200) {Write-Output "SOURCE24 $k $status http";continue}
+              $b=$res.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult()
+              $s=[Text.Encoding]::UTF8.GetString($b)
+              $kind='check'
+              $body='-'
+              if($s.StartsWith('%PDF-') -and $s.Contains('%%EOF')){$kind='pdf'}
+              if($res.Content.Headers.ContentType.MediaType -eq 'text/html'){
+                $t=($s -replace '(?is)<(script|style)\b[^>]*>.*?</\1>',' ' -replace '<[^>]*>',' ' -replace '\s+',' ').Trim()
+                if($t.Length -gt 350 -and $t -match 'educat|school|instruction|learning' -and $t -notmatch 'access denied|just a moment|page not found|verify you are human'){
+                  $kind='html'
+                  $body=HashBytes ([Text.Encoding]::UTF8.GetBytes($t))
+                }
+              }
+              Write-Output "SOURCE24 $k $status $kind $($b.Length) $(HashBytes $b) $body"
+            }catch{Write-Output "SOURCE24 $k 0 unavailable"}
+          }
+          $client.Dispose()
