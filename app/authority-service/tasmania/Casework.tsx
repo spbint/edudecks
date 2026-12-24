@@ -1,5 +1,5 @@
 "use client";
-import {useState,useEffect,useRef,type FormEvent} from "react";
+import {useState,useEffect,useRef,type ReactNode,type FormEvent} from "react";
 import s from "../review/demo/demo.module.css";
 import a from "./cases.module.css";
 
@@ -65,7 +65,7 @@ function wording(e:Entry){
   ...Object.entries(d).map(([k,v])=>(names[k]??k)+" — "+(k==="decision"?outcomes[v]??v:v)),
   ["conditional","refuse"].includes(d.decision)?"Review information · Verify section 79, Tribunal instructions and applicable time limits before any operational use.":""].filter(Boolean).join("\n");
 }
-export default function Casework({run,initial}:{run:Run;initial:Item[]|null}){
+export default function Casework({run,initial,children}:{run:Run;initial:Item[]|null;children?:ReactNode}){
  const [items,list]=useState(initial);
  const [file,set]=useState<FileData|null>(null);
  const [op,choose]=useState("");
@@ -121,6 +121,7 @@ export default function Casework({run,initial}:{run:Run;initial:Item[]|null}){
   <div className={s.hero}><div><small>TASMANIA · PRIVATE PILOT</small>
    <h1>{active?role[active.role]+" workspace":"Applications and referrals"}</h1>
    <p>Fictional records only. Saved actions persist. Notices stay in the pilot inbox.</p></div></div>
+  {!file&&children}
   <p role="status">{busy?"Checking case access…":message}</p>
   {!file&&items&&<section className={s.panel}><h2>Assigned cases · {items.length}</h2>
    {!items.length&&<p>No eligible cases. Only explicitly enabled fictional enrolments appear here. Council access opens on referral and ends after advice.</p>}
