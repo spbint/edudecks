@@ -85,7 +85,7 @@ export default function TermsPage() {
       heroText="MyLearna helps homeschooling families plan learning, capture evidence, prepare reports, and build learning records with more confidence. These terms explain the practical ground rules for using the platform during early access."
       heroBadges={["Early access", "Family responsibility", "Community standards", "Reporting boundaries"]}
       heroMicrocopy={
-        <span>
+        <span style={{ color: "#475569" }}>
           Last updated May 11, 2026. Questions can be sent to{" "}
           <a
             href="mailto:hello@mylearna.com"
