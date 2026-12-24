@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks=vi.hoisted(() => ({rpc:vi.fn(),invite:vi.fn(),otp:vi.fn()}));
 vi.mock("server-only",()=>({}));
 vi.mock("@supabase/supabase-js",()=>({
@@ -9,7 +9,21 @@ const email="guardian@example.org";
 const invitationToken="b".repeat(64);
 
 describe("authority account mail",()=>{
-  beforeEach(()=>{vi.resetAllMocks();mocks.otp.mockResolvedValue({error:null});mocks.invite.mockResolvedValue({error:null});});
+  afterEach(() => vi.unstubAllEnvs());
+  beforeEach(()=>{
+    vi.stubEnv("VERCEL_GIT_COMMIT_REF","test-mail");
+    vi.stubEnv("AUTHORITY_PILOT_MAIL_SECRET",undefined);
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL","https://mock.example.invalid");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY","mock-anon");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY","mock-service");
+    vi.resetAllMocks();mocks.otp.mockResolvedValue({error:null});mocks.invite.mockResolvedValue({error:null});});
+  it("keeps incomplete pilot previews closed",async()=>{
+    vi.stubEnv("VERCEL_GIT_COMMIT_REF","codex/authority-led-enrolment");
+    await expect(dispatchAuthorityMail({email,invitationToken})).rejects.toThrow("Authority pilot mail is not configured.");
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.invite).not.toHaveBeenCalled();
+    expect(mocks.otp).not.toHaveBeenCalled();
+  });
   it("uses an authority invitation only for a reserved, nominated new identity", async()=>{
     mocks.rpc.mockResolvedValue({data:"invite",error:null});
     await dispatchAuthorityMail({email,invitationToken});

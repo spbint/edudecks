@@ -121,7 +121,7 @@ export default function PrivacyPage() {
       heroText="MyLearna helps homeschooling families plan learning, capture evidence, prepare reports, and build learning records with more confidence. This page explains, in plain language, how information is handled during early access."
       heroBadges={["Early access", "Family records", "Community guidance", "No data selling"]}
       heroMicrocopy={
-        <span>
+        <span style={{ color: "#475569" }}>
           Last updated May 12, 2026. Questions can be sent to{" "}
           <a
             href="mailto:hello@mylearna.com"
@@ -132,11 +132,11 @@ export default function PrivacyPage() {
           .
         </span>
       }
-      primaryCta={{ label: "Start free", href: "/start-free?source=privacy-primary" }}
+      primaryCta={{ label: "Explore the demo", href: "/demo?source=privacy-primary" }}
       secondaryCta={{ label: "Contact", href: "/contact" }}
       headerAction={{ label: "Sign in", href: "/login" }}
-      headerPrimaryAction={{ label: "Start free", href: "/start-free?source=privacy-header" }}
-      footerPrimaryCta={{ label: "Start free", href: "/start-free?source=privacy-footer" }}
+      headerPrimaryAction={{ label: "Explore the demo", href: "/demo?source=privacy-header" }}
+      footerPrimaryCta={{ label: "Explore the demo", href: "/demo?source=privacy-footer" }}
       footerSecondaryCta={{ label: "Contact", href: "/contact" }}
       compactHero
     >

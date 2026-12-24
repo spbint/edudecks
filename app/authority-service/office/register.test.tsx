@@ -36,7 +36,7 @@ it("keeps the server form inert, then submits private details through the hydrat
   const submitEvent = new Event("submit", { bubbles: true, cancelable: true });
   fireEvent(form, submitEvent);
   expect(submitEvent.defaultPrevented).toBe(true);
-  await waitFor(() => expect(open).toHaveBeenCalledWith("district", "Learner A", "guardian@example.test", expect.any(String), false));
+  await waitFor(() => expect(open).toHaveBeenCalledWith("district", "Learner A", "guardian@example.test", expect.any(String), false, undefined));
   expect(await screen.findByText("Activation link ready.")).toBeTruthy();
   expect(refresh).toHaveBeenCalledOnce();
 });

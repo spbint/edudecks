@@ -11,7 +11,7 @@ type Entry={seq:number;action:Command;actor?:string;capacity:Role;occurred:strin
  deadline:string|null;valid_until:string|null;framework:number|null;authority_name:string;learner:string};
 type RecordView={history:Entry[];role:Role;reference:string};
 const labels:Record<Command,string>={
- apply:"Learning plan and registration request",renew:"Progress and proposed learning plan",
+ verify:"Evidence checked and reasons the conditions are met",apply:"Learning plan and registration request",renew:"Progress and proposed learning plan",
  approve:"Reasons for approval and next steps",conditional:"Reasons for the decision and next steps",
  intervene:"What must the family address?",respond:"How have you addressed the request?",resolve:"Resolution and next steps"
 };
@@ -44,7 +44,7 @@ function EventList({record}:{record:RecordView}){
     <small>#{e.seq} · {e.capacity} · {new Date(e.occurred).toLocaleString("en-AU",{timeZone:"UTC"})} UTC{e.framework?" · Framework v"+e.framework:""}</small>
     <p>{e.message}</p>
     {e.conditions&&<p><b>Conditions</b> · {e.conditions}</p>}
-    {e.deadline&&<p>Response due {dateLabel(e.deadline)}</p>}
+    {e.deadline&&<p>{e.action==="conditional"?"Condition check due":"Response due"} {dateLabel(e.deadline)}</p>}
     {e.valid_until&&<><p>Valid through {dateLabel(e.valid_until)}</p>
       <button className={s.link} onClick={()=>show(e)}>View decision letter · #{e.seq}</button></>}
     {e.actor&&<details><summary>Audit details</summary><small>Actor ID · {e.actor}</small><small>Enrolment · {record.reference}</small></details>}
@@ -140,11 +140,12 @@ export function Registrations({action,visible,open}:{action:ReviewAction;visible
  const matches=groups[filter].filter(f=>(f.name+" "+f.authority).toLowerCase().includes(query.trim().toLowerCase()));
  return <>
   <div className={s.title}><div><h1>Registrations</h1><p>Fictional records only · Dates use UTC · Reminders appear here from 30 days before expiry.</p></div>
-    <button className={s.link} disabled={busy} onClick={()=>{show(null);say("");reload(v=>v+1)}}>{file?"Back to registrations":"Refresh"}</button></div>
+    <button className={s.link} disabled={busy} onClick={()=>{show(null);set(null);say("");reload(v=>v+1)}}>{file?"Back to registrations":"Refresh"}</button></div>
   {note&&<p role="status" className={s.note}>{note}</p>}
   {file&&record?<div className={s.columns}><section className={s.card}>
     <h2>{file.name}</h2><small>{file.authority}</small>
     <p>{status(file,data.today)}{file.expiry?" · Valid through "+dateLabel(file.expiry):""}</p>
+    {file.check_due&&<p className={a.warning}>Condition check due {dateLabel(file.check_due)}. A registrar must verify the conditions before deciding a renewal.</p>}
     {file.intervention&&<p className={a.warning}>{file.intervention==="respond"?"Response received":"Intervention open"} · Due {dateLabel(file.deadline!)}</p>}
     <FileActions key={file.id+":"+record.history.length} file={file} role={data.role} today={data.today} busy={busy} submit={(c,v)=>void run(file,c,v)}/>
   </section><EventList record={record}/></div>:

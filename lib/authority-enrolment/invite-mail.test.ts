@@ -37,3 +37,35 @@ it("never asserts delivery after provider failure",async()=>{
   request.mockRejectedValueOnce(new Error("transport failed"));
   expect(await sendInvitation(invitation,[row])).toBe("unconfirmed");
 });
+
+it.each([-1, 0, 1])("checks matching expiry at offset %i ms", async offset => {
+  const now = Date.parse("2027-01-01T00:00:00Z");
+  const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+  try {
+    const request = setup();
+    const expires_at = new Date(now + offset).toISOString();
+    const result = await sendInvitation({...invitation, expires_at}, [{...row, expires_at}]);
+    expect(result).toBe(offset > 0 ? "accepted" : "unavailable");
+    expect(request).toHaveBeenCalledTimes(offset > 0 ? 1 : 0);
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+it("keeps the retry key stable and changes it for a replacement invitation", async () => {
+  const request = setup();
+  request.mockImplementation(() => Promise.resolve(Response.json({id:"fictional"})));
+  for (const token of [invitation.invitation_token, invitation.invitation_token, "b".repeat(64)]) {
+    await sendInvitation({...invitation, invitation_token:token}, [row]);
+  }
+  const keys = request.mock.calls.map(call => call[1].headers["Idempotency-Key"]);
+  expect(keys).toHaveLength(3);
+  expect(keys[0]).toEqual(keys[1]);
+  expect(keys[0]).not.toEqual(keys[2]);
+});
+
+it("requires a receipt even when the provider returns HTTP 200", async () => {
+  const request = setup();
+  request.mockResolvedValueOnce(Response.json({}));
+  expect(await sendInvitation(invitation, [row])).toBe("unconfirmed");
+});

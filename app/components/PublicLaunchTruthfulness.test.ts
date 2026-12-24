@@ -61,7 +61,7 @@ describe("public launch truthfulness", () => {
     const paused = read("app/signup/page.tsx");
     expect(paused).toContain("New registrations are temporarily paused");
     expect(paused).toContain('redirect("/my-profile")');
-    expect(paused).not.toContain('mode="signup"');
+    expect(paused).toContain('if (familyRegistrationOpen()) return <EmailAuthPage mode="signup" />');
     expect(paused).toContain('href: "/login"');
     expect(read("app/login/page.tsx")).toContain('<EmailAuthPage mode="login"');
     expect(read("lib/authMagicLink.ts")).toContain('shouldCreateUser = input.mode === "signup"');

@@ -1,5 +1,6 @@
 "use client";
 
+import { ReportActionFeedback } from "./ReportActionFeedback";
 import LearningRecordReview from "./LearningRecordReview";
 import { reflectionKeys, isReportReflection } from "@/lib/clean/reports/reflections";
 import Link from "next/link";
@@ -2993,17 +2994,7 @@ function CleanReportsWorkspaceBody() {
           </section>
         ) : null}
 
-        {message ? (
-          <section style={cardStyle}>
-            <p style={{ margin: 0, color: "#0f766e" }}>{message}</p>
-          </section>
-        ) : null}
-
-        {actionError ? (
-          <section style={cardStyle}>
-            <p style={{ margin: 0, color: "#b91c1c" }}>{actionError}</p>
-          </section>
-        ) : null}
+        <ReportActionFeedback message={message} actionError={actionError} cardStyle={cardStyle} />
       </div>
 
       {pendingReportAction ? (
