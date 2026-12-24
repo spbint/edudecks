@@ -510,7 +510,7 @@ function CleanProfileWorkspaceBody() {
     if (!workspace.profile) return;
 
     const confirmed = window.confirm(
-      "Delete this learner? This may also remove this learner's programs, calendar items, evidence, portfolio highlights, and reports. This cannot be undone.",
+      "Delete this learner? Save copies first. Linked evidence, portfolio highlights and reports may be permanently lost. Family files, plans and calendar items may remain. For a full deletion request, cancel and email hello@mylearna.com. This cannot be undone.",
     );
 
     if (!confirmed) return;
@@ -526,7 +526,7 @@ function CleanProfileWorkspaceBody() {
         setEditingLearnerId(null);
         setEditingLearnerDraft(null);
       }
-      setMessage("Learner deleted.");
+      setMessage("Learner profile deleted. Some family records and files may remain. Contact hello@mylearna.com to request a full review.");
       await workspace.reload();
       requestCoachStateRefresh("learner-deleted", { refreshAlreadyApplied: true });
     } catch (nextError) {

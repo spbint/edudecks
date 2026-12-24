@@ -36,7 +36,7 @@ const sections = [
   ],
   [
     "Keeping, exporting and deleting records",
-    "Keep your own copy of important work. Download reports and save original files before removing a learner. A report may omit files or notes you did not select. Deleting a learner in My Profile can permanently remove linked planning, evidence and reports.",
+    "Keep your own copy of important work. Download reports and save original files before removing a learner. A report may omit files or notes you did not select. Deleting a learner in My Profile can permanently remove linked evidence, portfolio highlights and reports. Some family media, plans and calendar entries can remain without the learner link. Some linked records can prevent deletion. Contact us for a full review.",
     "To close an account or request deletion, email us from the account address. We will check authority, explain what can be removed and tell you about any records kept for a legal, security or dispute purpose. Closing an account and deleting a learner are different actions.",
     "The proposed approach is to remove or de-identify information once it is no longer needed, subject to lawful retention. Backup copies may remain until rotation. Support mail, technical logs and backups have separate lifetimes. Exact periods are pending review."
   ],

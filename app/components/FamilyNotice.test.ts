@@ -30,3 +30,10 @@ it("keeps the draft and family protections visible",()=>{
   for(const term of ["Australian Consumer Law","statutory reminders","separate choice","closure"]) expect(read("app/terms/page.tsx")).toContain(term);
   expect(read("app/components/EmailAuthPage.tsx")).toContain("Privacy, access and complaints");
 });
+it("explains partial learner removal before confirmation",()=>{
+ const profile=read("app/components/clean/CleanProfileWorkspace.tsx");
+ const warning=profile.indexOf("Family files, plans and calendar items may remain");
+ expect(warning).toBeGreaterThan(0);
+ expect(warning).toBeLessThan(profile.indexOf("await deleteCleanLearner("));
+ expect(read("app/privacy/page.tsx")).toContain("can remain without the learner link");
+});
