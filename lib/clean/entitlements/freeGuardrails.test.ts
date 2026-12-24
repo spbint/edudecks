@@ -28,6 +28,13 @@ function usage(overrides: Partial<FreePortfolioStorageUsage>): FreePortfolioStor
 }
 
 describe("MyLearna Free V1 guardrails", () => {
+  it("distinguishes unavailable uploads from used-up storage", () => {
+    const result = getFreePortfolioStoragePresentation(usage({ allowanceBytes: 0, remainingBytes: 0 }));
+    expect(result.level).toBe("full");
+    expect(result.message).toContain("uploads are unavailable");
+    expect(result.message).not.toContain("storage is full");
+  });
+
   it.each([
     [0, true],
     [1, true],

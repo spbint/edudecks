@@ -77,6 +77,13 @@ export function getFreePortfolioStoragePresentation(
     };
   }
 
+  if (usage.allowanceBytes === 0 && usage.remainingBytes === 0) {
+    return {
+      level: "full",
+      message: "Photo and file uploads are unavailable for this learning year. You can still save text learning records.",
+    };
+  }
+
   const allowanceBytes = Math.max(1, usage.allowanceBytes);
   const usedBytes = Math.max(0, usage.usedBytes + usage.reservedBytes);
   const ratio = usedBytes / allowanceBytes;
