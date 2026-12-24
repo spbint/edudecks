@@ -27,3 +27,9 @@ describe.each([false, true])("paused registration, mobile=%s", (compact) => {
     expect(html).toContain("sign-in codes");
   });
 });
+
+it("keeps the legacy registration redirect metadata accurate during the pause", async () => {
+  const { metadata } = await import("../start-free/layout");
+  expect(metadata.title).toBe("Registration status | MyLearna Homeschool");
+  expect(metadata.description).not.toMatch(/create a free|start free/i);
+});
