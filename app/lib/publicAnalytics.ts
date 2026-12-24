@@ -1,4 +1,4 @@
-import { trackProductEvent } from "@/lib/clean/analytics/productAnalytics";
+import { optionalFamilyAnalytics, trackProductEvent } from "@/lib/clean/analytics/productAnalytics";
 
 export type PublicTrafficSource =
   | "chatgpt"
@@ -143,7 +143,7 @@ export function trackPublicAcquisitionEvent(
   context: PublicResourceContext = {},
 ) {
   if (typeof window === "undefined") return;
-  if (!isPublicRoute(pathname)) return;
+  if (!optionalFamilyAnalytics() || !isPublicRoute(pathname)) return;
 
   const params = new URLSearchParams(window.location.search);
   const source = params.get("source") || params.get("utm_source");

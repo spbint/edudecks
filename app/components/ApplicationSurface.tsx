@@ -5,13 +5,9 @@ import { usePathname } from "next/navigation";
 import { privateLearningPath } from "@/lib/clean/privateLearningPath";
 import { isAuthorityServicePath } from "@/lib/authority-enrolment/privacy";
 import { AuthUserProvider } from "@/app/components/AuthUserProvider";
-import GoogleAnalyticsPageTracker from "@/app/components/GoogleAnalyticsPageTracker";
-import PwaAnalyticsProvider from "@/app/components/clean/analytics/PwaAnalyticsProvider";
-import GoogleAdsTag from "@/app/components/GoogleAdsTag";
-import MetaPixel from "@/app/components/MetaPixel";
 import { GuidanceProvider } from "@/app/components/clean/guidance/GuidanceProvider";
 
-const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "G-4MRBYZENKS";
+
 
 export default function ApplicationSurface({
   children,
@@ -34,40 +30,7 @@ export default function ApplicationSurface({
 
   return (
     <>
-      {boundary==="public"&&<>
-      {structuredData}
-      <script
-        async
-        src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-      />
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            window.gtag = gtag;
-            gtag('js', new Date());
-            gtag('consent', 'default', {
-              analytics_storage: 'granted',
-              ad_storage: 'denied',
-              ad_user_data: 'denied',
-              ad_personalization: 'denied'
-            });
-            gtag('config', '${GA_MEASUREMENT_ID}', {
-              anonymize_ip: true,
-              allow_google_signals: false,
-              allow_ad_personalization_signals: false
-            });
-          `,
-        }}
-      />
-      <GoogleAnalyticsPageTracker />
-      <PwaAnalyticsProvider />
-      <GoogleAdsTag />
-      <Suspense fallback={null}>
-        <MetaPixel />
-      </Suspense>
-      </>}
+      {boundary==="public" && structuredData}
       <AuthUserProvider>
         <GuidanceProvider>
           <Suspense fallback={<div />}>{children}</Suspense>

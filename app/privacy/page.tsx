@@ -1,345 +1,52 @@
-import type { CSSProperties } from "react";
-import type { Metadata } from "next";
-import Link from "next/link";
-import PublicSiteShell from "@/app/components/PublicSiteShell";
+import FamilyNotice from "@/app/components/FamilyNotice";
 import { buildPublicMetadata } from "@/app/lib/publicMetadata";
 
-export const metadata: Metadata = buildPublicMetadata({
-  title: "Privacy Policy | MyLearna",
-  description:
-    "Plain-language privacy policy for MyLearna, covering family learning records, community content, Google Analytics, and the services used to run the platform.",
-  path: "/privacy",
-});
+export const metadata = { ...buildPublicMetadata({title:"Privacy Policy | MyLearna", description:"A guide for Australian families to what MyLearna collects, who can see it and how to ask for help.", path:"/privacy"}), robots:{index:false,follow:false} };
 
-const INFO_CATEGORIES = [
-  {
-    title: "Optional purchases and support",
-    text: "If you buy storage, we use the family account reference, learning year, storage option, amount, currency, transaction references and payment status to apply the allowance and handle support or refunds. Please keep card details and children’s records out of support emails.",
-  },
-  {
-    title: "Account setup details",
-    text: "When you start an account, we may store basic setup details such as your name, email address, country or region, and number of children so My Profile and My Settings can be easier to complete.",
-  },
-  {
-    title: "Account and sign-in information",
-    text: "We may store your email address and the authentication details needed to help you sign in and manage your account.",
-  },
-  {
-    title: "Information entered by families",
-    text: "This can include learner names or details, programs, planning and calendar items, learning captures, portfolio selections, and reports or other outputs you create in MyLearna.",
-  },
-  {
-    title: "Community content",
-    text: "If you use Community features, we may store posts, replies, suggestions, and other feedback you choose to share there.",
-  },
-  {
-    title: "Technical and usage information",
-    text: "Like most online services, we may receive routine hosting logs, basic service diagnostics, and browser or device metadata that our providers collect to keep the platform running.",
-  },
-] as const;
+const sections = [
+  [
+    "For parents and young people",
+    "MyLearna helps an adult organise learning at home. A parent or guardian can record what a child learnt and choose work for a family report. If you are a young person, ask your trusted adult to show you what they saved. You can ask us about your information or tell us if something feels wrong.",
+    "Adults should explain what they record in language the learner understands. Involve them in decisions, respect their capacity to make their own choices and obtain any permission needed. Leave out medical histories, diagnoses, identity documents and information about other children."
+  ],
+  [
+    "Account and sign-in information",
+    "We collect your email, account identifier, authentication and session information to send codes, sign you in, protect the account and investigate misuse. For new families, your Australian state or territory helps determine eligibility. Without these details we cannot set up the account. The fictional demo works without registration.",
+    "Your browser may keep session information, setup choices and preferences. Use a private device when possible and sign out on shared devices. Clearing browser data can remove local preferences but does not delete your account."
+  ],
+  [
+    "Learning records and choices",
+    "We receive details you enter about your family and learners, learning years, plans, notes, dates, work samples, attachments, selections and report history. We use these to display your calendar, organise evidence and produce reports you request. A family member may provide information about a learner.",
+    "Use the minimum detail needed. A first name or nickname can be enough for a private note. A photo is optional. Check backgrounds and file details for names or locations. Leaving out an attachment means it will not appear in the record."
+  ],
+  [
+    "Who can see a record",
+    "Private evidence is for your family workspace. People with authorised access may see it. Service providers and authorised support staff may need limited access to operate, secure or troubleshoot the service. We may also disclose information where required or authorised by law.",
+    "Saving a note does not send it to an education authority. Check the recipient and contents before sharing a link or PDF. Someone who receives a copy may keep it. Where Community is available, posts and replies can be seen by other members. Keep learner information out of posts."
+  ],
+  [
+    "Support and technical information",
+    "Emailing support shares your address, message and any attachments. We use these to respond and resolve the issue. Page reports include the category, message, page area and time, without an automatic reply address. Email us separately if you want a reply.",
+    "Hosting and error logs may include an IP address, device or browser details, request paths, times and error information. We use these to diagnose failures and keep the service working. This preview disables the optional Google Analytics, Google Ads, Meta Pixel and PostHog tracking integrations."
+  ],
+  [
+    "Service providers and overseas handling",
+    "Supabase provides authentication, database and file storage. Vercel hosts the application. Resend delivers service emails. Google Workspace handles support correspondence. Sentry can process technical errors where enabled.",
+    "The fictional staging database is in Singapore. Resend stores email data in the United States. Hosting, diagnostics and support may involve further overseas processing. These staging details do not establish where every live family record would be processed. We will identify the expected destinations before opening registration."
+  ],
+  [
+    "Keeping, exporting and deleting records",
+    "Keep your own copy of important work. Download reports and save original files before removing a learner. A report may omit files or notes you did not select. Deleting a learner in My Profile can permanently remove linked planning, evidence and reports.",
+    "To close an account or request deletion, email us from the account address. We will check authority, explain what can be removed and tell you about any records kept for a legal, security or dispute purpose. Closing an account and deleting a learner are different actions.",
+    "The proposed approach is to remove or de-identify information once it is no longer needed, subject to lawful retention. Backup copies may remain until rotation. Support mail, technical logs and backups have separate lifetimes. Exact periods are pending review."
+  ],
+  [
+    "Access, correction and privacy complaints",
+    "You can review family records in the app. Email hello@mylearna.com to request access, a correction, a copy or a deletion, or to raise a concern. A young person can also contact us directly. Tell us the outcome you want. We may need to verify your identity and authority before disclosing information.",
+    "We will acknowledge the complaint, investigate, explain the result and any next steps, and give reasons if we cannot fulfil a request where permitted. If unresolved, you may be able to complain to the Office of the Australian Information Commissioner at www.oaic.gov.au."
+  ]
+];
 
-const USES = [
-  "to create accounts and make first setup easier",
-  "to create and secure accounts",
-  "to store and show your family learning records inside the product",
-  "to provide Community features and respond to feedback",
-  "to send transactional or sign-in emails",
-  "to troubleshoot issues, keep the service operating, and improve the platform over time",
-] as const;
-
-const SERVICES = [
-  {
-    name: "Supabase",
-    text: "used for authentication and database services",
-  },
-  {
-    name: "Vercel",
-    text: "used for hosting and deployment",
-  },
-  {
-    name: "Resend",
-    text: "used for transactional and authentication email delivery",
-  },
-  {
-    name: "Google Workspace",
-    text: "used for human contact email handling",
-  },
-  {
-    name: "Google Analytics",
-    text: "used for basic website usage analytics such as page views and referral sources",
-  },
-  {
-    name: "Meta Pixel",
-    text: "used on public pages to understand visits and measure account signup effectiveness",
-  },
-] as const;
-
-const sectionStyle: CSSProperties = {
-  background: "#ffffff",
-  border: "1px solid #e5e7eb",
-  borderRadius: 20,
-  padding: 24,
-  boxShadow: "0 10px 30px rgba(15,23,42,0.04)",
-};
-
-const sectionTitleStyle: CSSProperties = {
-  margin: 0,
-  fontSize: 24,
-  lineHeight: 1.15,
-  fontWeight: 900,
-  color: "#0f172a",
-};
-
-const paragraphStyle: CSSProperties = {
-  margin: 0,
-  fontSize: 15,
-  lineHeight: 1.75,
-  color: "#334155",
-};
-
-const smallLabelStyle: CSSProperties = {
-  margin: 0,
-  fontSize: 12,
-  lineHeight: 1.2,
-  fontWeight: 800,
-  letterSpacing: "0.12em",
-  textTransform: "uppercase",
-  color: "#64748b",
-};
-
-const listStyle: CSSProperties = {
-  margin: 0,
-  paddingLeft: 20,
-  display: "grid",
-  gap: 10,
-  color: "#334155",
-  fontSize: 15,
-  lineHeight: 1.7,
-};
-
-export default function PrivacyPage() {
-  return (
-    <PublicSiteShell
-      title="MyLearna"
-      heroTitle="Privacy Policy"
-      heroText="MyLearna helps homeschooling families plan learning, capture evidence, prepare reports, and build learning records with more confidence. This page explains, in plain language, how information is handled during early access."
-      heroBadges={["Early access", "Family records", "Community guidance", "No data selling"]}
-      heroMicrocopy={
-        <span style={{ color: "#475569" }}>
-          Last updated May 12, 2026. Questions can be sent to{" "}
-          <a
-            href="mailto:hello@mylearna.com"
-            style={{ color: "#2563eb", fontWeight: 800, textDecoration: "none" }}
-          >
-            hello@mylearna.com
-          </a>
-          .
-        </span>
-      }
-      primaryCta={{ label: "Explore the demo", href: "/demo?source=privacy-primary" }}
-      secondaryCta={{ label: "Contact", href: "/contact" }}
-      headerAction={{ label: "Sign in", href: "/login" }}
-      headerPrimaryAction={{ label: "Explore the demo", href: "/demo?source=privacy-header" }}
-      footerPrimaryCta={{ label: "Explore the demo", href: "/demo?source=privacy-footer" }}
-      footerSecondaryCta={{ label: "Contact", href: "/contact" }}
-      compactHero
-    >
-      <div style={{ display: "grid", gap: 20, marginBottom: 24 }}>
-        <section style={sectionStyle}>
-          <div style={{ display: "grid", gap: 12 }}>
-            <p style={smallLabelStyle}>What this policy covers</p>
-            <h2 style={sectionTitleStyle}>A practical overview for early-access families</h2>
-            <p style={paragraphStyle}>
-              MyLearna is built to support private family learning records. Most of the
-              information in the product comes directly from what families choose to add,
-              and we use that information to operate the platform and improve it over time.
-            </p>
-            <p style={paragraphStyle}>
-              MyLearna is currently in early access, so features and workflows may evolve as
-              we learn from real family use. If that changes how information is handled, this
-              page will be updated.
-            </p>
-          </div>
-        </section>
-
-        <section style={sectionStyle}>
-          <div style={{ display: "grid", gap: 16 }}>
-            <div style={{ display: "grid", gap: 8 }}>
-              <p style={smallLabelStyle}>Information we may collect</p>
-              <h2 style={sectionTitleStyle}>Information categories</h2>
-            </div>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                gap: 14,
-              }}
-            >
-              {INFO_CATEGORIES.map((item) => (
-                <div
-                  key={item.title}
-                  style={{
-                    border: "1px solid #e5e7eb",
-                    borderRadius: 16,
-                    padding: 18,
-                    background: "#f8fafc",
-                    display: "grid",
-                    gap: 10,
-                  }}
-                >
-                  <h3
-                    style={{
-                      margin: 0,
-                      fontSize: 17,
-                      lineHeight: 1.3,
-                      fontWeight: 900,
-                      color: "#0f172a",
-                    }}
-                  >
-                    {item.title}
-                  </h3>
-                  <p style={paragraphStyle}>{item.text}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-            gap: 20,
-          }}
-        >
-          <section style={sectionStyle}>
-            <div style={{ display: "grid", gap: 12 }}>
-              <p style={smallLabelStyle}>How information is used</p>
-              <h2 style={sectionTitleStyle}>We use information to run MyLearna</h2>
-              <ul style={listStyle}>
-                {USES.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-              <p style={paragraphStyle}>
-                MyLearna does not sell personal data. Information is used to operate,
-                support, and improve the platform.
-              </p>
-            </div>
-          </section>
-
-          <section style={sectionStyle}>
-            <div style={{ display: "grid", gap: 12 }}>
-              <p style={smallLabelStyle}>Community and family safety</p>
-              <h2 style={sectionTitleStyle}>Private records and public discussion are different</h2>
-              <p style={paragraphStyle}>
-                MyLearna is intended for private family learning records. Community areas are
-                better used for discussion, suggestions, and general support than for detailed
-                personal records.
-              </p>
-              <p style={paragraphStyle}>
-                Please avoid posting children&apos;s full names, private records, addresses,
-                health information, or other sensitive personal information in Community.
-                Community posts may be visible to authenticated users inside Community.
-              </p>
-            </div>
-          </section>
-        </section>
-
-        <section style={sectionStyle}>
-          <div style={{ display: "grid", gap: 16 }}>
-            <div style={{ display: "grid", gap: 8 }}>
-              <p style={smallLabelStyle}>Services used to run the platform</p>
-              <h2 style={sectionTitleStyle}>Current providers</h2>
-            </div>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                gap: 14,
-              }}
-            >
-              {SERVICES.map((service) => (
-                <div
-                  key={service.name}
-                  style={{
-                    border: "1px solid #dbeafe",
-                    borderRadius: 16,
-                    padding: 18,
-                    background: "linear-gradient(180deg, #f8fbff 0%, #ffffff 100%)",
-                    display: "grid",
-                    gap: 8,
-                  }}
-                >
-                  <h3
-                    style={{
-                      margin: 0,
-                      fontSize: 17,
-                      lineHeight: 1.3,
-                      fontWeight: 900,
-                      color: "#0f172a",
-                    }}
-                  >
-                    {service.name}
-                  </h3>
-                  <p style={paragraphStyle}>{service.text}</p>
-                </div>
-              ))}
-            </div>
-            <p style={paragraphStyle}>
-              We use Google Analytics in a minimal way to understand basic website usage,
-              such as page visits and how people found MyLearna. We do not use it for ads
-              personalization, remarketing, or session replay.
-            </p>
-            <p style={paragraphStyle}>
-              We may use marketing analytics tools, such as Meta Pixel, on public pages to
-              understand visits and sign-ups. We do not use these tools to track children&apos;s
-              learning records, portfolio evidence, assessment responses or authenticated
-              homeschool content.
-            </p>
-            <p style={paragraphStyle}>
-              We use product analytics inside MyLearna to understand which features are used
-              and where families may need support. We avoid sending children&apos;s learning
-              content, evidence text, report text, assessment answers or uploaded files to
-              analytics tools.
-            </p>
-          </div>
-        </section>
-
-        <section
-          style={{
-            ...sectionStyle,
-            background: "linear-gradient(180deg, #f8fbff 0%, #ffffff 100%)",
-            border: "1px solid #dbeafe",
-          }}
-        >
-          <div style={{ display: "grid", gap: 12 }}>
-            <p style={smallLabelStyle}>Questions and contact</p>
-            <h2 style={sectionTitleStyle}>How to reach us</h2>
-            <p style={paragraphStyle}>
-              If you have a privacy question, need help with your account, or want to raise a
-              concern about information in MyLearna, email{" "}
-              <a
-                href="mailto:hello@mylearna.com"
-                style={{ color: "#2563eb", fontWeight: 800, textDecoration: "none" }}
-              >
-                hello@mylearna.com
-              </a>
-              .
-            </p>
-            <p style={paragraphStyle}>
-              You can also use the{" "}
-              <Link
-                href="/contact"
-                style={{ color: "#2563eb", fontWeight: 800, textDecoration: "none" }}
-              >
-                contact page
-              </Link>{" "}
-              if you want to get in touch through the site.
-            </p>
-          </div>
-        </section>
-      </div>
-    </PublicSiteShell>
-  );
+export default function Page(){
+  return <FamilyNotice title="Privacy Policy" intro="A guide for Australian families to what MyLearna collects, who can see it and how to ask for help." privacy={true} sections={sections}/>;
 }

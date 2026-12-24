@@ -1157,6 +1157,10 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
       >
         {introNotice}
       </div>
+      {!codeEntryActive && <p style={{lineHeight:1.6,color:"#334155",fontSize:15}}>
+        MyLearna uses your email to manage access and send sign-in messages. Without it you cannot sign in. Our account and email providers may process data overseas.{" "}
+        <a href="/privacy" target="_blank" rel="noreferrer" style={{textDecoration:"underline",color:"#174f74"}}>Privacy, access and complaints (new tab)</a>
+      </p>}
       {isSignup && !codeEntryActive && (
         <div style={{ marginBottom: 16 }}>
           <label htmlFor="au-region" style={labelStyle()}>Australian state or territory</label>
@@ -1172,7 +1176,7 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
             {region === "outside" ? "New family accounts are currently limited to Australia. Existing families can still sign in."
               : "Choose the state or territory where your family lives to continue."}
           </p>
-          <Link href="/terms">Terms of use</Link> · <Link href="/privacy">Privacy policy</Link>
+          <p style={{lineHeight:1.6}}>For adult parents and guardians. MyLearna uses your state or territory to check Australian eligibility. Without it, we cannot create a family account. Please read the <a href="/terms" target="_blank" rel="noreferrer" style={{textDecoration:"underline"}}>Terms of Use (new tab)</a> before continuing.</p>
         </div>
       )}
 

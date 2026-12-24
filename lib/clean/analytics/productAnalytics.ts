@@ -122,8 +122,11 @@ function isBrowser() {
   return typeof window !== "undefined";
 }
 
+// The AU family candidate uses essential operational diagnostics only.
+export function optionalFamilyAnalytics(): boolean { return false; }
+
 function isConfigured() {
-  return Boolean(POSTHOG_KEY && POSTHOG_HOST);
+  return optionalFamilyAnalytics() && Boolean(POSTHOG_KEY && POSTHOG_HOST);
 }
 
 export function getProductViewportCategory(
@@ -253,7 +256,7 @@ export function resetProductAnalyticsIdentity() {
 }
 
 export function identifyProductUser(userId: string | null | undefined, safeProperties: ProductAnalyticsProperties = {}) {
-  if (!userId || !isBrowser() || privateLearningPath(window.location.pathname)) return;
+  if (!optionalFamilyAnalytics() || !userId || !isBrowser() || privateLearningPath(window.location.pathname)) return;
   posthogCapture(
     "$identify",
     safeProperties,
