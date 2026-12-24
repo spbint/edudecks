@@ -1467,7 +1467,7 @@ function CleanReportsWorkspaceBody() {
           <button {...actionProps} onClick={() => void handleUpdateReportStatus(selectedReport, "draft")}>Continue report</button>
         ) : null;
       case "download_report":
-        return <button {...actionProps} onClick={openPreview}>Download report PDF</button>;
+        return <button {...actionProps} onClick={openPreview}>Go to PDF review</button>;
       case "preview_report":
         return <button {...actionProps} onClick={openPreview}>Preview report</button>;
       default:
@@ -2546,42 +2546,17 @@ function CleanReportsWorkspaceBody() {
                     title={selectedReport.status === "ready" ? "Download report PDF" : "Prepare report PDF"}
                     helperText={
                       selectedReport.status === "ready"
-                        ? "Download the finished learning record here. Output history stays available if you need it."
+                        ? "Use the review panel to download a copy. Output history stays available."
                         : "Preview the learning record, then download the PDF when you are ready."
                     }
                     completionTone={step3Tone}
                     completionText={step3Text}
                     emphasis={selectedReport.status === "ready" || reportCanMoveToOutput}
-                    action={
-                      selectedReport.status !== "ready" && reportCanPreview ? (
-                        <button type="button" style={buttonStyle} onClick={openPreview}>
-                          Preview learning record
-                        </button>
-                      ) : undefined
-                    }
-                    secondaryAction={
-                      selectedReport.status === "ready" ? (
-                        <button
-                          type="button"
-                          style={{
-                            ...buttonStyle,
-                          }}
-                          onClick={openPreview}
-                          disabled={submitting || !reportCanMoveToOutput}
-                        >
-                          {submitting ? "Preparing PDF..." : "Download report PDF"}
-                        </button>
-                      ) : reportCanMoveToOutput ? (
-                        <button
-                          type="button"
-                          style={successButtonStyle}
-                          onClick={openPreview}
-                          disabled={submitting}
-                        >
-                          {submitting ? "Preparing PDF..." : "Download report PDF"}
-                        </button>
-                      ) : undefined
-                    }
+                    action={reportCanPreview || reportCanMoveToOutput || selectedReport.status === "ready" ? (
+                      <button type="button" style={buttonStyle} onClick={openPreview} disabled={submitting}>
+                        Go to PDF review
+                      </button>
+                    ) : undefined}
                   >
                     <div style={helperCardStyle}>
                       <strong style={{ color: "#0f172a" }}>
@@ -2593,9 +2568,9 @@ function CleanReportsWorkspaceBody() {
                       </strong>
                       <p style={{ margin: 0, color: "#475569", lineHeight: 1.6 }}>
                         {selectedReport.status === "ready"
-                          ? "Download it here, or return the report to draft if you need more edits."
+                          ? "In the review panel, choose Download reviewed PDF. If the preview is closed, choose Preview final PDF first."
                           : reportCanMoveToOutput
-                            ? "Use the preview one last time if you want, then download the report PDF."
+                            ? "Choose Preview final PDF in the review panel, then Download reviewed PDF."
                             : "Choose the learner and report period first, then return here to move into output."}
                       </p>
                     </div>
@@ -2604,7 +2579,7 @@ function CleanReportsWorkspaceBody() {
                         stepId="reports"
                         nextHref={buildOutputsHref(selectedReport)}
                         label="Open output history"
-                        helperText="You can download the PDF here. Output history remains available if you need it."
+                        helperText="Download a copy from the review panel. Output history remains available."
                       />
                     ) : null}
                   </ReportBuildStepCard>
@@ -2733,7 +2708,7 @@ function CleanReportsWorkspaceBody() {
                           onClick={openPreview}
                           disabled={submitting}
                         >
-                          {submitting ? "Preparing PDF..." : "Download report PDF"}
+                          Go to PDF review
                         </button>
                       ) : reportCanPreview ? (
                         <button type="button" style={buttonStyle} onClick={openPreview}>
@@ -2775,7 +2750,7 @@ function CleanReportsWorkspaceBody() {
                           onClick={openPreview}
                           disabled={submitting}
                         >
-                          {submitting ? "Preparing PDF..." : "Download report PDF"}
+                          Go to PDF review
                         </button>
                       ) : null}
 

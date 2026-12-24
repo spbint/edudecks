@@ -975,7 +975,7 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
   const introNotice = emailDelivery === "magic-link" ? magicIntroNotice : "No password needed. Enter the code from your email here in MyLearna.";
   const emailLinkHelperText = emailDelivery === "magic-link" ? magicEmailLinkHelperText : "Enter the code from your email here in MyLearna.";
   const alternatePrompt = isSignup ? "Already have an account?" : "New to MyLearna?";
-  const alternateLabel = isSignup ? "Sign in" : "Create an account";
+  const alternateLabel = isSignup ? "Sign in" : familyRegistrationOpen() ? "Create an account" : "See registration dates";
   const footerPrimary = isSignup
     ? { label: "Back to signup", href: "/signup" }
     : { label: "Back to login", href: "/login" };
