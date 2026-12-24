@@ -1402,6 +1402,12 @@ export default function CleanCommunityWorkspace() {
             </div>
             <div style={{ display: "grid", gap: 8 }}>
               <h1 style={{ margin: 0, fontSize: 32, color: "#0f172a" }}>MyLearna Community</h1>
+              <aside aria-label="Family help" style={{padding:16,background:"#eff6ff",color:"#17204b",borderRadius:14,lineHeight:1.6}}>
+                <strong>Need help with your account?</strong>
+                <p style={{margin:"6px 0"}}>Other members can read community posts. Please keep names, learning records and sign-in details out of discussions.</p>
+                <a style={{color:"#1d4ed8",textDecoration:"underline"}} href="/get-started#help">Read family help</a>
+                {" or "}<a style={{color:"#1d4ed8",textDecoration:"underline"}} href="/contact">contact MyLearna directly</a>.
+              </aside>
               <p style={{ margin: 0, color: "#475569", fontSize: 16, lineHeight: 1.7 }}>
                 A calm forum for homeschool families to ask questions, share resources, talk
                 about planning and reporting, and help shape MyLearna.
@@ -1419,8 +1425,7 @@ export default function CleanCommunityWorkspace() {
                   fontWeight: 700,
                 }}
               >
-                Starter discussions are included to help early-access families begin the
-                conversation. Add your own experience, question, or suggestion.
+                Starter discussions are examples. You can add your own experience, question or suggestion.
               </p>
               <div>
                 <button type="button" onClick={focusStartDiscussion} style={buttonStyle}>
@@ -2624,6 +2629,7 @@ export default function CleanCommunityWorkspace() {
 
                 <label style={{ display: "grid", gap: 6 }}>
                   <span style={{ color: "#0f172a", fontSize: 13, fontWeight: 700 }}>Title</span>
+                  <span style={{color:"#475569",lineHeight:1.5}}>This is a community post. Leave out personal details.</span>
                   <input
                     ref={threadTitleInputRef}
                     value={threadTitle}

@@ -108,7 +108,7 @@ export default function DemoShell({ initialView }: { initialView?: "capture" | "
             </div>
           </div>
           <div role="note" style={{ border: "1px solid #bfdbfe", borderRadius: 12, background: "#f8fbff", padding: "10px 12px", color: "#1e40af", fontSize: 13, lineHeight: 1.45 }}>
-            You&apos;re exploring a fictional family. Changes stay in this browser and are not saved.
+            You&apos;re exploring a fictional family. Changes stay in this browser and are not saved. Some examples use US school terms. <a href="/get-started" style={{textDecoration:"underline",color:"inherit"}}>See the Australian family guide</a>.
           </div>
           <DemoNavigation activeView={state.activeView} onNavigate={navigate} />
         </header>
@@ -165,7 +165,7 @@ export default function DemoShell({ initialView }: { initialView?: "capture" | "
           <summary style={{ cursor: "pointer", fontWeight: 900 }}>Explore more of the Carter demo</summary>
           <div style={{ display: "grid", gap: 16, marginTop: 16 }}>
             <p style={{ margin: 0, color: demoColors.slate, lineHeight: 1.55 }}>
-              Browse the wider fictional Calendar, Pathways, My Data and sample Outputs experience after trying the guided flow.
+              Explore sample timetables, pathways and reports. Some preview tools are not available in family accounts.
             </p>
             <DemoCalendar onNext={() => navigate("today")} />
             <DemoPathways onNext={() => navigate("capture")} />

@@ -15,6 +15,8 @@ const steps = [
 
 const questions = [
   ["Can we start without a timetable?", "Yes. Once you have a family profile and learner, try one text note. You can set up dates and a usual week later."],
+  ["What if our week changes?", "My Day shows the plan for a date. On Deck holds ideas you want to return to. In Recover my week, choose Keep in focus for unfinished learning you still want to do. Your calendar stays as it was."],
+  ["How do I find a missing note?", "In My Portfolio, check the learner and date filters. In My Reports, also check the reporting period and which entries are selected. Check the saved record before entering it again."],
   ["What if several children learn together?", "In Quick Capture, check every learner who took part before saving. If their learning differed, write separate notes to describe what each child did."],
   ["Why is a photo unavailable?", "Check that the observation date falls within a saved learning year, then check media storage in My Settings. You can still save a text note. Avoid deleting evidence to free up space."],
   ["What if the email code does not arrive?", "Check the email address and junk folder. Use the newest code on the original sign-in screen. Never send a code to support."],
