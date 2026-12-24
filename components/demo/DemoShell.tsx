@@ -61,7 +61,7 @@ export const demoSecondaryButton: React.CSSProperties = {
   border: "1px solid #cbd5e1",
 };
 
-export default function DemoShell({ initialView }: { initialView?: "capture" | "portfolio" } = {}) {
+export default function DemoShell({ initialView }: { initialView?: "capture" | "portfolio" | "report" } = {}) {
   const [state, dispatch] = useReducer(demoReducer, { ...initialDemoState, activeView: initialView ?? initialDemoState.activeView });
   const [showEntryChoice, setShowEntryChoice] = useState(!initialView);
   const reportModel = useMemo(() => buildDemoReportViewModel(state), [state]);

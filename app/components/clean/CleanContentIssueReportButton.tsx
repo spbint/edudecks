@@ -1,5 +1,7 @@
 "use client";
 
+import { supportArea } from "@/lib/clean/supportPage";
+
 import { useState } from "react";
 import type React from "react";
 import {
@@ -57,20 +59,6 @@ const QUESTION_REPORT_OPTIONS: Array<{ value: ContentIssueType; label: string }>
   { value: "other", label: "Other" },
 ];
 
-function getSourceUrl() {
-  if (typeof window === "undefined") return "";
-  return window.location.href;
-}
-
-function getRoute() {
-  if (typeof window === "undefined") return "";
-  return `${window.location.pathname}${window.location.search}`;
-}
-
-function getUserAgent() {
-  if (typeof navigator === "undefined") return "";
-  return navigator.userAgent;
-}
 
 function getModeLabel(mode: ContentIssueReportMode) {
   if (mode === "practice") return "Practise";
@@ -90,8 +78,7 @@ export default function CleanContentIssueReportButton({
   function getReportContext() {
     return {
       Mode: getModeLabel(context.mode),
-      Route: getRoute(),
-      URL: getSourceUrl(),
+      Route: supportArea(window.location.pathname),
       "Step ID": context.pathwayStepId,
       "Step key": context.stepKey,
       "Step title": context.stepTitle,
@@ -103,7 +90,6 @@ export default function CleanContentIssueReportButton({
       "Practice depth": context.practiceDepth,
       "Assessment depth": context.assessmentDepth,
       Timestamp: new Date().toISOString(),
-      Browser: getUserAgent(),
     };
   }
 

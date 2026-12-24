@@ -1,5 +1,7 @@
 "use client";
 
+import { supportArea } from "@/lib/clean/supportPage";
+
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import ReportProblemDialog from "@/app/components/clean/feedback/ReportProblemDialog";
@@ -45,20 +47,6 @@ function getFeedbackPage(pathname: string) {
   );
 }
 
-function getSourceUrl() {
-  if (typeof window === "undefined") return "";
-  return window.location.href;
-}
-
-function getRoute(pathname: string) {
-  if (typeof window === "undefined") return pathname;
-  return `${window.location.pathname}${window.location.search}`;
-}
-
-function getUserAgent() {
-  if (typeof navigator === "undefined") return "";
-  return navigator.userAgent;
-}
 
 export default function CleanPageFeedbackWidget() {
   const pathname = usePathname();
@@ -85,11 +73,8 @@ export default function CleanPageFeedbackWidget() {
 
   function getReportContext() {
     return {
-      Page: page?.title,
-      Route: getRoute(pathname),
-      URL: getSourceUrl(),
+      Route: supportArea(pathname),
       Timestamp: new Date().toISOString(),
-      Browser: getUserAgent(),
     };
   }
 

@@ -1,3 +1,4 @@
+import { supportArea } from "@/lib/clean/supportPage";
 import { NextResponse } from "next/server";
 import {
   sendSupportReportEmail,
@@ -8,8 +9,6 @@ import {
 export const runtime = "nodejs";
 
 const MAX_MESSAGE_LENGTH = 2000;
-const MAX_CONTEXT_KEYS = 40;
-const MAX_CONTEXT_VALUE_LENGTH = 500;
 
 function safe(value: unknown) {
   return String(value ?? "").trim();
@@ -20,19 +19,9 @@ function isReportType(value: unknown): value is SupportReportType {
 }
 
 function normalizeContext(value: unknown) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) {
-    return {};
-  }
-
-  return Object.fromEntries(
-    Object.entries(value as Record<string, unknown>)
-      .slice(0, MAX_CONTEXT_KEYS)
-      .map(([key, entryValue]) => [
-        safe(key).slice(0, 80),
-        safe(entryValue).slice(0, MAX_CONTEXT_VALUE_LENGTH),
-      ])
-      .filter(([key, entryValue]) => key && entryValue),
-  );
+  const context = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  const area = supportArea(context.Route);
+  return { Route: area, Timestamp: new Date().toISOString() };
 }
 
 export async function POST(request: Request) {

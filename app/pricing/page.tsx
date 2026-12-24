@@ -90,7 +90,7 @@ export default function PricingPage() {
             Optional media storage
           </div>
           <p style={{ margin: 0, fontSize: 14, color: "#475569", lineHeight: 1.6 }}>
-            Need more room for photos? Where available, choose a larger family allowance for one learning year with a one-time payment. Check your family’s media storage settings for availability and the current price before you pay.
+            New storage purchases are paused. The comparison below is an estimate only. Text notes and basic reports remain available if your media allowance runs out.
           </p>
           <p style={{ margin: "12px 0 0", fontWeight: 700, color: "#17204b" }}>
             {options.map(tier => tier.allowanceLabel).join(" · ")}

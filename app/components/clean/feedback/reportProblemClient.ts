@@ -1,3 +1,5 @@
+import { supportArea } from "@/lib/clean/supportPage";
+
 export type ReportProblemType = "question" | "page";
 
 export type ReportProblemPayload = {
@@ -17,9 +19,9 @@ export type ReportProblemResult =
     };
 
 const CONFIGURATION_ERROR_MESSAGE =
-  "Email reporting is not configured yet. Please contact support@mylearna.com.";
+  "Your message was not sent. Please email hello@mylearna.com without private details.";
 const GENERIC_ERROR_MESSAGE =
-  "Sorry, we could not send the report. Please try again.";
+  "We could not confirm delivery. Your text is still here. Try again or email hello@mylearna.com.";
 
 export async function submitReportProblem(
   payload: ReportProblemPayload,
@@ -30,7 +32,7 @@ export async function submitReportProblem(
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, context: { Route: supportArea(payload.context?.Route) } }),
     });
 
     const body = (await response.json().catch(() => ({}))) as {

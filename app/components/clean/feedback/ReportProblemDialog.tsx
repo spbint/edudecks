@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type React from "react";
 import {
   submitReportProblem,
@@ -21,18 +21,12 @@ type ReportProblemDialogProps = {
 
 const MAX_MESSAGE_LENGTH = 2000;
 
-const overlayStyle: React.CSSProperties = {
-  position: "fixed",
-  inset: 0,
-  zIndex: 90,
-  background: "rgba(15,23,42,0.34)",
-  display: "grid",
-  placeItems: "center",
-  padding: 14,
-};
-
 const dialogStyle: React.CSSProperties = {
-  width: "min(100%, 520px)",
+  width: "min(calc(100% - 24px), 520px)",
+  maxHeight: "calc(100dvh - 24px)",
+  overflowY: "auto",
+  boxSizing: "border-box",
+  gridTemplateColumns: "minmax(0, 1fr)",
   border: "1px solid #E7EAF2",
   borderRadius: 20,
   background: "#FFFFFF",
@@ -43,10 +37,11 @@ const dialogStyle: React.CSSProperties = {
 };
 
 const fieldStyle: React.CSSProperties = {
+  minWidth: 0, width: "100%", boxSizing: "border-box", fontSize: 16,
   border: "1px solid #CBD5E1",
   borderRadius: 12,
   padding: "10px 12px",
-  font: "inherit",
+  fontFamily: "inherit",
   color: "#17204B",
   background: "#FFFFFF",
 };
@@ -57,6 +52,7 @@ const primaryButtonStyle: React.CSSProperties = {
   color: "#FFFFFF",
   borderRadius: 12,
   padding: "10px 14px",
+  minHeight: 44,
   fontSize: 14,
   fontWeight: 650,
   cursor: "pointer",
@@ -91,29 +87,30 @@ export default function ReportProblemDialog({
   >("idle");
   const [statusMessage, setStatusMessage] = useState("");
 
+  const dialog = useRef<HTMLDialogElement>(null);
+  const attempt = useRef(0);
   useEffect(() => {
-    if (!open) return;
+    const el = dialog.current;
+    if (!open || !el) return;
+    const trigger = document.activeElement;
+    el.showModal();
+    return () => {
+      attempt.current++;
+      el.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    };
+  }, [open]);
 
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setCategory(defaultCategory);
-        setMessage("");
-        setCompany("");
-        setSubmitState("idle");
-        setStatusMessage("");
-        onClose();
-      }
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [defaultCategory, onClose, open]);
+  useEffect(() => {
+    if (submitState === "sent") dialog.current?.querySelector("button")?.focus();
+  }, [submitState]);
 
   if (!open) return null;
 
   const reportSent = submitState === "sent";
 
   function closeDialog() {
+    attempt.current++;
     setCategory(defaultCategory);
     setMessage("");
     setCompany("");
@@ -127,6 +124,7 @@ export default function ReportProblemDialog({
     if (!trimmedMessage) {
       setSubmitState("failed");
       setStatusMessage("Tell us what you noticed before sending.");
+      dialog.current?.querySelector("textarea")?.focus();
       return;
     }
 
@@ -141,7 +139,9 @@ export default function ReportProblemDialog({
       company,
     };
 
+    const key = ++attempt.current;
     const result = await submitReportProblem(payload);
+    if (attempt.current !== key) return;
 
     if (!result.ok) {
       setSubmitState("failed");
@@ -154,13 +154,12 @@ export default function ReportProblemDialog({
   }
 
   return (
-    <div role="presentation" style={overlayStyle} onClick={closeDialog}>
-      <div
-        role="dialog"
+    <dialog ref={dialog} onCancel={event => { event.preventDefault(); closeDialog(); }}
+        aria-describedby="report-problem-privacy"
         aria-modal="true"
         aria-labelledby="report-problem-title"
         style={dialogStyle}
-        onClick={(event) => event.stopPropagation()}
+
       >
         <div style={{ display: "grid", gap: 5 }}>
           <h2
@@ -169,6 +168,8 @@ export default function ReportProblemDialog({
           >
             {title}
           </h2>
+          <p id="report-problem-privacy" style={{margin:0,color:"#334155",lineHeight:1.5}}>Include the steps you took. Leave out names, learner records, passwords and codes. We include the page area and time.</p>
+          {type === "page" && <a href="/get-started#help" rel="noreferrer" target="_blank" style={{color:"#1d4ed8",textDecoration:"underline",lineHeight:1.6}}>Read family help in a new tab</a>}
           {description ? (
             <p style={{ margin: 0, color: "#5B6478", fontSize: 13, lineHeight: 1.5 }}>
               {description}
@@ -231,7 +232,7 @@ export default function ReportProblemDialog({
                 onChange={(event) =>
                   setMessage(event.target.value.slice(0, MAX_MESSAGE_LENGTH))
                 }
-                placeholder="Example: I think the answer marked correct is wrong, or the visual does not match the question."
+                placeholder={type === "page" ? "For example, I selected Save and the page stayed blank." : "For example, the picture does not match the question."}
                 style={{
                   ...fieldStyle,
                   minHeight: 104,
@@ -288,7 +289,6 @@ export default function ReportProblemDialog({
             </button>
           ) : null}
         </div>
-      </div>
-    </div>
+    </dialog>
   );
 }

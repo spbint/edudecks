@@ -1,5 +1,7 @@
 "use client";
 
+import { supportArea } from "@/lib/clean/supportPage";
+
 import { useState } from "react";
 import type React from "react";
 import { usePathname } from "next/navigation";
@@ -18,20 +20,6 @@ const PAGE_REPORT_OPTIONS = [
   "Other",
 ] as const;
 
-function getSourceUrl() {
-  if (typeof window === "undefined") return "";
-  return window.location.href;
-}
-
-function getRoute(pathname: string) {
-  if (typeof window === "undefined") return pathname;
-  return `${window.location.pathname}${window.location.search}`;
-}
-
-function getUserAgent() {
-  if (typeof navigator === "undefined") return "";
-  return navigator.userAgent;
-}
 
 const triggerStyle: React.CSSProperties = {
   border: "1px solid #E7EAF2",
@@ -53,11 +41,8 @@ export default function ReportProblemButton({ pageTitle }: ReportProblemButtonPr
 
   function getReportContext() {
     return {
-      Page: pageTitle,
-      Route: getRoute(pathname),
-      URL: getSourceUrl(),
+      Route: supportArea(pathname),
       Timestamp: new Date().toISOString(),
-      Browser: getUserAgent(),
     };
   }
 

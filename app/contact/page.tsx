@@ -13,6 +13,7 @@ export default function ContactPage() {
       secondaryCta={{ label: "Sign in", href: "/login" }}
     >
       <section aria-labelledby="contact-email" style={publicCardStyle()}>
+        <p><a style={{textDecoration:"underline"}} href="/get-started#help">Find answers about setup, missing notes and reports</a></p>
         <h2 id="contact-email">Email MyLearna</h2>
         <p>
           <a href="mailto:hello@mylearna.com" style={{ overflowWrap: "anywhere" }}>
