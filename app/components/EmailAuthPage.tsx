@@ -38,6 +38,7 @@ import {
 export type EmailAuthPageMode = "login" | "signup";
 
 type EmailAuthPageProps = {
+  rehearsal?: boolean;
   mode?: EmailAuthPageMode;
 };
 
@@ -385,15 +386,15 @@ async function waitForServerSessionReadiness() {
   );
 }
 
-export default function EmailAuthPage({ mode = "login" }: EmailAuthPageProps) {
+export default function EmailAuthPage({ mode = "login", rehearsal = false }: EmailAuthPageProps) {
   return (
     <Suspense fallback={null}>
-      <EmailAuthPageContent mode={mode} />
+      <EmailAuthPageContent mode={mode} rehearsal={rehearsal} />
     </Suspense>
   );
 }
 
-function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
+function EmailAuthPageContent({ mode, rehearsal }: { mode: EmailAuthPageMode; rehearsal:boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, loading: authUserLoading } = useAuthUser();
@@ -415,7 +416,7 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
 
   const isSignup = mode === "signup";
   const [region, setRegion] = useState("");
-  const eligible = !isSignup || (familyRegistrationOpen() &&
+  const eligible = !isSignup || ((rehearsal || familyRegistrationOpen()) &&
     SIGNUP_AUSTRALIA_JURISDICTIONS.some(option => option.value === region));
   const auPrefill = isSignup && eligible ? {
     version: 1 as const, country: "AU", jurisdiction: region, stateOrRegion: region, source: "au-family-entry"
