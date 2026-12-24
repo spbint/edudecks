@@ -31,6 +31,20 @@ describe("Quick Capture family form", () => {
   });
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
+  it("moves focus from missing content to the saved receipt", async () => {
+    render(<QuickCapture mode="quick" />);
+    const note = screen.getByRole("textbox", { name: "Add a short learning note" });
+    const form = note.closest("form")!;
+    fireEvent.submit(form);
+    expect(document.activeElement).toBe(note);
+    expect(qa.save).not.toHaveBeenCalled();
+    fireEvent.change(note, { target: { value: "Observations".repeat(85) } });
+    fireEvent.submit(form);
+    const heading = await screen.findByRole("heading", { name: "Learning moment saved" });
+    expect(document.activeElement).toBe(heading);
+    expect(qa.save).toHaveBeenCalledTimes(1);
+  });
+
   it("prefills the linked learner, allows a sibling, and saves a note once without media", async () => {
     render(<QuickCapture mode="quick" />);
     expect((screen.getByRole("checkbox", { name: "Fern" }) as HTMLInputElement).checked).toBe(true);

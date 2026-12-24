@@ -956,6 +956,10 @@ function QuickCaptureForm({ mode, workspace, user }: {
     />
   );
 
+  useEffect(() => {
+    if (savedEntry?.id) quickCaptureTopRef.current?.querySelector<HTMLElement>("h1[data-capture-receipt]")?.focus();
+  }, [savedEntry?.id]);
+
   if (workspace.loading) return <V2LoadingState title="Preparing Quick Capture" body="Your family learning space is loading." />;
   if (workspace.schemaMissing || workspace.error) return <section style={{ padding: 20 }}><h1>Quick Capture is unavailable</h1><p>{workspace.error || "Learning evidence is temporarily unavailable. Try again shortly."}</p></section>;
   if (!workspace.profile || workspace.requiresFamilyCreation) return <section style={{ padding: 20 }}><h1>Set up your family workspace</h1><p>Create your family profile before saving a learning moment.</p><Link href="/my-profile">Open My Profile</Link></section>;
@@ -988,11 +992,11 @@ function QuickCaptureForm({ mode, workspace, user }: {
           }
         `}</style>
         <CoreJourneyCue stage="capture" />
-        <p role="status" aria-live="polite" style={{ margin: 0, color: "#15803d", fontSize: 14, fontWeight: 850 }}>
+        <p role="status" aria-live="polite" style={{ margin: 0, color: "#166534", fontSize: 14, fontWeight: 850 }}>
           {submitting && savePhase ? savePhase : "Learning saved"}
         </p>
-        <section style={{ border: "1px solid #bbf7d0", borderRadius: 20, background: "#f0fdf4", padding: "clamp(18px, 5vw, 30px)", display: "grid", gap: 16 }}>
-          <h1 className="family-page-title" style={{ margin: 0, color: "#14532d" }}>Learning moment saved</h1>
+        <section style={{ minWidth: 0, overflowWrap: "anywhere", border: "1px solid #bbf7d0", borderRadius: 20, background: "#f0fdf4", padding: "clamp(18px, 5vw, 30px)", display: "grid", gap: 16 }}>
+          <h1 data-capture-receipt="" tabIndex={-1} className="family-page-title" style={{ margin: 0, color: "#14532d" }}>Learning moment saved</h1>
           <div style={{ display: "grid", gap: 6, color: "#166534", lineHeight: 1.55 }}>
             <strong>{savedLearnerLabel}</strong>
             <span>{formatDate(savedEntry.observedOn)}</span>
