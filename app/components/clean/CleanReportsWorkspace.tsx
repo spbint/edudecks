@@ -816,9 +816,9 @@ function CleanReportsWorkspaceBody() {
     () =>
       buildDefaultReportTitle(
         draftReportLearnerLabel,
-        evidencePeriod?.title || suggestedReportingPeriodDraft.title,
+        reportPeriodMode === "custom" ? customPeriodLabel : evidencePeriod?.title || suggestedReportingPeriodDraft.title,
       ),
-    [evidencePeriod?.title, draftReportLearnerLabel, suggestedReportingPeriodDraft.title],
+    [reportPeriodMode, customPeriodLabel, evidencePeriod?.title, draftReportLearnerLabel, suggestedReportingPeriodDraft.title],
   );
   const currentLearningYearSummary = useMemo(() => {
     if (!reportLearnerId && selectedPeriod) {
@@ -1235,7 +1235,7 @@ function CleanReportsWorkspaceBody() {
         const customPeriodTitle =
           reportTitle.trim() ||
           (draftReportLearnerLabel
-            ? `${draftReportLearnerLabel} custom report period`
+            ? `${draftReportLearnerLabel} - ${customPeriodLabel}`
             : "Custom report period");
 
         if (editingReportId && reportingPeriodId) {
