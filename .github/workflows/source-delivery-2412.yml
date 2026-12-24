@@ -1,0 +1,65 @@
+name: Public source delivery cross-check
+on:
+  push:
+    branches: [codex/governance-source-check-2412]
+    paths: [.github/workflows/source-delivery-2412.yml]
+permissions: {}
+jobs:
+  delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read fixed publisher endpoints without credentials or redirects
+        shell: python
+        run: |
+          import concurrent.futures, hashlib, html, json, re, urllib.request, urllib.error
+          urls={
+           "AU-ACT-KB": "https://www.act.gov.au/education-and-training/find-a-school-and-enrol/home-education-home-schooling",
+           "AU-NT-KB": "https://service.nt.gov.au/services/education-training/apply-home-education",
+           "AU-NT-PROGRAM-KB": "https://nt.gov.au/learning/primary-and-secondary-students/home-education",
+           "AU-QLD-ASSURANCE-KB": "https://education.qld.gov.au/schools-educators/other-education/home-education/registration",
+           "AU-SA-KB": "https://www.education.sa.gov.au/students/curriculum-and-learning/home-education",
+           "AU-SA-PLAN-KB": "https://www.sa.gov.au/topics/education-and-learning/schools/alternative-schooling/home-education",
+           "AU-TAS-ASSURANCE-KB": "https://oer.tas.gov.au/wp-content/uploads/2025/07/VD4228-Office-of-the-Education-Registrar_NEW-Registration_FINAL.pdf",
+           "GB-NIR-KB": "https://www.eani.org.uk/parents/other-help-for-parents/educating-your-child-at-home",
+           "US-CA-KB": "https://www.cde.ca.gov/SP/PS/schoolingathomefaq.asp",
+           "US-CA-ROUTE-KB": "https://www.cde.ca.gov/Sp/ps/affidavit.asp",
+           "US-CT-ROUTE-KB": "https://www.cga.ct.gov/2026/act/Pa/pdf/2026PA-00037-R00HB-05468-PA.PDF",
+           "US-DE-KB": "https://education.delaware.gov/families/k12/homeschools-and-private-schools/annual-reporting/",
+           "US-HI-FILING-KB": "https://hawaiipublicschools.org/wp-content/uploads/FAQ-02-2026.pdf",
+           "US-MS-KB": "https://mdek12.org/ocsa/home-school/",
+           "US-NY-9": "https://www.nysed.gov/nonpublic-schools/home-instruction",
+           "US-NY-QA-KB": "https://www.nysed.gov/nonpublic-schools/home-instruction-questions-and-answers",
+           "US-TN-KB": "https://www.tn.gov/content/dam/tn/education/nonpublic/Frequently_Asked_Questions_Home_School.pdf",
+           "US-TN-ROUTE-KB": "https://www.tn.gov/content/dam/tn/education/nonpublic/Intent_to_Home_School_Form_updated.pdf",
+           "US-VA-KB": "https://law.lis.virginia.gov/vacode/title22.1/chapter14/section22.1-254.1/",
+           "US-WI-FILING-KB": "https://dpi.wi.gov/sites/default/files/imce/parental-education-options/pdf/PI-1206_sample_form.pdf",
+           "US-WI-KB": "https://dpi.wi.gov/sites/default/files/imce/parental-education-options/Home-Based/home-faq-2022-9.pdf",
+           "US-WV-ASSURANCE-KB": "https://code.wvlegislature.gov/pdf/18-8-1/",
+           "US-WV-KB": "https://code.wvlegislature.gov/18-8-1/",
+           "HI-FAQ": "https://hawaiipublicschools.org/wp-content/uploads/FAQ-DOE-02-2026.pdf",
+           "WI-FAQ": "https://dpi.wi.gov/media/27643/download?inline",
+           "WI-PORTAL": "https://sms.dpi.wi.gov/HomeSchoolParent/",
+           "MS-WWW": "https://www.mdek12.org/ocsa/home-school/",
+           "TN-FAQ": "https://www.tn.gov/content/dam/tn/education/nonpublic/Home_School_FAQ.pdf"
+          }
+          class Direct(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args):return None
+          def check(item):
+              key,url=item
+              try:
+                  with urllib.request.build_opener(Direct).open(url,timeout=15) as res:
+                      raw=res.read(8000001)
+                      mime=res.headers.get_content_type()
+                      if len(raw)>8000000 or res.status!=200:raise ValueError()
+                      txt=raw.decode('utf-8','replace')
+                      body=html.unescape(re.sub(r'<[^>]*>',' ',re.sub(r'(?is)<(script|style)\b[^>]*>.*?</\1>',' ',txt)))
+                      body=' '.join(body.split())
+                      kind='html' if mime=='text/html' and len(body)>350 and re.search(r'educat|school|instruction|learning',body,re.I) and not re.search('captcha|access denied|just a moment|page not found|verify you are human',body[:600],re.I) else 'check'
+                      if raw.startswith(b'%PDF-') and b'%%EOF' in raw[-2048:]:kind='pdf'
+                      if raw.startswith(b'PK\x03\x04') and key=='WI-FAQ':kind='docx'
+                      h=lambda b:hashlib.sha256(b).hexdigest()
+                      print('SOURCE24',key,res.status,kind,len(raw),h(raw),h(body.encode()) if kind=='html' else '-',flush=True)
+              except urllib.error.HTTPError as e: print('SOURCE24',key,e.code,'http',flush=True)
+              except Exception as e: print('SOURCE24',key,0,type(e).__name__,flush=True)
+          with concurrent.futures.ThreadPoolExecutor(3) as pool:list(pool.map(check,urls.items()))
