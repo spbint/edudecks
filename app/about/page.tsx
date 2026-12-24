@@ -113,7 +113,15 @@ export default function AboutPage() {
                 }}
               >
                 <div style={{ marginBottom: 8 }}>
-                  <span style={publicPill(item.tone[0], item.tone[1])}>
+                  <span
+                    style={{
+                      ...publicPill(item.tone[0], item.tone[1]),
+                      display: "inline-block",
+                      maxWidth: "100%",
+                      whiteSpace: "normal",
+                      overflowWrap: "anywhere",
+                    }}
+                  >
                     {item.title}
                   </span>
                 </div>
