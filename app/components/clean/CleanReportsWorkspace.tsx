@@ -58,7 +58,8 @@ import {
 import { PAGE_INTRO_VIDEOS } from "@/lib/clean/pageIntroVideos";
 import { isBrentAuthorityTemplateActive } from "@/lib/clean/authority/brent";
 import { parsePathwayContextFromNodeIds } from "@/lib/clean/evidence/curriculumContext";
-import { listCleanLearningPeriods } from "@/lib/clean/terms/client";
+import { currentFamilyYear } from "@/lib/clean/reports/currentFamilyYear";
+import { listCleanAcademicYears, listCleanLearningPeriods } from "@/lib/clean/terms/client";
 import type { CleanLearningPeriod } from "@/lib/clean/terms/types";
 import {
   buildCleanReportPdfFilename,
@@ -363,7 +364,7 @@ function buildSuggestedReportingPeriodDraft(
   const currentYear = todayDate.slice(0, 4);
 
   return {
-    title: "Current learning year",
+    title: "Current calendar year",
     startsOn: `${currentYear}-01-01`,
     endsOn: `${currentYear}-12-31`,
   };
@@ -633,6 +634,19 @@ function CleanReportsWorkspaceBody() {
   const [assessmentEvidenceEvents, setAssessmentEvidenceEvents] = useState<
     LearningEvidenceEvent[]
   >([]);
+  const [fullYear, setFullYear] = useState<{familyId:string; startsOn:string; endsOn:string} | null>(null);
+  const yearFamilyId = workspace.profile?.id;
+  useEffect(() => {
+    let active = true;
+    setFullYear(null);
+    if (yearFamilyId) {
+      void listCleanAcademicYears(yearFamilyId).then(years => {
+        if (active) setFullYear(currentFamilyYear(years));
+      }).catch(() => { if (active) setFullYear(null); });
+    }
+    return () => { active = false; };
+  }, [yearFamilyId]);
+
   const [learningPeriods, setLearningPeriods] = useState<CleanLearningPeriod[]>([]);
   const [portfolioLoading, setPortfolioLoading] = useState(false);
   const [portfolioError, setPortfolioError] = useState<string | null>(null);
@@ -734,7 +748,14 @@ function CleanReportsWorkspaceBody() {
       : null) ||
     null;
   const sectionScope = JSON.stringify([workspace.profile?.id, selectedReport?.id, selectedReport?.learnerId]);
-  const evidenceScope = JSON.stringify([workspace.profile?.id, activeLearnerId, activePeriod?.startsOn, activePeriod?.endsOn]);
+  const customPeriodLabel = fullYear && fullYear.familyId === yearFamilyId &&
+    customPeriodStartsOn === fullYear.startsOn && customPeriodEndsOn === fullYear.endsOn
+    ? "Full learning year" : "Custom report period";
+  const evidencePeriod = !selectedReport && reportPeriodMode === "custom" &&
+    customPeriodStartsOn && customPeriodEndsOn && customPeriodStartsOn <= customPeriodEndsOn
+    ? {title:customPeriodLabel, startsOn:customPeriodStartsOn, endsOn:customPeriodEndsOn}
+    : activePeriod;
+  const evidenceScope = JSON.stringify([workspace.profile?.id, activeLearnerId, evidencePeriod?.startsOn, evidencePeriod?.endsOn]);
   React.useLayoutEffect(() => { currentReviewScope.current = sectionScope; return () => { currentReviewScope.current = ""; }; }, [sectionScope]);
   const sections = sectionResult?.scope === sectionScope ? sectionResult.rows : [];
   const otherSections = sections.filter(section => !isReportReflection(section));
@@ -795,9 +816,9 @@ function CleanReportsWorkspaceBody() {
     () =>
       buildDefaultReportTitle(
         draftReportLearnerLabel,
-        activePeriod?.title || suggestedReportingPeriodDraft.title,
+        evidencePeriod?.title || suggestedReportingPeriodDraft.title,
       ),
-    [activePeriod?.title, draftReportLearnerLabel, suggestedReportingPeriodDraft.title],
+    [evidencePeriod?.title, draftReportLearnerLabel, suggestedReportingPeriodDraft.title],
   );
   const currentLearningYearSummary = useMemo(() => {
     if (!reportLearnerId && selectedPeriod) {
@@ -870,9 +891,9 @@ function CleanReportsWorkspaceBody() {
   const reportContextLearnerLabel = selectedReport
     ? selectedReportLearnerLabel
     : draftReportLearnerLabel;
-  const reportContextPeriodLabel = activePeriod?.title || "Choose a reporting period";
-  const reportContextPeriodDates = activePeriod
-    ? formatDateRange(activePeriod.startsOn, activePeriod.endsOn)
+  const reportContextPeriodLabel = evidencePeriod?.title || "Choose a reporting period";
+  const reportContextPeriodDates = evidencePeriod
+    ? formatDateRange(evidencePeriod.startsOn, evidencePeriod.endsOn)
     : null;
   const portfolioReturnHref = activeLearnerId
     ? `${portfolioPathBase}?learner_id=${encodeURIComponent(activeLearnerId)}`
@@ -1014,8 +1035,8 @@ function CleanReportsWorkspaceBody() {
       const [nextItems, nextAssessmentEvidenceEvents, nextReadinessEntries] = await Promise.all([
         listCleanPortfolioItems(workspace.profile.id, {
           learnerId: activeLearnerId,
-          fromDate: activePeriod?.startsOn ?? null,
-          toDate: activePeriod?.endsOn ?? null,
+          fromDate: evidencePeriod?.startsOn ?? null,
+          toDate: evidencePeriod?.endsOn ?? null,
           reportIncludedOnly: true,
           limit: 100,
         }),
@@ -1023,15 +1044,15 @@ function CleanReportsWorkspaceBody() {
           workspace.profile.id,
           activeLearnerId,
           {
-            fromDate: activePeriod?.startsOn ?? null,
-            toDate: activePeriod?.endsOn ?? null,
+            fromDate: evidencePeriod?.startsOn ?? null,
+            toDate: evidencePeriod?.endsOn ?? null,
             limit: 100,
           },
         ),
         listCleanEvidenceEntries(workspace.profile.id, {
           learnerId: activeLearnerId,
-          fromDate: activePeriod?.startsOn ?? null,
-          toDate: activePeriod?.endsOn ?? null,
+          fromDate: evidencePeriod?.startsOn ?? null,
+          toDate: evidencePeriod?.endsOn ?? null,
           limit: 100,
         }),
       ]);
@@ -1052,7 +1073,7 @@ function CleanReportsWorkspaceBody() {
     } finally {
       if (request === evidenceRequest.current) setPortfolioLoading(false);
     }
-  }, [evidenceScope, activeLearnerId, activePeriod?.endsOn, activePeriod?.startsOn, workspace.profile]);
+  }, [evidenceScope, activeLearnerId, evidencePeriod?.endsOn, evidencePeriod?.startsOn, workspace.profile]);
 
   useEffect(() => {
     if (!workspace.profile || workspace.schemaMissing || workspace.requiresFamilyCreation) {
@@ -1260,8 +1281,8 @@ function CleanReportsWorkspaceBody() {
 
       const effectivePeriodTitle =
         reportPeriodMode === "custom"
-          ? reportTitle.trim() || "Custom report period"
-          : activePeriod?.title ||
+          ? reportTitle.trim() || customPeriodLabel
+          : evidencePeriod?.title ||
             defaultReportingPeriodForReport?.title ||
             suggestedReportingPeriodDraft.title;
       const nextTitle =
@@ -1888,8 +1909,20 @@ function CleanReportsWorkspaceBody() {
                               }}
                               disabled={submitting || !reportLearnerId}
                             >
-                              Use current learning year
+                              Use suggested period
                             </button>
+                            {fullYear && fullYear.familyId === yearFamilyId && (
+                              <button type="button" style={secondaryButtonStyle}
+                                disabled={submitting || !reportLearnerId}
+                                onClick={() => {
+                                  setReportPeriodMode("custom");
+                                  setReportingPeriodId("");
+                                  setCustomPeriodStartsOn(fullYear.startsOn);
+                                  setCustomPeriodEndsOn(fullYear.endsOn);
+                                }}>
+                                Use full learning year
+                              </button>
+                            )}
                             <button
                               type="button"
                               style={reportPeriodMode === "custom" ? buttonStyle : secondaryButtonStyle}
