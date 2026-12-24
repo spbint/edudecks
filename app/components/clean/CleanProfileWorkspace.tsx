@@ -1,5 +1,6 @@
 "use client";
 
+import { learnerRemovalMessage } from "@/lib/clean/learners/removal";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCleanFamilyWorkspace } from "@/app/components/clean/CleanFamilyWorkspaceProvider";
@@ -510,7 +511,7 @@ function CleanProfileWorkspaceBody() {
     if (!workspace.profile) return;
 
     const confirmed = window.confirm(
-      "Delete this learner? Save copies first. Linked evidence, portfolio highlights and reports may be permanently lost. Family files, plans and calendar items may remain. For a full deletion request, cancel and email hello@mylearna.com. This cannot be undone.",
+      "Delete this learner? Save copies first. A shared note or linked media may prevent removal. Linked evidence, portfolio highlights and reports may be permanently lost. Family files, plans and calendar items may remain. For a full deletion request, cancel and email hello@mylearna.com. This cannot be undone.",
     );
 
     if (!confirmed) return;
@@ -527,15 +528,14 @@ function CleanProfileWorkspaceBody() {
         setEditingLearnerDraft(null);
       }
       setMessage("Learner profile deleted. Some family records and files may remain. Contact hello@mylearna.com to request a full review.");
-      await workspace.reload();
-      requestCoachStateRefresh("learner-deleted", { refreshAlreadyApplied: true });
+      try {
+        await workspace.reload();
+        requestCoachStateRefresh("learner-deleted", { refreshAlreadyApplied: true });
+      } catch {
+        setError("The learner was deleted, but the list could not refresh. Reload My Profile.");
+      }
     } catch (nextError) {
-      setError(
-        normalizeCleanErrorMessage(
-          nextError,
-          "We could not delete the learner.",
-        ),
-      );
+      setError(learnerRemovalMessage(nextError));
     } finally {
       setSubmitting(false);
       setLearnerActionId(null);
