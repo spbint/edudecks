@@ -45,3 +45,8 @@ export function reminders(f:FileSummary,today:string){
 export function dateLabel(d:string){
  return new Date(d).toLocaleDateString("en-AU",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
 }
+
+/** Family summaries have no jurisdiction. Only staff see calculated reminders. */
+export function registrationAlerts(file:FileSummary,today:string,role:Role){
+ return role==="officer"||role==="registrar"?reminders(file,today):[];
+}

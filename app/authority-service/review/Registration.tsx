@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
-import {type FileSummary,type Role,type Command,verbs,eventNames,actions,status,reminders,dateLabel} from "../registration";
+import {type FileSummary,type Role,type Command,verbs,eventNames,actions,status,registrationAlerts,dateLabel} from "../registration";
 import type {ReviewAction} from "../workspace";
 import a from "./registration.module.css";
 import s from "./review.module.css";
@@ -133,13 +133,14 @@ export function Registrations({action,visible,open}:{action:ReviewAction;visible
    finally{if(n===epoch.current){pending.current=false;lock(false)}}
  }
  const rows=data?.items??[];
- const alerts=data?rows.filter(f=>reminders(f,data.today).length):[];
+ const staff=data?.role==="registrar"||data?.role==="officer";
+ const alerts=data&&staff?rows.filter(f=>registrationAlerts(f,data.today,data.role).length):[];
  if(!visible)return alerts.length?<div className={a.warning}><button className={s.link} onClick={()=>{choose("Reminders");search("");show(null);open()}}>Registration reminders · {alerts.length} {alerts.length===1?"learner":"learners"} →</button></div>:null;
  if(!data)return <p role="status">{note||"Loading registrations…"} {note&&<button className={s.link} onClick={()=>{say("");reload(v=>v+1)}}>Retry</button>}</p>;
- const groups:Record<string,FileSummary[]>={All:rows,Pending:rows.filter(f=>f.pending),Reminders:alerts,Interventions:rows.filter(f=>f.intervention)};
- const matches=groups[filter].filter(f=>(f.name+" "+f.authority).toLowerCase().includes(query.trim().toLowerCase()));
+ const groups:Record<string,FileSummary[]>={All:rows,Pending:rows.filter(f=>f.pending),...(staff?{Reminders:alerts}:{}),Interventions:rows.filter(f=>f.intervention)};
+ const matches=(groups[filter]??rows).filter(f=>(f.name+" "+f.authority).toLowerCase().includes(query.trim().toLowerCase()));
  return <>
-  <div className={s.title}><div><h1>Registrations</h1><p>Fictional records only · Dates use UTC · Reminders appear here from 30 days before expiry.</p></div>
+  <div className={s.title}><div><h1>Registrations</h1><p>Fictional records only · Dates use UTC · {staff?"Reminders appear here from 30 days before expiry.":"Automatic registration reminders are off. Check your recorded dates and messages directly."}</p></div>
     <button className={s.link} disabled={busy} onClick={()=>{show(null);say("");reload(v=>v+1)}}>{file?"Back to registrations":"Refresh"}</button></div>
   {note&&<p role="status" className={s.note}>{note}</p>}
   {file&&record?<div className={s.columns}><section className={s.card}>
@@ -155,7 +156,7 @@ export function Registrations({action,visible,open}:{action:ReviewAction;visible
     {matches.map(f=><button className={a.row} disabled={busy||f.invited} key={f.id} onClick={()=>void run(f,"read")}>
       <span><strong>{f.name}</strong><small>{f.authority}</small></span>
       <span>{status(f,data.today)}{f.expiry&&<small>Valid through {dateLabel(f.expiry)}</small>}
-      {reminders(f,data.today).map(t=><b className={a.flag} key={t}>{t}</b>)}
+      {registrationAlerts(f,data.today,data.role).map(t=><b className={a.flag} key={t}>{t}</b>)}
       {f.deadline&&<small>Response due {dateLabel(f.deadline)}</small>}</span>
       <span>{f.invited?"Invitation pending":"Open →"}</span>
     </button>)}
