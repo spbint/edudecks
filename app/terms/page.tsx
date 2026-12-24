@@ -85,7 +85,7 @@ export default function TermsPage() {
       heroText="MyLearna helps homeschooling families plan learning, capture evidence, prepare reports, and build learning records with more confidence. These terms explain the practical ground rules for using the platform during early access."
       heroBadges={["Early access", "Family responsibility", "Community standards", "Reporting boundaries"]}
       heroMicrocopy={
-        <span>
+        <span style={{ color: "#475569" }}>
           Last updated May 11, 2026. Questions can be sent to{" "}
           <a
             href="mailto:hello@mylearna.com"
@@ -96,11 +96,11 @@ export default function TermsPage() {
           .
         </span>
       }
-      primaryCta={{ label: "Start free", href: "/start-free?source=terms-primary" }}
+      primaryCta={{ label: "Explore the demo", href: "/demo?source=terms-primary" }}
       secondaryCta={{ label: "Contact", href: "/contact" }}
       headerAction={{ label: "Sign in", href: "/login" }}
-      headerPrimaryAction={{ label: "Start free", href: "/start-free?source=terms-header" }}
-      footerPrimaryCta={{ label: "Start free", href: "/start-free?source=terms-footer" }}
+      headerPrimaryAction={{ label: "Explore the demo", href: "/demo?source=terms-header" }}
+      footerPrimaryCta={{ label: "Explore the demo", href: "/demo?source=terms-footer" }}
       footerSecondaryCta={{ label: "Contact", href: "/contact" }}
       compactHero
     >
@@ -238,6 +238,31 @@ export default function TermsPage() {
         >
           <div style={{ display: "grid", gap: 12 }}>
             <p style={smallLabelStyle}>Questions and contact</p>
+            <h2 style={sectionTitleStyle}>Optional storage and payment problems</h2>
+            <p style={paragraphStyle}>
+              You can use the free learning tools without buying storage. If we offer extra
+              storage, the price is a single payment for your family’s selected learning year.
+              It does not renew automatically. Check the total price, storage allowance and
+              end date before you pay. A purchase partway through a year covers only the
+              remainder of that year.
+            </p>
+            <p style={paragraphStyle}>
+              If you were charged twice, paid but cannot access storage, or want to ask
+              about a refund, email <a href="mailto:hello@mylearna.com">hello@mylearna.com</a>
+              {" "}with your receipt reference and a short description. Do not send card
+              details, sign-in codes or your child’s records. If payment is pending,
+              contact us before trying again.
+            </p>
+            <p style={paragraphStyle}>
+              Your rights under the Australian Consumer Law continue to apply.
+              The remedy depends on the problem and may include fixing the service,
+              cancellation or a refund. See the{" "}
+              <a href="https://www.accc.gov.au/consumers/problem-with-a-product-or-service-you-bought/repair-replace-refund-cancel">ACCC guide to remedies</a>.
+            </p>
+          </div>
+        </section>
+        <section style={sectionStyle}>
+          <div style={{ display: "grid", gap: 12 }}>
             <h2 style={sectionTitleStyle}>How to reach us</h2>
             <p style={paragraphStyle}>
               If you have a question about these terms, need help with your account, or want

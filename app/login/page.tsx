@@ -1,3 +1,5 @@
+import { familyRegistrationOpen } from "@/lib/familyRegistration";
+import Link from "next/link";
 import EmailAuthPage from "@/app/components/EmailAuthPage";
 import type { Metadata } from "next";
 import { buildPublicMetadata } from "@/app/lib/publicMetadata";
@@ -24,7 +26,7 @@ export default function LoginPage() {
           lineHeight: 1.5,
         }}
       >
-        MyLearna Homeschool Australia opens January 2027. Existing families can still sign in below.
+        {familyRegistrationOpen() ? <Link href="/signup" style={{color:"inherit"}}>New to MyLearna? Create a family account.</Link> : "MyLearna Homeschool Australia opens January 2027. Existing families can still sign in below."}
       </div>
       <EmailAuthPage mode="login" />
     </>

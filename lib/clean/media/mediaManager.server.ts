@@ -269,7 +269,19 @@ export async function loadFamilyMediaManager(input: {
         const evidenceEntryId = clean(asset.evidence_entry_id);
         const evidence = evidenceById.get(evidenceEntryId);
         const objectPath = clean(asset.object_path);
-        if (!evidence || !objectPath) return null;
+        const learnerId = clean(asset.learner_id);
+        if (
+          !evidence || !learnerId || !evidenceEntryId ||
+          clean(asset.family_id) !== input.familyId ||
+          clean(evidence.family_id) !== input.familyId ||
+          clean(evidence.learner_id) !== learnerId
+        ) return null;
+
+        // Only issue a preview for a direct attachment of this learning record.
+        const prefix = `family/${input.familyId}/learner/${learnerId}/evidence/${evidenceEntryId}/`;
+        const filename = objectPath.slice(prefix.length);
+        if (!objectPath.startsWith(prefix) || !filename || filename === "." ||
+            filename === ".." || /[\\/]/.test(filename)) return null;
 
         const primaryLearnerId = clean(evidence.learner_id) || clean(asset.learner_id);
         const allLearnerIds = [...new Set([primaryLearnerId, ...(participantIds.get(evidenceEntryId) ?? [])].filter(Boolean))];

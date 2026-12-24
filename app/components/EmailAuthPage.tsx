@@ -27,7 +27,8 @@ import { markPendingProductEntry, resetAuthAttempt, trackAuthEvent } from "@/lib
 import { loadCleanFamilyProfile } from "@/lib/clean/family/client";
 import { hasRequiredLearningSettings } from "@/lib/clean/setup/setupFlow";
 import { completeFamilySignOut } from "@/lib/familySignOut";
-import { readSignupPrefill } from "@/lib/signupPrefill";
+import { familyRegistrationOpen } from "@/lib/familyRegistration";
+import { SIGNUP_AUSTRALIA_JURISDICTIONS, readSignupPrefill } from "@/lib/signupPrefill";
 import {
   isWeakPasswordError,
   LEAKED_PASSWORD_CHANGE_MESSAGE,
@@ -166,7 +167,7 @@ function emailLinkErrorMessage(error: unknown, mode: EmailAuthPageMode) {
     rawMessage.includes("signups not allowed")
   ) {
     return mode === "signup"
-      ? "Secure sign-in links are not available for new accounts right now. Please create your password to continue."
+      ? "New registrations are paused. Existing families can still sign in."
       : "Secure sign-in links are not available for that email right now. Please continue with your password instead.";
   }
 
@@ -176,7 +177,7 @@ function emailLinkErrorMessage(error: unknown, mode: EmailAuthPageMode) {
 function isAccountExistenceSensitiveError(error: unknown) {
   const rawMessage = safe((error as { message?: unknown })?.message).toLowerCase();
   const errorCode = safe((error as { code?: unknown })?.code).toLowerCase();
-  return errorCode === "user_not_found" || rawMessage.includes("user not found") || rawMessage.includes("no user");
+  return errorCode === "user_not_found" || errorCode === "signup_disabled" || rawMessage.includes("signups not allowed") || rawMessage.includes("signup disabled") || rawMessage.includes("user not found") || rawMessage.includes("no user");
 }
 
 function cardStyle(): React.CSSProperties {
@@ -413,6 +414,12 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
   const signupPrefillChecked = useRef(false);
 
   const isSignup = mode === "signup";
+  const [region, setRegion] = useState("");
+  const eligible = !isSignup || (familyRegistrationOpen() &&
+    SIGNUP_AUSTRALIA_JURISDICTIONS.some(option => option.value === region));
+  const auPrefill = isSignup && eligible ? {
+    version: 1 as const, country: "AU", jurisdiction: region, stateOrRegion: region, source: "au-family-entry"
+  } : null;
   const defaultNextPath = isSignup ? "/my-profile" : "/my-day";
   const nextPath = useMemo(
     () => normalizeAuthNextPath(searchParams.get("next"), defaultNextPath),
@@ -441,12 +448,6 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
     setMessage("");
     setStatusTitle("");
     setIsRedirecting(false);
-  }
-
-  function maskedEmail(value: string) {
-    const [local, domain] = value.split("@");
-    if (!local || !domain) return "your email address";
-    return `${local.slice(0, 1)}${"•".repeat(Math.min(4, Math.max(2, local.length - 1)))}@${domain}`;
   }
 
   function setStatus(
@@ -697,6 +698,7 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
   }
 
   async function handleCreateAccount() {
+    if (!eligible) return;
     if (isBusy) return;
 
     if (!hasSupabaseEnv) {
@@ -729,6 +731,7 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
         email: safe(email).toLowerCase(),
         password,
         options: {
+          data: { user_type: "family", onboarding_state: "new", mylearna_signup_prefill: auPrefill },
           emailRedirectTo: buildAuthCallbackUrl(nextPath),
         },
       });
@@ -823,6 +826,7 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
   }
 
   async function handleEmailLink() {
+    if (!eligible) return;
     if (isBusy) return;
 
     if (!hasSupabaseEnv) {
@@ -833,7 +837,7 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
     if (!emailValid) {
       setStatus(
         "error",
-        "We could not send your sign-in link",
+        emailDelivery === "magic-link" ? "We could not send your sign-in link" : "We could not send your code",
         "Please enter a valid email address first.",
         "email-link",
       );
@@ -848,9 +852,9 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
 
       trackAuthEvent("auth_email_submitted", { journey: mode, challengeType: emailDelivery !== "magic-link" ? "otp_code" : "magic_link", route: window.location.pathname });
       if (emailDelivery === "magic-link") {
-        await sendMagicLink({ email: safe(email).toLowerCase(), mode, nextPath, source: isSignup ? "signup-page" : "login-page", signupPrefill: isSignup ? readSignupPrefill() : null });
+        await sendMagicLink({ email: safe(email).toLowerCase(), mode, nextPath, source: isSignup ? "signup-page" : "login-page", signupPrefill: auPrefill });
       } else {
-        await sendEmailAuthChallenge({ email: safe(email).toLowerCase(), mode, nextPath, source: isSignup ? "signup-page" : "login-page", delivery: emailDelivery, signupPrefill: isSignup ? readSignupPrefill() : null });
+        await sendEmailAuthChallenge({ email: safe(email).toLowerCase(), mode, nextPath, source: isSignup ? "signup-page" : "login-page", delivery: emailDelivery, signupPrefill: auPrefill });
       }
       setResendRemainingMs(MAGIC_LINK_CLIENT_RESEND_DELAY_MS);
       setVerificationCode("");
@@ -891,7 +895,7 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
 
       setStatus(
         "error",
-        "We could not send your sign-in link",
+        emailDelivery === "magic-link" ? "We could not send your sign-in link" : "We could not send your code",
         `${emailLinkErrorMessage(error, mode)}${retryHint}`,
         "email-link",
       );
@@ -900,13 +904,15 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
   }
 
   async function handleVerifyCode() {
-    if (isBusy || !emailValid || !verificationCode.trim()) return;
+    if (isBusy || !emailValid || !/^\d{6}$/.test(verificationCode)) return;
+    let verified = false;
     try {
       setAuthAction("email-link");
       setSaveState("saving");
       trackAuthEvent("auth_verification_started", { journey: mode, challengeType: "otp_code", route: window.location.pathname });
       const { error } = await supabase.auth.verifyOtp({ email: safe(email).toLowerCase(), token: verificationCode.trim(), type: "email" });
       if (error) throw error;
+      verified = true;
       setStatus(
         isSignup ? "signed-up" : "signed-in",
         isSignup ? "Account created" : "Signed in",
@@ -927,6 +933,11 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
       resetAuthAttempt();
     } catch {
       setIsRedirecting(false);
+      setVerificationCode("");
+      if (verified) {
+        setStatus("error", "We couldn’t finish signing you in", "Your code was accepted. Refresh the page to check your session before requesting another code.", "email-link");
+        return;
+      }
       setSaveState("code-entry");
       setAuthAction("email-link");
       setStatusTitle("We could not verify that code");
@@ -939,7 +950,6 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
     if (isBusy || resendRemainingMs > 0) return;
     trackAuthEvent("auth_resend_selected", { journey: mode, challengeType: emailDelivery === "magic-link" ? "magic_link" : "otp_code", route: window.location.pathname });
     await handleEmailLink();
-    if (saveState !== "error") setMessage(emailDelivery !== "magic-link" ? `A new code has been sent to ${maskedEmail(safe(email).toLowerCase())}.` : "A new sign-in link has been sent.");
   }
 
   const codeEntryActive = emailDelivery !== "magic-link" && saveState === "code-entry";
@@ -1147,6 +1157,24 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
       >
         {introNotice}
       </div>
+      {isSignup && !codeEntryActive && (
+        <div style={{ marginBottom: 16 }}>
+          <label htmlFor="au-region" style={labelStyle()}>Australian state or territory</label>
+          <select id="au-region" value={region} disabled={isBusy} required
+            aria-describedby="au-entry-note" style={inputStyle(false)}
+            onChange={event => setRegion(event.target.value)}>
+            <option value="">Choose where your family lives</option>
+            {SIGNUP_AUSTRALIA_JURISDICTIONS.map(option =>
+              <option key={option.value} value={option.value}>{option.label}</option>)}
+            <option value="outside">Outside Australia</option>
+          </select>
+          <p id="au-entry-note" role="status">
+            {region === "outside" ? "New family accounts are currently limited to Australia. Existing families can still sign in."
+              : "Choose the state or territory where your family lives to continue."}
+          </p>
+          <Link href="/terms">Terms of use</Link> · <Link href="/privacy">Privacy policy</Link>
+        </div>
+      )}
 
       <form
         onSubmit={(event) => {
@@ -1222,7 +1250,7 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
             </button>
           </>
         ) : (
-          <button type="submit" disabled={!hasSupabaseEnv || !emailValid || isBusy} style={primaryButtonStyle(!hasSupabaseEnv || !emailValid || isBusy)}>
+          <button type="submit" disabled={!eligible || !hasSupabaseEnv || !emailValid || isBusy} style={primaryButtonStyle(!eligible || !hasSupabaseEnv || !emailValid || isBusy)}>
             {saveState === "saving" && authAction === "email-link" ? emailLinkSendingLabel : emailLinkButtonLabel}
           </button>
         )}
@@ -1295,7 +1323,7 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
                   <button
                     type="button"
                     onClick={() => void handleForgotPassword()}
-                    disabled={!hasSupabaseEnv || !emailValid || isBusy}
+                    disabled={!eligible || !hasSupabaseEnv || !emailValid || isBusy}
                     style={{
                       border: "none",
                       background: "transparent",
@@ -1376,6 +1404,7 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
             <button
               type="submit"
               disabled={
+                !eligible ||
                 !hasSupabaseEnv ||
                 !emailValid ||
                 !passwordValid ||
@@ -1383,7 +1412,8 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
                 isBusy
               }
               style={secondaryButtonStyle(
-                !hasSupabaseEnv ||
+                !eligible ||
+                  !hasSupabaseEnv ||
                   !emailValid ||
                   !passwordValid ||
                   (isSignup && !confirmPasswordValid) ||

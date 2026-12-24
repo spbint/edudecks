@@ -4,7 +4,7 @@ import { buildPublicMetadata } from "@/app/lib/publicMetadata";
 export const metadata: Metadata = buildPublicMetadata({
   title: "MyLearna Homeschool Pricing | Free plan and optional media storage",
   description:
-    "Start free with planning, text records, portfolios and basic reports. Extra family media storage is optional for each learning year.",
+    "The free plan includes planning, text records, portfolios and basic reports. Extra family media storage is optional for each learning year.",
   path: "/pricing",
 });
 

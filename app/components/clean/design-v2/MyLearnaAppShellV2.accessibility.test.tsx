@@ -144,6 +144,27 @@ describe("MyLearna mobile More navigation accessibility", () => {
     }
   });
 
+  it.each([
+    ["learner_id=learner-1", "learner-1"],
+    ["learnerId=learner-1", "learner-1"],
+    ["learner_id=unknown", null],
+    ["learnerId=unknown", null],
+  ] as const)("validates the learner on both calendar links for %s", async (query, expected) => {
+    routeQuery = query;
+    renderShell();
+    const sidebar = screen.getByRole("navigation", { name: "MyLearna sections", hidden: true });
+    fireEvent.click(screen.getByRole("button", { name: "Open More navigation", hidden: true }));
+    const drawer = await screen.findByRole("dialog", { hidden: true });
+    for (const menu of [sidebar, drawer]) {
+      const links = menu.querySelectorAll<HTMLAnchorElement>('a[href^="/my-calendar"]');
+      expect(links).toHaveLength(1);
+      const url = new URL(links[0].href);
+      expect(url.pathname).toBe("/my-calendar");
+      expect(url.searchParams.getAll("learner_id")).toEqual(expected ? [expected] : []);
+      expect(url.searchParams.has("learnerId")).toBe(false);
+    }
+  });
+
   it("uses the same ordered family destinations in the sidebar and mobile drawer", async () => {
     renderShell();
     const sidebar = screen.getByRole("navigation", { name: "MyLearna sections", hidden: true });

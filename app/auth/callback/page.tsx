@@ -451,8 +451,9 @@ function AuthCallbackPageContent() {
           >
             MyLearna
           </div>
-          <div
+          <h1
             style={{
+              margin: 0,
               fontSize: 30,
               lineHeight: 1.08,
               fontWeight: 900,
@@ -460,8 +461,8 @@ function AuthCallbackPageContent() {
             }}
           >
             {title}
-          </div>
-          <div
+          </h1>
+          <div role="status" aria-atomic="true"
             style={{
               fontSize: 14,
               lineHeight: 1.7,

@@ -1,1 +1,1 @@
-{"git":{"deploymentEnabled":{"test/au-homeschool-entry-2412":false}}}
+{"crons":[{"path":"/api/authority-service/notifications","schedule":"0 21 * * *"}]}

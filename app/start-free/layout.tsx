@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { buildPublicMetadata } from "@/app/lib/publicMetadata";
 
 export const metadata: Metadata = buildPublicMetadata({
-  title: "Start Free with MyLearna | Homeschool Records and Reports",
+  title: "Registration status | MyLearna Homeschool",
   description:
-    "Create a free MyLearna account to begin homeschool record keeping, evidence capture, portfolio building, and report preparation at your own pace.",
+    "Check registration availability for MyLearna Homeschool and find the sign-in link for existing families.",
   path: "/start-free",
 });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { familyRegistrationOpen } from "@/lib/familyRegistration";
 import { StorageComparison } from "./StorageComparison";
 import Link from "next/link";
 import PublicSiteShell, {
@@ -28,7 +29,7 @@ export default function PricingPage() {
     <PublicSiteShell
       eyebrow="Family pricing"
       heroTitle="Family learning records and storage"
-      heroText="Plan learning, save notes and create reports without a subscription or credit card. Extra media storage is optional. New registrations are paused. Existing families can sign in."
+      heroText={familyRegistrationOpen() ? "Plan learning, save notes and create reports without a subscription or credit card. Extra media storage is optional. Existing families can sign in." : "Plan learning, save notes and create reports without a subscription or credit card. Extra media storage is optional. New registrations are paused. Existing families can sign in."}
       heroBadges={["$0", "No subscription", "No credit card", "Private family space"]}
       primaryCta={{ label: "Try Learning Studio", href: "/learning-preview?studio=week" }}
       secondaryCta={{ label: "See how learning becomes a report", href: "/demo?source=pricing-secondary-demo" }}

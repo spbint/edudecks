@@ -1,5 +1,6 @@
 "use client";
 
+import { familyRegistrationOpen } from "@/lib/familyRegistration";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -47,7 +48,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-      <p className={styles.launch}>New registrations remain paused ahead of the planned January 2027 Australian reopening. <Link href="/login">Existing families can sign in.</Link></p>
+      {familyRegistrationOpen() ? (
+        <p className={styles.launch}><Link href="/signup">Create a family account</Link> or <Link href="/login">sign in</Link>.</p>
+      ) : <p className={styles.launch}>New registrations remain paused ahead of the planned January 2027 Australian reopening. <Link href="/login">Existing families can sign in.</Link></p>}
     </PublicSiteShell>
   );
 }
