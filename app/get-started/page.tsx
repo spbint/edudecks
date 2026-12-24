@@ -13,9 +13,9 @@ const STEPS = [
     step: "Step 1",
     title: "Set up your family",
     text:
-      "Create your account, add your learner, and choose the basic context MyLearna uses for planning and records.",
-    href: "/start-free?source=get-started-step-1",
-    cta: "Start free",
+      "See how the sample family uses learner profiles to organise plans and records.",
+    href: "/demo?source=get-started-step-1",
+    cta: "Explore the demo",
     tone: { bg: "#eff6ff", bd: "#bfdbfe", fg: "#1d4ed8" },
   },
   {
@@ -23,8 +23,8 @@ const STEPS = [
     title: "Plan the week",
     text:
       "Use My Calendar for the week or month, then open My Day to follow the learning blocks for today.",
-    href: "/start-free?source=get-started-step-2",
-    cta: "Start free",
+    href: "/demo?source=get-started-step-2",
+    cta: "Explore the demo",
     tone: { bg: "#f5f3ff", bd: "#ddd6fe", fg: "#6d28d9" },
   },
   {
@@ -32,8 +32,8 @@ const STEPS = [
     title: "Capture useful evidence",
     text:
       "Add short notes and learning moments as they happen so the family record starts building naturally.",
-    href: "/start-free?source=get-started-step-3",
-    cta: "Start free",
+    href: "/demo?source=get-started-step-3",
+    cta: "Explore the demo",
     tone: { bg: "#ecfdf5", bd: "#a7f3d0", fg: "#166534" },
   },
   {
@@ -41,8 +41,8 @@ const STEPS = [
     title: "Keep the useful record",
     text:
       "Review learning moments in My Portfolio and keep the representative evidence that tells the story clearly.",
-    href: "/start-free?source=get-started-step-4",
-    cta: "Start free",
+    href: "/demo?source=get-started-step-4",
+    cta: "Explore the demo",
     tone: { bg: "#fff7ed", bd: "#fed7aa", fg: "#9a3412" },
   },
   {
@@ -50,8 +50,8 @@ const STEPS = [
     title: "Build reports and outputs",
     text:
       "Choose portfolio evidence, preview report-ready records, and download printable outputs when you need them.",
-    href: "/start-free?source=get-started-step-5",
-    cta: "Start free",
+    href: "/demo?source=get-started-step-5",
+    cta: "Explore the demo",
     tone: { bg: "#f8fafc", bd: "#e5e7eb", fg: "#334155" },
   },
 ];
@@ -68,10 +68,10 @@ export default function GetStartedPage() {
         "Plan intentionally",
         "Report when ready",
       ]}
-      primaryCta={{ label: "Start free", href: "/start-free?source=get-started-primary" }}
+      primaryCta={{ label: "Explore the demo", href: "/demo?source=get-started-primary" }}
       secondaryCta={{ label: "Back home", href: "/" }}
       asideTitle="Best first move"
-      asideText="Create your account with email, then begin with one useful family setup step."
+      asideText="New registrations are paused. Explore a fictional family’s records in the demo."
     >
       <section style={{ ...publicCardStyle(), marginBottom: 24 }}>
         <div
@@ -404,14 +404,12 @@ export default function GetStartedPage() {
                 marginBottom: 18,
               }}
             >
-              The strongest first move for most families is simple: start free,
-              create the family profile, plan a few blocks, and capture one
-              meaningful learning moment.
+              Explore a sample week and see how a short note becomes part of a learning record.
             </div>
 
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <Link href="/start-free?source=get-started-bottom" style={publicButtonStyle(true)}>
-                Start free
+              <Link href="/demo?source=get-started-bottom" style={publicButtonStyle(true)}>
+                Explore the demo
               </Link>
               <Link href="/" style={publicButtonStyle(false)}>
                 Back home
