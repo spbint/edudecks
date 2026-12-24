@@ -63,10 +63,19 @@ function buildPlainTextBody(input: SupportReportEmailInput) {
   ].join("\n");
 }
 
+// Only this fictional staging preview uses the confirmed family mailbox.
+export function familyReportAddress() {
+  if (process.env.VERCEL_ENV === "preview" &&
+      process.env.VERCEL_GIT_COMMIT_REF === "test/au-homeschool-entry-2412") {
+    return "hello@mylearna.com";
+  }
+  return resolveSupportEmail();
+}
+
 export async function sendSupportReportEmail(input: SupportReportEmailInput) {
   const apiKey = resolveResendApiKey();
   const fromEmail = resolveMylearnaEmailFrom();
-  const supportEmail = resolveSupportEmail();
+  const supportEmail = familyReportAddress();
 
   if (!apiKey) {
     throw new SupportReportEmailConfigurationError(

@@ -6,9 +6,9 @@ import PublicSiteShell, { publicButtonStyle, publicCardStyle } from "@/app/compo
 import { familyRegistrationOpen } from "@/lib/familyRegistration";
 
 const steps = [
-  ["Set up one learner", "In My Profile, confirm your state or territory and add a learner. In My Settings, check your curriculum and privacy choices. You can add other learners later.", "/demo?source=get-started-family", "Meet the demo family"],
-  ["Plan a day", "In My Calendar, choose Set up learning year. Check the dates and time zone, then add a learning period. Use Add to this date for one activity. Find it in My Day. A weekly timetable can wait.", "/learning-preview?studio=week", "Try a sample week"],
-  ["Save a learning moment", "Choose Quick Capture and check the learner. Try a note like “River folded a strip into quarters and showed that two quarters make a half.” Select Save learning on a phone or Save learning moment on desktop. A photo is optional.", "/demo?source=get-started-note&view=capture", "Try a fictional capture"],
+  ["Set up one learner", "In My Profile, confirm your state or territory and add a learner. In My Settings, check your curriculum and privacy choices. You can add other learners later.", "/demo?source=get-started-family", "Meet Alex"],
+  ["Plan a day", "In My Calendar, choose Set up learning year. Check the dates and time zone, then add a learning period. Use Add to this date for one activity. Find it in My Day. A weekly timetable can wait.", "/demo?source=get-started-week&view=week", "Try a sample week"],
+  ["Save a learning moment", "Choose Quick Capture and check the learner. Try a note like “Alex showed 34 using three tens and four ones.” Select Save learning on a phone or Save learning moment on desktop. A photo is optional.", "/demo?source=get-started-note&view=capture", "Try a fictional capture"],
   ["Find it again", "Open My Portfolio for that learner. Check the date and read the note. If you cannot see it, check the selected learner and filters before saving it again.", "/demo?source=get-started-portfolio&view=portfolio", "See the demo portfolio"],
   ["Prepare a family report", "Open My Reports and choose the learner. Check the start and end dates. Choose “Use full learning year” for the saved year or “Use suggested period” for a range that may be shorter. Select the entries, choose Preview final PDF, then Download reviewed PDF. My Outputs lists the export history. Keep the downloaded file somewhere private.", "/demo?source=get-started-report&view=report", "See a sample report"],
 ] as const;

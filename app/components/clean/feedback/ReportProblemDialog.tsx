@@ -169,6 +169,7 @@ export default function ReportProblemDialog({
             {title}
           </h2>
           <p id="report-problem-privacy" style={{margin:0,color:"#334155",lineHeight:1.5}}>Include the steps you took. Leave out names, learner records, passwords and codes. We include the page area and time.</p>
+          <p style={{margin:0,color:"#334155",lineHeight:1.5,overflowWrap:"anywhere"}}>Need a reply? Reports omit your email address. Email <a style={{textDecoration:"underline",color:"#1d4ed8"}} href="mailto:hello@mylearna.com">hello@mylearna.com</a> directly.</p>
           {type === "page" && <a href="/get-started#help" rel="noreferrer" target="_blank" style={{color:"#1d4ed8",textDecoration:"underline",lineHeight:1.6}}>Read family help in a new tab</a>}
           {description ? (
             <p style={{ margin: 0, color: "#5B6478", fontSize: 13, lineHeight: 1.5 }}>

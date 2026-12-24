@@ -43,7 +43,7 @@ export default function HomePage() {
         <div>
           <p>Keep the work sample and the words that explain it. Revisit both when it’s time to describe what your child has learned.</p>
           <div style={{display:"flex",gap:"12px 24px",flexWrap:"wrap"}}>
-            <a href="/learning-preview?studio=week">Try Learning Studio</a>
+            <a href="/demo?source=home-week&view=week">See Alex’s week</a>
             <Link href="/demo?source=home-portfolio&view=portfolio">Explore the demo portfolio</Link>
           </div>
         </div>

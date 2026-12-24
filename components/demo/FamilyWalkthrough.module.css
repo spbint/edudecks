@@ -1,0 +1,23 @@
+.demo{max-width:46rem;margin:auto;padding:clamp(12px,4vw,32px);font-size:1rem;color:#17204b;line-height:1.55;overflow-wrap:anywhere}
+.demo header,.demo nav,.demo footer,.actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.demo header,.actions{justify-content:space-between}
+.demo header span,.demo strong{color:#216258;font-weight:700}
+.demo section{margin:1rem 0;background:white;border:1px solid #cbdad7;border-radius:20px;padding:clamp(14px,4vw,32px)}
+.demo h1{font-size:clamp(1.6rem,5vw,2.35rem);line-height:1.15;margin:.4em 0}
+.demo h2{font-size:1.12rem;margin:1rem 0 0}
+.demo button,.demo summary,.demo footer a{min-height:44px;cursor:pointer;padding:.65em .8em;font:inherit}
+.demo button{color:#163e47;background:white;border:1px solid #59787c;border-radius:12px;font-weight:650;max-width:100%;white-space:normal}
+.demo nav button{flex:auto;padding:.5em;font-size:.94rem}
+.demo button[aria-current],.demo .primary{background:#12584e;color:white}
+.demo :focus-visible{outline:3px solid #963b09;outline-offset:3px}
+.demo fieldset{padding:0;border:0;margin:0;min-width:0}
+.demo label,.demo blockquote,.blocks{display:flex;padding:1rem;background:#eef6f3;gap:.65rem;margin:.75rem 0;border-radius:12px}
+.demo label{cursor:pointer;align-items:baseline}
+.demo input{flex:none;width:1.1rem;height:1.1rem;accent-color:#12584e}
+.blocks{display:grid;gap:6px}
+.blocks div{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;max-width:230px}
+.blocks span{aspect-ratio:1;background:#14655b;border-radius:2px}
+.blocks div:last-child span{background:#ad501c}
+.actions{margin-top:1rem}
+.demo footer a{color:#134f68;text-decoration:underline}
+.demo details{width:100%}
