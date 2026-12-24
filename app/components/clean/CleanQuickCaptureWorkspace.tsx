@@ -547,6 +547,7 @@ function QuickCaptureForm({ mode, workspace, user }: {
     }
     if (!attachments.hasSelectedAttachments && !nextCaption) {
       setError(chronicleMode ? "Tell MyLearna what happened before saving." : "Add a photo, file, or short note before saving.");
+      quickCaptureFormRef.current?.querySelector<HTMLTextAreaElement>("textarea[data-learning-note]")?.focus();
       return;
     }
     const attachmentValidationError = attachments.validateSelectedAttachments();
@@ -823,8 +824,9 @@ function QuickCaptureForm({ mode, workspace, user }: {
 
   const chronicleTextField = (
     <label style={{ display: "grid", gap: 8 }}>
-      <span style={{ color: "#17204b", fontWeight: 700 }}>What happened?</span>
+      <span style={{ color: "#17204b", fontWeight: 700 }}>{chronicleMode ? "Tell MyLearna what happened" : "Add a short learning note"}</span>
       <textarea
+        data-learning-note=""
         aria-label={chronicleMode ? "Tell MyLearna what happened" : "Add a short learning note"}
         value={caption}
         maxLength={MAX_CHRONICLE_LENGTH}
@@ -833,7 +835,9 @@ function QuickCaptureForm({ mode, workspace, user }: {
         placeholder={chronicleMode ? "Tell MyLearna what happened" : "What did your learner notice, make or try?"}
         style={{
           width: "100%",
-          border: "1px solid #cbd5e1",
+          minWidth: 0,
+          boxSizing: "border-box",
+          border: "1px solid #64748b",
           borderRadius: 12,
           padding: "12px",
           font: "inherit",
