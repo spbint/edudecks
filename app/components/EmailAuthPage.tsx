@@ -312,7 +312,8 @@ function nextPathLabel(nextPath: string) {
 
 async function resolveFirstAppPath(requestedNextPath: string) {
   // These routes enforce their own membership and MFA checks without a family profile.
-  if (requestedNextPath === "/authority-service/office" || requestedNextPath === "/authority-service/access") {
+  if (requestedNextPath === "/authority-service/office" || requestedNextPath === "/authority-service/access" ||
+      requestedNextPath === "/authority-service/tasmania") {
     return requestedNextPath;
   }
   if (requestedNextPath === "/founder" || requestedNextPath.startsWith("/founder?")) {

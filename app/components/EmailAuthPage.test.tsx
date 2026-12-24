@@ -132,6 +132,17 @@ describe("EmailAuthPage OTP login", () => {
     expect(mocks.track).toHaveBeenCalledWith("auth_session_ready", expect.objectContaining({ route: "/founder" }));
   });
 
+  it("returns the fictional Tasmania pilot user to casework after code verification", async () => {
+    mocks.searchParams = new URLSearchParams({ next: "/authority-service/tasmania" });
+    render(<EmailAuthPage mode="login" />);
+    submitEmail("pilot@example.invalid");
+    const code = await screen.findByLabelText("Six-digit sign-in code");
+    fireEvent.change(code, { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/authority-service/tasmania"), { timeout: 3000 });
+    expect(mocks.loadProfile).not.toHaveBeenCalled();
+  });
+
   it("returns a configured family to My Learna with learner context", async () => {
     mocks.searchParams = new URLSearchParams(
       "next=%2Fmy-learna%3Flearner_id%3Dlearner-a",
