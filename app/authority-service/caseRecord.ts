@@ -21,7 +21,7 @@ const stages:Record<State,string>={new:"No request yet",invite:"Invitation pendi
  ready:"Ready to review",asked:"Awaiting clarification",done:"Reviewed",closed:"Closed"};
 const enrolment:Record<string,string>={opened:"Invitation issued",reissued:"Invitation replaced",claimed:"Invitation accepted",reassigned:"Officer changed",closed:"Enrolment closed"};
 const reviews:Record<string,string>={request:"Evidence requested",submit:"Evidence submitted",question:"Question sent",reply:"Reply received",record:"Review outcome recorded"};
-const registration:Record<Command,string>={apply:"Application submitted",renew:"Renewal requested",approve:"Registration approved",
+const registration:Record<Command,string>={verify:"Conditions verified",apply:"Application submitted",renew:"Renewal requested",approve:"Registration approved",
  conditional:"Conditional approval",intervene:"Action requested",respond:"Family responded",resolve:"Intervention resolved"};
 const visits:Record<Visit["action"],string>={schedule:"Visit booked",move:"Visit rescheduled",cancel:"Appointment cancelled",record:"Visit recorded",follow:"Follow-up scheduled",resolve:"Action plan resolved"};
 export type Item={area:string;label:string;at:string;by:string;lines?:string[];review?:number;message?:Message};
@@ -29,7 +29,7 @@ export function timeline(r:CaseRecord):Item[]{
  const rows:Item[]=r.enrolment.map(e=>({area:"Enrolment",label:enrolment[e.action]??"Enrolment updated",at:e.at,by:e.role}));
  for(const e of r.registration??[])rows.push({area:"Registration",label:registration[e.action],by:e.capacity,at:e.occurred,
   lines:[e.message,e.conditions?"Conditions · "+e.conditions:"",e.valid_until?"Valid until "+e.valid_until:"",
-   e.deadline?"Action due "+e.deadline:"",e.framework?"Framework v"+e.framework:""]});
+   e.deadline?(e.action==="conditional"?"Condition check due ":"Action due ")+e.deadline:"",e.framework?"Framework v"+e.framework:""]});
  for(const e of r.reviews??[]){
   const d=e.data;
   const origin=r.sources?.[e.version];

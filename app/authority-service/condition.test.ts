@@ -9,3 +9,9 @@ for(const phase of ["suspended","closed"] as const)it(phase+" prevents changes",
 it("requires known check state",()=>expect(actions({...f,check_due:undefined},"registrar")).toEqual(["intervene"]));
 it("allows a decision after verification",()=>expect(actions({...f,check_due:null},"registrar")).toEqual(["intervene","approve","conditional"]));
 it("does not require renewal before verification",()=>expect(actions({...f,pending:null},"registrar")).toContain("verify"));
+
+import {timeline,type CaseRecord} from "./caseRecord";
+it("labels condition checks in the case timeline",()=>{
+ const record={enrolment:[],registration:[{action:"verify",occurred:"2026-12-24T00:00Z",capacity:"registrar",message:"Checked",seq:7}]} as unknown as CaseRecord;
+ expect(timeline(record)[0].label).toBe("Conditions verified");
+});
