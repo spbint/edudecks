@@ -1571,7 +1571,7 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
       : !masterWeekStartedEnough
         ? "master-week"
         : "ready";
-  const shouldShowLearningPeriodsManagement = learningPeriodsOpen;
+  const shouldShowLearningPeriodsManagement = learningPeriodsOpen || !hasExistingPlanningSetup;
 
   useEffect(() => {
     if (!planningOnly || setupLoading || !masterWeekBlocksResolved || calendarModelDefaultedRef.current) return;
@@ -4095,6 +4095,12 @@ function CleanCalendarWorkspaceBody({ planningOnly = false }: { planningOnly?: b
             </div>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "flex-end" }}>
               {plannerSwitch}
+              {!timetableOpen && workspace.profile && !setupLoading && !hasExistingPlanningSetup && !learningPeriodsOpen ? (
+                <button type="button" style={buttonStyle}
+                  onClick={hasLearningYear ? focusLearningPeriodSetup : focusLearningYearSetup}>
+                  {hasLearningYear ? "Add a learning period" : "Set up learning year"}
+                </button>
+              ) : null}
               {!timetableOpen && <button type="button" onClick={() => openCreatePopover(pageLevelCreateDate)} style={buttonStyle}>
                 Add to this date
               </button>}

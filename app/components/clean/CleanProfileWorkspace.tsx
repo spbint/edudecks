@@ -156,7 +156,11 @@ function CleanProfileWorkspaceBody() {
   const { enabled: guidanceEnabled, setupStatus, setSetupStatus } = useGuidance();
   const { user } = useAuthUser();
   const router = useRouter();
-  const [familyRegion, setFamilyRegion] = useState("");
+  const [regionChoice, setFamilyRegion] = useState<string | null>(null);
+  const declaration = user?.user_metadata?.mylearna_signup_prefill;
+  const familyRegion = regionChoice ?? (declaration?.country === "AU"
+    ? SIGNUP_AUSTRALIA_JURISDICTIONS.find(item => item.value === declaration.jurisdiction)?.value ?? ""
+    : "");
   const [familyName, setFamilyName] = useState("");
   const [learnerFirstName, setLearnerFirstName] = useState("");
   const [learnerPreferredName, setLearnerPreferredName] = useState("");
