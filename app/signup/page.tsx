@@ -14,19 +14,7 @@ export const metadata: Metadata = buildPublicMetadata({
   path: "/signup",
 });
 
-async function stagingRehearsal() {
-  const origin = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'test/au-homeschool-entry-2412' ||
-      origin !== 'https://owvxggviughmpursepof.supabase.co' || !key) return false;
-  try {
-    const response = await fetch(origin + '/rest/v1/rpc/ml_window_au2412', {
-      method: 'POST', headers: {apikey:key,'Content-Type':'application/json'},body:'{}',cache:'no-store'
-    });
-    return response.ok && (await response.json()) === true;
-  } catch { return false; }
-}
-export default async function SignupPage({searchParams}: {searchParams: Promise<{rehearsal?:string}>}) {
+export default async function SignupPage() {
   try {
     const user = await getAuthenticatedRouteUser();
 
@@ -40,7 +28,6 @@ export default async function SignupPage({searchParams}: {searchParams: Promise<
     }
   }
 
-  if ((await searchParams).rehearsal === "au2412" && await stagingRehearsal()) return <EmailAuthPage mode="signup" rehearsal />;
   if (familyRegistrationOpen()) return <EmailAuthPage mode="signup" />;
 
   return (
