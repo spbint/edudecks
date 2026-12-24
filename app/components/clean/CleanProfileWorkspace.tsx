@@ -18,6 +18,7 @@ import {
   normalizeCleanErrorMessage,
 } from "@/lib/clean/family/client";
 import {
+  SIGNUP_AUSTRALIA_JURISDICTIONS,
   getSignupCountryLabel,
   getSignupJurisdictionLabel,
   readSignupPrefill,
@@ -155,6 +156,7 @@ function CleanProfileWorkspaceBody() {
   const { enabled: guidanceEnabled, setupStatus, setSetupStatus } = useGuidance();
   const { user } = useAuthUser();
   const router = useRouter();
+  const [familyRegion, setFamilyRegion] = useState("");
   const [familyName, setFamilyName] = useState("");
   const [learnerFirstName, setLearnerFirstName] = useState("");
   const [learnerPreferredName, setLearnerPreferredName] = useState("");
@@ -359,7 +361,12 @@ function CleanProfileWorkspaceBody() {
     setError(null);
 
     try {
+      if (!SIGNUP_AUSTRALIA_JURISDICTIONS.some(item => item.value === familyRegion)) {
+        throw new Error("Select your Australian state or territory to create a family profile.");
+      }
       await createCleanFamilyProfile({
+        countryCode: "AU",
+        jurisdictionCode: familyRegion,
         displayName: familyName,
       });
       setFamilyName("");
@@ -702,6 +709,15 @@ function CleanProfileWorkspaceBody() {
               <p style={{ margin: 0, color: "#64748b", lineHeight: 1.6 }}>
                 Keep this practical. You can change it later if you want a different family label.
               </p>
+              <label>
+                Where in Australia does your family live?
+                <select required value={familyRegion} style={inputStyle}
+                  onChange={event => setFamilyRegion(event.target.value)}>
+                  <option value="">Select a state or territory</option>
+                  {SIGNUP_AUSTRALIA_JURISDICTIONS.map(item =>
+                    <option key={item.value} value={item.value}>{item.label}</option>)}
+                </select>
+              </label>
               <div data-guidance-id="profile-save-profile">
                 <button type="submit" style={buttonStyle} disabled={submitting}>
                   {submitting ? "Creating..." : "Create family profile"}
