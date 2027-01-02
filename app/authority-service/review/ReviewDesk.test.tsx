@@ -3,6 +3,7 @@ import React from "react";
 import {cleanup, fireEvent, render, screen, waitFor} from "@testing-library/react";
 import {afterEach,expect,it,vi} from "vitest";
 import ReviewDesk from "./ReviewDesk";
+import {runScopedReview, type ReviewAction} from "../workspace";
 const rpc=vi.hoisted(()=>vi.fn());
 vi.mock("@/lib/supabaseClient",()=>({supabase:{rpc,auth:{onAuthStateChange:()=>({data:{subscription:{unsubscribe:vi.fn()}}})}}}));
 vi.mock("@/app/components/MyLearnaIdentity",()=>({default:()=>null}));
@@ -115,4 +116,114 @@ it("keeps officer controls out of family requests",async()=>{
   expect(screen.queryByRole("group",{name:"Officer workload"})).toBeNull();
   expect(screen.queryByRole("combobox",{name:"Filter cases"})).toBeNull();
   expect(screen.queryByText("Test learner")).toBeNull();
+});
+
+it("keeps the next request draft when a completed review changes in another tab", async()=>{
+  const completed={...record,state:"done",version:5};
+  rpc.mockResolvedValueOnce({data:[completed]}).mockResolvedValueOnce({data:completed})
+     .mockResolvedValue({data:{...record,version:6,state:"waiting"}});
+  render(<ReviewDesk reviewAction={(name,args)=>rpc("authority_review_"+name,args)} userId="one" office/>);
+  fireEvent.click(await screen.findByText("Test learner"));
+  fireEvent.click(await screen.findByRole("button",{name:"Start another review"}));
+  const field=await screen.findByLabelText<HTMLInputElement>("Review focus");
+  fireEvent.change(field,{target:{value:"New review draft"}});
+  fireEvent.focus(window);
+  await screen.findByText("Load update");
+  expect(screen.getByLabelText<HTMLInputElement>("Review focus").value).toBe("New review draft");
+  expect(rpc.mock.calls.every(([name])=>["authority_review_queue","authority_review_read"].includes(name))).toBe(true);
+});
+
+// Exercise the actual role scope, forms and receipt renderer. Only the RPC
+// responses are fixtures. Hosted account access is a separate check.
+it("takes a repeat request through family confirmation and back to the assigned officer", async()=>{
+  const at="2027-01-02T00:00:00Z";
+  const id=record.id, link={id,authority_id:"north",can_review:true};
+  const request={focus:"Equal groups",due:"2027-01-12",prompt:"Share one maths observation."};
+  const statement="Next we will try different group sizes.";
+  const sample={title:"Sorting counters",body:"The learner split 18 counters into three groups of six.",observed_on:"2027-01-01"};
+  const seal="a".repeat(64);
+  const prior={version:5,at,action:"record",role:"officer",data:{finding:"visit",reason:"Earlier review"}};
+  const asked={version:6,at,action:"request",role:"officer",data:request};
+  const shared={version:7,at,action:"submit",role:"guardian",data:{statement,samples:[sample]}};
+  let version=5;
+  function show(office:boolean) {
+    const role=office?"officer":"guardian";
+    const membership={staff_mfa_required:false,authorities:office?[{id:"north",name:"North"}]:[],
+      managed_enrolments:office?[link]:[],guardian_enrolments:office?[]:[link]};
+    const server:ReviewAction=async(name,args)=>{
+      const state=version===5?"done":version===6?"waiting":"ready";
+      const current={...record,role,state,version,events:[prior,asked,shared].filter(e=>e.version<=version),
+        seals:version===7?{7:seal}:{}};
+      if(name==="authority_review_queue")return {data:[current,{...current,id:"other",learner:"Not assigned"}],error:null};
+      if(name==="authority_review_read")return {data:current,error:null};
+      if(name==="authority_review_write"&&office&&version===5&&args.p_action==="request"){
+        expect(args).toEqual({p_enrolment_id:id,p_action:"request",p_key:expect.any(String),p_version:5,p_data:request});
+        version=6;
+        return {data:{version},error:null};
+      }
+      if(name==="authority_review_files"&&args.p_revision===7)
+        return {data:{files:[],source:"direct",integrity:{method:"direct",digest:seal}},error:null};
+      throw Error("Unexpected operation "+name);
+    };
+    const scoped:ReviewAction=(op,args)=>runScopedReview(membership,office?"north":null,op,args,server);
+    return render(<ReviewDesk reviewAction={scoped} userId={role} office={office}/>);
+  }
+  const first=show(true);
+  fireEvent.click(await screen.findByText(row.learner));
+  fireEvent.click(await screen.findByText("Start another review"));
+  const fill=(label:string,value:string)=>fireEvent.change(screen.getByLabelText(label),{target:{value}});
+  fill("Review focus",request.focus);
+  fill("Due date",request.due);
+  fill("What should the family show?",request.prompt);
+  fireEvent.click(screen.getByRole("button",{name:"Request evidence"}));
+  await screen.findByText("Awaiting evidence");
+  first.unmount();
+
+  rpc.mockImplementation(async (name,args)=>{
+    expect(name).toBe("authority_review_bundle");
+    expect(args).toEqual({p_enrolment_id:id,p_version:6,p_key:expect.any(String),p_statement:statement,
+      p_direct:sample,p_extra:[],p_image:null,p_files:[],p_updated_at:null,p_learner_id:null,p_sample_id:null});
+    version=7;
+    return {data:{version},error:null};
+  });
+  const family=show(false);
+  fireEvent.click(await screen.findByText(row.learner));
+  await screen.findByText(request.prompt);
+  fill("What has changed and what comes next?",statement);
+  fill("Sample title",sample.title);
+  fill("Observation date",sample.observed_on);
+  fill("What did the learner do?",sample.body);
+  fireEvent.click(screen.getByRole("button",{name:"Preview submission"}));
+  const submit=await screen.findByRole("button",{name:"Submit evidence"});
+  fireEvent.click(submit);
+  expect(rpc).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByLabelText(/I confirm this is the correct learner/));
+  fireEvent.click(submit);
+  await screen.findByText(/Evidence received · Revision 7/);
+  expect(rpc).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText("Record outcome")).toBeNull();
+  family.unmount();
+
+  show(true);
+  fireEvent.click(await screen.findByRole("button",{name:"My next actions 1"}));
+  expect(screen.queryByText("Not assigned")).toBeNull();
+  fireEvent.click(screen.getByText(row.learner));
+  await screen.findByText("Latest response · Revision 7");
+  expect(screen.getByText(sample.body)).toBeTruthy();
+  expect(screen.getByText(statement)).toBeTruthy();
+  expect(screen.getByText("Stored revision verified · 7")).toBeTruthy();
+  expect(screen.getByRole("button",{name:"Record outcome"})).toBeTruthy();
+  expect(screen.getByText("Previous reviews")).toBeTruthy();
+}, 15000);
+
+it("withholds the response if the receipt belongs to a different revision", async()=>{
+  const entry={version:7,role:"guardian",at:"2027-01-02T00:00:00Z",action:"submit",data:{statement:"Withheld",samples:[]}};
+  rpc.mockResolvedValueOnce({data:[row]})
+    .mockResolvedValueOnce({data:{...record,state:"ready",version:7,events:[entry],seals:{7:"a".repeat(64)}}})
+    .mockResolvedValueOnce({data:{files:[],source:"direct",integrity:{method:"direct",digest:"b".repeat(64)}}});
+  render(<ReviewDesk reviewAction={(name,args)=>rpc("authority_review_"+name,args)} userId="one" office/>);
+  fireEvent.click(await screen.findByText(row.learner));
+  expect((await screen.findByRole("alert")).textContent).toContain("could not be verified");
+  expect(screen.queryByText("Withheld")).toBeNull();
+  expect(screen.queryByText("Record outcome")).toBeNull();
 });

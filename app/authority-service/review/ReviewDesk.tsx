@@ -218,11 +218,10 @@ async function readReview(id:string,action:ReviewAction):Promise<Detail>{
   }
   return {record:{...record,id},receipts};
 }
-function Current({detail,send,busy,reviewAction,framework}:{framework?:Framework;reviewAction:ReviewAction;detail:Detail;send:Send;busy:boolean}){
+function Current({detail,send,busy,reviewAction,framework,another,startAnother}:{another:boolean;startAnother:()=>void;framework?:Framework;reviewAction:ReviewAction;detail:Detail;send:Send;busy:boolean}){
   const {record:r,receipts}=detail;
   const [template,setTemplate]=useState<{focus:string;prompt:string;due?:string}>();
   const [pdfError,warn]=useState(false);
-  const [another,start]=useState(false);
   const lastRequest=Math.max(0,...r.events.filter(e=>e.action==="request").map(e=>e.version));
   const officer=r.role==="officer";
   const current=r.events.filter(e=>e.version>=lastRequest);
@@ -271,7 +270,7 @@ function Current({detail,send,busy,reviewAction,framework}:{framework?:Framework
          <div className={s.message} data-role={role}><strong>{role==="officer"?"Question from the officer":"Guardian reply"}</strong><p>{data.text}</p><small>{activityTime(at)}</small></div>}
         {integrity(version)}
       </section>)}
-      {(r.state==="waiting"||r.state==="asked")&&!officer?<Respond review={r} busy={busy} send={send}/>:officer&&r.state==="done"&&!another?<button className={s.secondary} onClick={()=>start(true)}>Start another review</button>:<div id="decision" tabIndex={-1}><Decision key={JSON.stringify(template)} template={template} r={r} busy={busy} send={send}/></div>}
+      {(r.state==="waiting"||r.state==="asked")&&!officer?<Respond review={r} busy={busy} send={send}/>:officer&&r.state==="done"&&!another?<button className={s.secondary} onClick={startAnother}>Start another review</button>:<div id="decision" tabIndex={-1}><Decision key={JSON.stringify(template)} template={template} r={r} busy={busy} send={send}/></div>}
     </div><aside className={s.stack}>
       {!officer&&r.events.some(e=>["submit","reply"].includes(e.action))&&<section className={s.card}><h2>Submission receipts</h2>
         {r.events.filter(e=>["submit","reply"].includes(e.action)).reverse().map(e=><p key={e.version}><strong>{e.action==="reply"?"Reply":"Evidence"} received · Revision {e.version}</strong><br/>{activityTime(e.at)}<br/>
@@ -284,7 +283,7 @@ function Current({detail,send,busy,reviewAction,framework}:{framework?:Framework
         if(fresh.record.version!==r.version||fresh.record.role!==r.role)throw Error();await saveRecord(fresh)
       }catch{warn(true)}}}>Download completed reviews (PDF)</button>
       {pdfError&&<p role="alert">Refresh the review before downloading.</p>}</section>}
-      {officer&&r.state!=="closed"&&<Planning framework={framework} reviewAction={reviewAction} id={r.id} apply={["done","new"].includes(r.state)?t=>{setTemplate(t);start(true)}:undefined}/>}
+      {officer&&r.state!=="closed"&&<Planning framework={framework} reviewAction={reviewAction} id={r.id} apply={["done","new"].includes(r.state)?t=>{setTemplate(t);startAnother()}:undefined}/>}
       <p className={s.note}>Only submitted material is shared with the assigned officer. Private journal entries and reflections stay with the family.</p>
       <section className={s.card}><h2>{officer?"Case history":"File activity"}</h2>{history.map((x,i)=><div key={i} className={s.message}>
         <strong>{actions[x.action]}</strong><small>{x.role} · {activityTime(x.at)}</small></div>)}</section>
@@ -381,11 +380,12 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
   const [checked,setChecked]=useState<Date|null>(null);
   const [notice,setNotice]=useState("");
   const [changed,setChanged]=useState(false);
+  const [another,setAnother]=useState(false);
   const [offline,setOffline]=useState(false);
   const epoch=useRef(0), pending=useRef(false);
   const retry=useRef<{data:string;key:string}|null>(null);
   const open=useCallback(async(id?:string)=>{
-    setNotice("");setChanged(false);setOffline(false);setChecked(null);
+    setNotice("");setChanged(false);setAnother(false);setOffline(false);setChecked(null);
     const n=++epoch.current;setDetail(null);setRows(null);setError("");setBusy(false);pending.current=false;retry.current=null;
     try{
       const loaded=id?await readReview(id,reviewAction):await rpc<Case[]>("queue",{},reviewAction);
@@ -425,7 +425,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
           }
           if(next.version!==previous.version||next.state!==previous.state){
             const editable=previous.role==="officer"?["ready","new"]:["waiting","asked"];
-            if(editable.includes(previous.state)){
+            if(editable.includes(previous.state)||(previous.role==="officer"&&previous.state==="done"&&another)){
               setNotice("This review changed. Copy any draft before loading the update.");
               setChanged(true);
             }else{
@@ -452,7 +452,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
     document.addEventListener("visibilitychange",check);
     window.addEventListener("focus",check);
     return ()=>{stopped=true;window.clearInterval(timer);document.removeEventListener("visibilitychange",check);window.removeEventListener("focus",check)};
-  },[rows,detail,open,reviewAction]);
+  },[rows,detail,open,reviewAction,another]);
   const send:Send=async(kind,values)=>{
     if(!detail||pending.current)return;
     const n=epoch.current, r=detail.record, data=JSON.stringify([r.id,r.version,kind,values]);
@@ -515,6 +515,6 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
           <p role="alert">Frameworks unavailable. Reload the page to check access.</p>)}
         {rows&&office&&view==="staff"&&offices.map(o=><Administration key={o.id} office={o} refresh={()=>void open()}/>)}
         {rows&&registrar&&authority&&view==="assign"&&<Management authority={authority}/>}
-        {detail?<Current framework={versions?.[0]} reviewAction={reviewAction} key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?view==="queue"&&<Dashboard home={home} rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
+        {detail?<Current another={another} startAnother={()=>setAnother(true)} framework={versions?.[0]} reviewAction={reviewAction} key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?view==="queue"&&<Dashboard home={home} rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
       </main></div></div>;
 }

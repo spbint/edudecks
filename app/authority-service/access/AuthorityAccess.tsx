@@ -221,7 +221,7 @@ function SignedIn({ user, token, clearToken, openOffice }: {
   </>;
 }
 
-export default function AuthorityAccess({ openOffice }: { openOffice: boolean }) {
+export default function AuthorityAccess({ openOffice, stagingAccountLogin = false }: { openOffice: boolean; stagingAccountLogin?: boolean }) {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [invitation, setInvitation] = useState<{ token: string; invalid: boolean } | null>(null);
   const pending = useRef<{ token: string; invalid: boolean } | null>(null);
@@ -256,9 +256,11 @@ export default function AuthorityAccess({ openOffice }: { openOffice: boolean })
     {!hasSupabaseEnv ? <p role="status">Authority sign-in is currently unavailable.</p>
       : !invitation || user === undefined ? <p role="status">Opening secure sign-in…</p>
       : user ? <SignedIn key={user.id + (user.email ?? "")} user={user} token={invitation.token} openOffice={openOffice} clearToken={clearToken} />
-      : liveBackend ? <section className={styles.card}>
+      : liveBackend || stagingAccountLogin ? <section className={styles.card}>
         <h2>Sign in with MyLearna</h2>
-        <p>This private trial uses existing MyLearna accounts. Use your assigned email address. Only fictional learner records are permitted.</p>
+        {stagingAccountLogin
+          ? <p>Use your existing staging account. On the next screen, select <strong>Use password instead</strong>. Use fictional learner records only.</p>
+          : <p>This private trial uses existing MyLearna accounts. Use your assigned email address. Only fictional learner records are permitted.</p>}
         <a className={styles.primary} href={openOffice && !invitation.token
           ? "/login?next=%2Fauthority-service%2Foffice"
           : "/login?next=%2Fauthority-service%2Faccess"}>Continue to MyLearna sign-in</a>
