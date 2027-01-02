@@ -1,5 +1,6 @@
 import {summariseRoster} from "../overview";
 import {cookies} from "next/headers";
+import { GovernanceFrame } from "../GovernanceFrame";
 import WorkspacePicker from "../WorkspacePicker";
 import {reviewScope,selectedAuthority,runScopedReview,type Authority} from "../workspace";
 import { notFound, redirect } from "next/navigation";
@@ -16,23 +17,24 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
   if (!authorityEnrolmentEnabled() || !reviewBackend) notFound();
   const client = await getServerAuthClient();
   const {data:{user}} = await client.auth.getUser();
-  if (!user) redirect("/authority-service/access");
+  const requested=(await searchParams).authority;
+  if (!user) redirect(requested && requested !== "family" ? "/authority-service/access?next=office" : "/authority-service/access");
   const {data,error} = await client.rpc("authority_my_workspaces");
-  if (error || !data) return <main>Unable to check your review access. <a href="/authority-service/access">Return to sign-in</a></main>;
+  if (error || typeof data?.staff_mfa_required !== "boolean" || !Array.isArray(data.authorities) || !Array.isArray(data.guardian_enrolments))
+    return <GovernanceFrame><p role="alert">Unable to check your review access. <a href="/authority-service/access">Return to sign-in</a></p></GovernanceFrame>;
   if (data.staff_mfa_required) redirect("/authority-service/office");
   if (!data.authorities?.length && !data.guardian_enrolments?.length) notFound();
   const authorities:Authority[]=data.authorities;
   const family=Boolean(data.guardian_enrolments?.length);
-  const requested=(await searchParams).authority;
   const userId=user.id;
   const saved=(await cookies()).get("governance-office-"+userId)?.value;
   const personal=family && (requested==="family" || (!authorities.length && requested===undefined));
   const active=personal?undefined:selectedAuthority(authorities,requested,saved);
   if (!personal && !active) {
     if (requested!==undefined) notFound();
-    return <main><h1>MyLearna Governance</h1>
+    return <GovernanceFrame signedIn wide><h1>Choose an authority</h1>
       <WorkspacePicker authorities={authorities} userId={userId} family={family}/>
-      <a href="/sign-out">Sign out</a></main>;
+    </GovernanceFrame>;
   }
   const authority=active?.id??null;
   const offices=active ? await client.rpc("authority_admin_offices") : null;

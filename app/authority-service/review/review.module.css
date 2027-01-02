@@ -400,3 +400,13 @@
 @media screen { .stack .card form { display: grid; gap: 1rem; min-width: 0; } }
 .stack .card form[hidden] { display: none; }
 .stack .card p { white-space: pre-line; overflow-wrap: anywhere; }
+.rail nav svg {flex:none;width:19px;height:19px}
+.rail nav button[aria-pressed=true] {background:var(--pale);color:var(--blue)}
+.rail nav :is(a,button) {line-height:1.32;padding:10px 11px;gap:10px}
+.wrap[data-ml-ui=officer] .rail nav {margin-top:15px}
+.main > .columns + .note {margin-top:var(--gap)}
+@media screen and (min-width:1061px) {
+  .wrap[data-ml-ui=officer] .bar > button {display:inline-flex}
+  .wrap[data-ml-ui=officer] .bar > strong {font-size:.9rem;display:flex;gap:10px;align-items:center;color:var(--sub)}
+  .wrap[data-ml-ui=officer] .bar > strong::before {content:"";width:9px;height:9px;border-radius:50%;background:#d9902d}
+}

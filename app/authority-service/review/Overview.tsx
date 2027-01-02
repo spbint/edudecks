@@ -2,10 +2,44 @@
 import {useEffect,useState} from "react";
 import type {ReviewAction} from "../workspace";
 import type {OverviewData} from "../overview";
+import {DeskIcon} from "../GovernanceFrame";
+import type {Case} from "./queue";
 import s from "./review.module.css";
 import a from "./overview.module.css";
 
-export function Overview({reviewAction,register,manage}:{reviewAction:ReviewAction;register:string;manage:()=>void}){
+export function Overview({reviewAction,register,manage,assigned,navigate,casesEnabled}:{
+  reviewAction:ReviewAction;register:string;manage:()=>void;assigned:Case[];
+  navigate:(section:string)=>void;casesEnabled?:boolean;
+}) {
+  const ready=assigned.filter(row=>row.state==="ready").length;
+  const fresh=assigned.filter(row=>row.state==="new").length;
+  return <>
+    <div className={s.title}><div><h1 className={s.reviewHeading}>Authority dashboard</h1>
+      <p>Your work</p></div></div>
+    <div className={a.shortcuts}>
+      <button type="button" onClick={()=>navigate("queue")}>
+        <span><DeskIcon name="reviews"/></span>
+        <span>My reviews<small>{ready||fresh
+          ? `${ready} ready to review · ${fresh} new`
+          : assigned.length ? "View all assigned reviews" : "No reviews assigned"}</small></span>
+        <DeskIcon name="arrow"/>
+      </button>
+      {casesEnabled&&<button type="button" onClick={()=>navigate("cases")}>
+        <span><DeskIcon name="files"/></span>
+        <span>Learner cases<small>{assigned.length} assigned to you</small></span>
+        <DeskIcon name="arrow"/>
+      </button>}
+      <a href={register}>
+        <span><DeskIcon name="register"/></span>
+        <span>Enrolment register<small>Find or add a learner</small></span>
+        <DeskIcon name="arrow"/>
+      </a>
+    </div>
+    <AuthorityFigures reviewAction={reviewAction} manage={manage} />
+  </>;
+}
+
+function AuthorityFigures({reviewAction,manage}:{reviewAction:ReviewAction;manage:()=>void}){
   const [data,setData]=useState<OverviewData|null>(null);
   const [revision,reload]=useState(0);
   const [failed,setFailed]=useState(false);
@@ -38,9 +72,7 @@ export function Overview({reviewAction,register,manage}:{reviewAction:ReviewActi
     ["Follow-up sent",c.asked],["Ready for review",c.ready],["Outcome recorded",c.done]
   ] as const;
   return <>
-    <div className={s.title}><div><h1>Authority overview</h1>
-      <p>All open enrolments visible to you · Updated {updated}</p></div>
-      <a href={register} className={s.primary}>Register learner</a></div>
+    <div className={a.summaryTitle}><h2>Authority overview</h2><small>All open enrolments visible to you · Updated {updated}</small></div>
     <dl className={a.metrics}>
       <div><dt>Open enrolments</dt><dd>{total}</dd></div>
       <div><dt>Awaiting family</dt><dd>{c.waiting+c.asked}</dd></div>

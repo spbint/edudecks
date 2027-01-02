@@ -6,6 +6,8 @@ import Image from "next/image";
 import { captureHeadline, captureFollowup, placeValuePhoto, placeValueAlt } from "@/app/lib/publicBrand";
 import styles from "@/app/publicCapture.module.css";
 import { useRouter, useSearchParams } from "next/navigation";
+import { EntryPanel, GovernanceFrame, GovernanceLoading } from "@/app/authority-service/GovernanceFrame";
+import entry from "@/app/authority-service/governance.module.css";
 import PublicSiteShell from "@/app/components/PublicSiteShell";
 import { useAuthUser } from "@/app/components/AuthUserProvider";
 import {
@@ -418,6 +420,8 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
     () => normalizeAuthNextPath(searchParams.get("next"), defaultNextPath),
     [defaultNextPath, searchParams],
   );
+  const staff = nextPath === "/authority-service/office";
+  const governance = !isSignup && (staff || nextPath === "/authority-service/access");
   const emailValid = useMemo(() => isValidEmail(email), [email]);
   const passwordValid = useMemo(() => safe(password).length > 0, [password]);
   const confirmPasswordValid = useMemo(
@@ -629,7 +633,7 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
 
     try {
       await completeFamilySignOut();
-      router.replace("/start-free");
+      router.replace(governance ? "/login?next=" + encodeURIComponent(nextPath) : "/start-free");
       router.refresh();
     } catch {
       setSessionSwitchError("We could not sign you out just yet. Please try again.");
@@ -901,12 +905,14 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
 
   async function handleVerifyCode() {
     if (isBusy || !emailValid || !verificationCode.trim()) return;
+    let codeAccepted = false;
     try {
       setAuthAction("email-link");
       setSaveState("saving");
       trackAuthEvent("auth_verification_started", { journey: mode, challengeType: "otp_code", route: window.location.pathname });
       const { error } = await supabase.auth.verifyOtp({ email: safe(email).toLowerCase(), token: verificationCode.trim(), type: "email" });
       if (error) throw error;
+      codeAccepted = true;
       setStatus(
         isSignup ? "signed-up" : "signed-in",
         isSignup ? "Account created" : "Signed in",
@@ -927,6 +933,10 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
       resetAuthAttempt();
     } catch {
       setIsRedirecting(false);
+      if (governance && codeAccepted) {
+        setStatus("error", "Code accepted", "We could not finish opening your workspace. Check your connection and try again.", "email-link");
+        return;
+      }
       setSaveState("code-entry");
       setAuthAction("email-link");
       setStatusTitle("We could not verify that code");
@@ -970,6 +980,81 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
     ? { label: "Back to signup", href: "/signup" }
     : { label: "Back to login", href: "/login" };
   const passwordStatusActive = authAction === "password" || authAction === "password-reset";
+
+  if (governance) {
+    if (authUserLoading || isRedirecting || (isBusy && user)) {
+      return <GovernanceLoading message={isRedirecting || user ? "Opening Governance…" : "Checking your sign-in…"} />;
+    }
+    const link = emailDelivery === "magic-link";
+    const verifying = codeEntryActive || (saveState === "saving" && !!verificationCode);
+    const resetCode = () => {
+      setVerificationCode("");
+      for (const field of ["email","journey","nextPath","sentAt"]) window.sessionStorage.removeItem("mylearna.auth." + field);
+      resetAuthAttempt();
+      clearFeedback();
+    };
+    const issue = saveState === "error" || (codeEntryActive && statusTitle === "We could not verify that code");
+    const feedback = message && (issue || !codeEntryActive) && (
+      <p role={issue ? "alert" : "status"}>{message}</p>
+    );
+    const resend = <button type="button" disabled={isBusy || resendRemainingMs > 0}
+      onClick={() => void handleEmailLink()}>
+      {resendRemainingMs > 0 ? "Resend in " + Math.ceil(resendRemainingMs / 1000) + "s" : link ? "Resend link" : "Resend code"}
+    </button>;
+    return <GovernanceFrame>
+      <EntryPanel icon={verifying ? "mail" : "shield"} label={staff ? "Authority staff" : "Authority reporting"}>
+        {user ? <>
+          <div><h1>Continue to Governance</h1><p>Signed in as {user.email || "your MyLearna account"}</p></div>
+          {feedback}
+          <button type="button" disabled={sessionSwitchBusy} onClick={() => void handleContinueExistingSession()}>
+            {sessionSwitchBusy ? "Opening…" : "Continue"}
+          </button>
+          <button type="button" className={entry.alt} disabled={sessionSwitchBusy} onClick={() => void handleSignOutForDifferentEmail()}>
+            Use a different account
+          </button>
+          {sessionSwitchError && <p role="alert">{sessionSwitchError}</p>}
+        </> : verifying ? <>
+          <div><h1>Check your email</h1><p>Enter the six-digit code sent to <strong>{maskedEmail(email)}</strong>.</p></div>
+          <form method="post" onSubmit={event => { event.preventDefault(); if (verificationCode.length === 6) void handleVerifyCode(); }}>
+            <label>Sign-in code<input type="text" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}"
+              maxLength={6} autoFocus required disabled={isBusy} value={verificationCode}
+              onChange={event => { setVerificationCode(event.target.value.replace(/\D/g, "").slice(0,6)); setMessage(""); }} /></label>
+            {feedback}
+            <button disabled={isBusy || verificationCode.length !== 6}>{isBusy ? "Verifying…" : "Verify code"}</button>
+          </form>
+          <div className={entry.links}><button type="button" disabled={isBusy} onClick={resetCode}>Change email</button>{resend}</div>
+        </> : saveState === "check-email" ? <>
+          <h1>Check your email</h1>{feedback}
+          <div className={entry.links}><button type="button" onClick={resetCode}>Change email</button>{resend}</div>
+        </> : <>
+          <div><h1>{staff ? "Staff sign-in" : "Sign in to Governance"}</h1>
+            <p>{showPasswordFallbackUi ? "Use the password for your existing account." :
+              link ? "We’ll email a secure link to your account." : "We’ll send a one-time code to the email linked to your authority account."}</p></div>
+          <form method="post" onSubmit={event => {
+            event.preventDefault();
+            if (showPasswordFallbackUi) void handlePasswordSignIn();
+            else void handleEmailLink();
+          }}>
+            <label>Email address<input type="email" value={email} autoComplete="username" autoCapitalize="none"
+              maxLength={254} required disabled={isBusy} onChange={event => { setEmail(event.target.value); clearFeedback(); }} /></label>
+            {showPasswordFallbackUi && <label>Password<input type="password" value={password} autoComplete="current-password"
+              required disabled={isBusy} onChange={event => { setPassword(event.target.value); clearFeedback(); }} /></label>}
+            {feedback}
+            <button disabled={!hasSupabaseEnv || !emailValid || isBusy || (showPasswordFallbackUi && !passwordValid)}>
+              {isBusy ? "Please wait…" : showPasswordFallbackUi ? "Sign in" : link ? "Send sign-in link" : "Send sign-in code"}
+            </button>
+          </form>
+          <div className={entry.links}>
+            <button type="button" disabled={isBusy} onClick={() => { clearFeedback(); setPassword(""); setShowPasswordFallbackUi(!showPasswordFallbackUi); }}>
+              {showPasswordFallbackUi ? "Use email instead" : "Use password instead"}
+            </button>
+            {showPasswordFallbackUi && <button type="button" disabled={isBusy || !emailValid} onClick={() => void handleForgotPassword()}>Forgot password?</button>}
+          </div>
+        </>}
+        <small>{staff ? "Staff also verify their identity with an authenticator app." : "Use the address your authority invited."} Use fictional learner records only.</small>
+      </EntryPanel>
+    </GovernanceFrame>;
+  }
 
   if (authUserLoading) {
     return (

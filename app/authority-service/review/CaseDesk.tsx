@@ -138,7 +138,7 @@ export function FileView({id,action,back,label="Learner cases"}:{label?:string;i
  </article>
 }
 
-export function CaseDesk({rows,action}:{rows:Case[];action:ReviewAction}){
+export function CaseDesk({rows,action,review}:{rows:Case[];action:ReviewAction;review?:(id:string)=>void}){
  const [id,choose]=useState("");
  const [query,search]=useState("");
  const files=rows.filter(r=>r.role==="officer"&&r.state!=="closed");
@@ -148,9 +148,13 @@ export function CaseDesk({rows,action}:{rows:Case[];action:ReviewAction}){
   <h1>Learner cases</h1><p>Open enrolments assigned to you · Fictional records only</p>
   <label>Find by learner, file reference or review focus<input type="search" value={query} onChange={ev=>search(ev.target.value)}/></label>
   {!shown.length&&<p>{query?"No matching cases.":"No open cases assigned to you."}</p>}
-  {shown.map(r=><button key={r.id} className={c.row} onClick={()=>choose(r.id)}>
-   <span><strong>{r.learner}</strong><br/><small>{r.authority} · {r.id.slice(0,8)}</small></span>
-   <span>{r.focus||"View record"} →</span>
-  </button>)}
+  {shown.map(r=><div key={r.id} className={c.caseRow}>
+    <div><strong>{r.learner}</strong><small>{r.authority} · {r.id.slice(0,8)}</small>
+      {r.focus&&<small>{r.focus}</small>}</div>
+    <div className={s.actions}>
+      <button className={s.secondary} aria-label={"View record for "+r.learner} onClick={()=>choose(r.id)}>View record</button>
+      {review&&r.state!=="invite"&&<button className={s.primary} aria-label={"Open review for "+r.learner} onClick={()=>review(r.id)}>Open review →</button>}
+    </div>
+  </div>)}
  </section>
 }

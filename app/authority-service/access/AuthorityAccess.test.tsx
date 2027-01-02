@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AuthorityAccess from "./AuthorityAccess";
 
 const mocks = vi.hoisted(() => ({
-  onAuthStateChange: vi.fn(), verifyOtp: vi.fn(), signOut: vi.fn(), rpc: vi.fn(),
+  replace: vi.fn(), onAuthStateChange: vi.fn(), verifyOtp: vi.fn(), signOut: vi.fn(), rpc: vi.fn(),
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace }) }));
 vi.mock("@/lib/supabaseClient", () => ({
   hasSupabaseEnv: true,
   supabase: { rpc: mocks.rpc, auth: {
@@ -177,6 +178,7 @@ describe("staging access through the normal account login", () => {
     await openPreview("office");
     const link = await screen.findByRole("link", {name: "Continue to MyLearna sign-in"});
     expect(link.getAttribute("href")).toBe("/login?next=%2Fauthority-service%2Foffice");
+    expect(mocks.replace).toHaveBeenCalledWith(link.getAttribute("href"));
     expect(screen.queryByRole("button", {name:"Send sign-in code"})).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -187,6 +189,7 @@ describe("staging access through the normal account login", () => {
     expect(link.getAttribute("href")).toBe("/login?next=%2Fauthority-service%2Faccess");
     expect(window.location.hash).toBe("");
     expect(document.body.textContent).not.toContain(token);
+    expect(mocks.replace).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

@@ -18,3 +18,8 @@
  .page,.paper,.summary {display:block!important;padding:0;border:0}
  .page pre {font:11pt/1.5 sans-serif;color:black}
 }
+.caseRow {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:18px 0;border-top:1px solid var(--line)}
+.caseRow:first-of-type {margin-top:20px}
+.caseRow>div {min-width:0}
+.caseRow small {margin-top:3px}
+@media(max-width:540px) {.caseRow>div {width:100%}.caseRow button {flex:1 1 auto}}

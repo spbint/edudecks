@@ -227,3 +227,25 @@ it("withholds the response if the receipt belongs to a different revision", asyn
   expect(screen.queryByText("Withheld")).toBeNull();
   expect(screen.queryByText("Record outcome")).toBeNull();
 });
+
+it("keeps personal work separate from the authority totals and opens an assigned case", async()=>{
+  const staffCase={...row,state:"ready"};
+  rpc.mockImplementation(async (op:string)=>{
+    if(op==="overview")return {data:{total:9,counts:{new:1,invite:0,ready:6,asked:0,waiting:2,done:0},officers:[],handover:0}};
+    if(op==="queue")return {data:[staffCase,{...row,role:"guardian",learner:"Outside scope",state:"ready"}]};
+    if(op==="registration")return {data:{role:"officer",items:[]}};
+    if(op==="read")return {data:{...record,state:"ready"}};
+    throw Error(op);
+  });
+  render(<ReviewDesk reviewAction={(name,args)=>rpc(name,args)} userId="officer" registrar registrations
+    authority={{id:"north",name:"North"}} office/>);
+  await screen.findByRole("heading",{name:"Authority dashboard"});
+  expect(screen.getByText("1 ready to review · 0 new")).toBeTruthy();
+  expect(await screen.findByText("Authority overview")).toBeTruthy();
+  expect(screen.getByText("9")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button",{name:/Learner cases.*1 assigned/}));
+  expect(screen.queryByText("Outside scope")).toBeNull();
+  fireEvent.click(await screen.findByRole("button",{name:"Open review for Test learner"}));
+  expect(await screen.findByRole("heading",{name:"Test learner"})).toBeTruthy();
+  expect(rpc.mock.calls.map(([op])=>op)).not.toContain("write");
+});

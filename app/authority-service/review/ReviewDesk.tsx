@@ -14,6 +14,7 @@ import {Registrations} from "./Registration";
 import {FrameworkPanel} from "./FrameworkPanel";
 import {sentGuidance,type Framework} from "../framework";
 import {Overview} from "./Overview";
+import {DeskIcon} from "../GovernanceFrame";
 import {Assurance} from "./Assurance";
 import {Workflow} from "./Workflow";
 import {CaseDesk} from "./CaseDesk";
@@ -316,7 +317,7 @@ function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boole
   return <>
     <div className={s.title}><div><h1 className={staff?s.reviewHeading:undefined}>{staff?"Evidence reviews":"Your evidence requests"}</h1>
       <p>{staff?"Your assigned reviews":"Select a learner to see their request and submitted copy."}</p></div>
-      {staff&&<a href={home} className={s.primary}>Register learner</a>}
+      {staff&&<a href={home+"#new-enrolment"} className={s.primary}>Register learner</a>}
     </div>
     {staff ? (
       <div className={s.workload} role="group" aria-label="Officer workload">
@@ -473,17 +474,35 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
   };
   const dashboard=()=>{history.replaceState(null,"",location.pathname+location.search);void open()};
   const home=office?"/authority-service/office?authority="+encodeURIComponent(authority?.id??""):"/authority-service/access";
+  const startView=registrar?"overview":"queue";
+  const mainSections=["overview","queue","cases"];
+  const tools=sections.filter(([key])=>!mainSections.includes(key));
+  const showSection=(key:string)=>{
+    if(detail||error)dashboard();
+    setView(key);
+  };
+  const sectionButton=([key,label]:string[])=><button type="button" key={key} aria-pressed={view===key} onClick={()=>showSection(key)}>{label}</button>;
   const leave=async()=>{epoch.current++;setRows(null);setDetail(null);retry.current=null;
     const {error}=await supabase.auth.signOut({scope:"local"});
     if(error)setError("Unable to sign out. Return to your account and try again.");else location.replace("/authority-service/access")};
   return <div className={s.wrap} data-ml-ui={office?"officer":"family"}>
-    <aside className={s.rail}><div><MyLearnaIdentity descriptor={false}/><strong>Governance</strong></div>
-      <nav><button className={s.active} onClick={()=>{setView(registrar?"overview":"queue");dashboard()}}>{registrar?"Authority dashboard":"Review dashboard"}</button>
-        <a href={home}>{office?"Learner register":"My enrolments"}</a></nav>
+    <aside className={s.rail}><div><MyLearnaIdentity descriptor="Governance"/></div>
+      <nav aria-label="Workspace navigation">
+        <button className={view===startView&&!detail?s.active:undefined} onClick={()=>{setView(startView);dashboard()}}>
+          <DeskIcon name="office"/>{registrar?"Authority dashboard":"Review dashboard"}
+        </button>
+        {office&&registrar&&<button className={view==="queue"?s.active:undefined} onClick={()=>showSection("queue")}><DeskIcon name="reviews"/>My reviews</button>}
+        {office&&authority&&registrations&&<button className={view==="cases"?s.active:undefined} onClick={()=>showSection("cases")}><DeskIcon name="files"/>Learner cases</button>}
+        <a href={home}><DeskIcon name="register"/>{office?"Enrolment register":"My enrolments"}</a>
+        {office&&rows&&tools.length>0&&<div className={a.railTools}>
+          <small>Workspace tools</small>
+          {tools.map(sectionButton)}
+        </div>}
+      </nav>
       {!office&&<a href="/my-day">Back to My Day</a>}
-      <small>Private pilot · Fictional records</small><button onClick={()=>void leave()}>Sign out</button></aside>
+      {!office&&<><small>Private pilot · Fictional records</small><button onClick={()=>void leave()}>Sign out</button></>}</aside>
     <div className={s.workspace}><header className={s.bar}>
-        <strong>MyLearna Governance</strong>
+        <strong>{office?"Private pilot · Fictional records":"MyLearna Governance"}</strong>
         <div className={s.mobileIdentity}><MyLearnaIdentity compact descriptor="Governance" /></div><a href={home}>{office?"Register":"Account"}</a>
       <button className={s.link} onClick={()=>void leave()}>Sign out</button></header>
       <main className={s.main}>{picker}{(detail||error)&&<button type="button" className={s.link} onClick={dashboard}>Back to dashboard</button>}
@@ -494,18 +513,23 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
           {changed&&detail&&<button className={s.link} disabled={busy} onClick={()=>void open(detail.record.id)}>Load update</button>}
           {notice&&rows&&<button className={s.link} onClick={()=>setNotice("")}>Dismiss</button>}
         </div>}
-        {rows&&sections.length>1&&<nav aria-label="Workspace sections" className={a.tabs}>
-          {registrar&&authority&&<a className={s.link} href="/authority-service/review/demo">Guided demonstration</a>}
-          {registrar&&authority&&<a className={s.link} href="/authority-service/review/demo/tasmania">Tasmania pilot</a>}
+        {rows&&office&&sections.length>1&&<nav aria-label="Workspace sections" className={a.mobileNav}>
+          <label>Workspace section<select value={view} onChange={event=>setView(event.target.value)}>
+            {sections.map(([key,label])=><option key={key} value={key}>{label}</option>)}
+          </select></label>
+        </nav>}
+        {rows&&!office&&sections.length>1&&<nav aria-label="Workspace sections" className={a.tabs}>
           <a className={s.link} href="/authority-service/tasmania">Tasmania cases</a>
           {sections.map(([key,label])=><button key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}
         </nav>}
         {rows&&authority&&office&&view==="workflow"&&<Workflow key={authority.id} action={reviewAction}
           navigate={setView} review={id=>void open(id)}/>}
-        {rows&&authority&&office&&view==="cases"&&<CaseDesk rows={rows} action={reviewAction}/>}
+        {rows&&authority&&office&&view==="cases"&&<CaseDesk rows={rows} action={reviewAction} review={id=>{setView("queue");void open(id)}}/>}
         {rows&&registrations&&view==="messages"&&<Messages action={reviewAction} staff={office}/>}
         {rows&&registrations&&<Registrations action={reviewAction} visible={view==="registrations"} open={()=>setView("registrations")}/>}
-        {rows&&registrar&&view==="overview"&&<Overview reviewAction={reviewAction} register={home} manage={()=>setView("assign")}/>}
+        {rows&&registrar&&view==="overview"&&<Overview reviewAction={reviewAction} register={home} manage={()=>setView("assign")}
+          assigned={rows.filter(row=>row.role==="officer"&&row.state!=="closed")} navigate={setView}
+          casesEnabled={!!authority&&registrations}/> }
         {rows&&authority&&office&&view==="visits"&&<Visits name={authority.name} action={reviewAction}
           guidance={versions?.[0]?.policy?.visit} allocate={registrar?()=>setView("assign"):undefined}/>}
         {rows&&registrar&&authority&&view==="reporting"&&<Reporting name={authority.name} action={reviewAction}/> }
@@ -516,5 +540,12 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
         {rows&&office&&view==="staff"&&offices.map(o=><Administration key={o.id} office={o} refresh={()=>void open()}/>)}
         {rows&&registrar&&authority&&view==="assign"&&<Management authority={authority}/>}
         {detail?<Current another={another} startAnother={()=>setAnother(true)} framework={versions?.[0]} reviewAction={reviewAction} key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?view==="queue"&&<Dashboard home={home} rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
+        {rows&&office&&sections.length>1&&<nav className={a.resources} aria-label="Additional workspaces">
+          <a href="/authority-service/tasmania">Tasmania cases</a>
+          {registrar&&authority&&<>
+            <a href="/authority-service/review/demo">Guided demonstration</a>
+            <a href="/authority-service/review/demo/tasmania">Tasmania pilot</a>
+          </>}
+        </nav>}
       </main></div></div>;
 }

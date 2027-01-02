@@ -30,3 +30,7 @@
 .portal :is(h1,h2,h3) {font-weight:750;letter-spacing:-.02em}
 .portal .header {display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .portal .header h1 {font-size:17px;border-left:1px solid #cbd5e1;padding-left:12px}
+
+.portal {--ml-action:var(--ml-governance-teal);--ml-accent:var(--ml-governance-teal);--ml-button-radius:12px;--ml-desk-radius:22px;grid-template-columns:minmax(0,1fr)}
+.portal h2 {letter-spacing:var(--ml-title-tracking);font-weight:var(--ml-heading-weight)}
+.portal .primary {min-height:46px;font-weight:700;text-align:center}

@@ -202,4 +202,56 @@ describe("EmailAuthPage OTP login", () => {
     expect(await screen.findByLabelText("Six-digit sign-in code")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/user not found|couldn't find.*account/i);
   });
+
+  it("takes a staff email code to the authority office without a family step", async () => {
+    mocks.searchParams = new URLSearchParams("next=%2Fauthority-service%2Foffice");
+    render(<EmailAuthPage mode="login" />);
+    expect(screen.getByRole("heading", { name: "Staff sign-in" })).toBeTruthy();
+    expect(screen.queryByText(/Homeschool|Create an account/i)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "officer@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send sign-in code" }));
+    const input = await screen.findByLabelText("Sign-in code");
+    expect(mocks.sendChallenge).toHaveBeenCalledWith(expect.objectContaining({
+      email: "officer@example.test", mode: "login", nextPath: "/authority-service/office",
+    }));
+    expect(screen.getByRole<HTMLButtonElement>("button", {name:/Resend in/}).disabled).toBe(true);
+    fireEvent.change(input, { target: { value: "123456" } });
+    expect(Array.from(new FormData(input.closest("form")!).entries())).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: "Verify code" }));
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/authority-service/office"), { timeout: 3500 });
+    expect(mocks.loadProfile).not.toHaveBeenCalled();
+    expect(mocks.getSession).toHaveBeenCalled();
+    expect(window.sessionStorage.getItem("mylearna.auth.email")).toBeNull();
+  });
+
+  it("keeps guardian and staff destinations separate and permits an email correction", async () => {
+    mocks.searchParams = new URLSearchParams("next=%2Fauthority-service%2Faccess");
+    render(<EmailAuthPage mode="login" />);
+    expect(screen.getByRole("heading", {name:"Sign in to Governance"})).toBeTruthy();
+    expect(screen.queryByText(/authenticator app/i)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "guardian@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send sign-in code" }));
+    await screen.findByLabelText("Sign-in code");
+    fireEvent.click(screen.getByRole("button", {name:"Change email"}));
+    expect(screen.getByLabelText("Email address")).toBeTruthy();
+    expect(window.sessionStorage.getItem("mylearna.auth.nextPath")).toBeNull();
+    fireEvent.click(screen.getByRole("button", {name:"Use password instead"}));
+    expect(screen.getByLabelText("Password")).toBeTruthy();
+    expect(screen.queryByText("Send sign-in code")).toBeNull();
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("keeps the code field on invalid verification without opening the office", async () => {
+    mocks.searchParams = new URLSearchParams("next=%2Fauthority-service%2Foffice");
+    mocks.verifyOtp.mockResolvedValueOnce({error:new Error("sensitive diagnostic")});
+    render(<EmailAuthPage mode="login" />);
+    fireEvent.change(screen.getByLabelText("Email address"), { target: { value: "officer@example.test" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send sign-in code" }));
+    fireEvent.change(await screen.findByLabelText("Sign-in code"), {target:{value:"123456"}});
+    fireEvent.click(screen.getByRole("button", { name:"Verify code" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("invalid or has expired");
+    expect(screen.getByLabelText("Sign-in code")).toBeTruthy();
+    expect(mocks.replace).not.toHaveBeenCalled();
+    expect(document.body.textContent).not.toContain("sensitive diagnostic");
+  });
 });
