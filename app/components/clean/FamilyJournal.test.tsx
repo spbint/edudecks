@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import FamilyJournal from "./FamilyJournal";
 
 const api = vi.hoisted(() => ({ moments: vi.fn(), list: vi.fn(), add: vi.fn() }));
+vi.mock("@/lib/supabaseClient", () => ({ supabase: {} }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/my-day" }));
 vi.mock("@/lib/clean/evidence/client", () => ({ listFamilyJournalMoments: api.moments }));
 vi.mock("@/lib/clean/portfolio/journalFollowups", () => ({ listJournalFollowups: api.list, addJournalFollowup: api.add }));
@@ -16,6 +17,14 @@ beforeEach(() => { vi.resetAllMocks(); api.list.mockResolvedValue([]); });
 afterEach(cleanup);
 
 describe("family journal journey", () => {
+  it("reserves a My Day card while waiting for the journal, including a failed read and retry", async () => {
+    api.moments.mockRejectedValueOnce(Error("offline")).mockResolvedValueOnce([moment("one", "Looking at leaves")]);
+    render(<FamilyJournal familyId="family" learnerId="" learners={learners} />);
+    expect(screen.getByRole("status").textContent).toMatch(/Loading your journal/);
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Looking at leaves")).toBeTruthy();
+  });
   it("shows the first-moment hint after a successful empty read", async () => {
     api.moments.mockResolvedValue([]);
     render(<FamilyJournal familyId="family" learnerId="" learners={learners} />);

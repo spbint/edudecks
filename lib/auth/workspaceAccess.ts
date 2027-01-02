@@ -39,7 +39,8 @@ export function decideWorkspace(
   }
   const product = selection ?? products[0];
   if (product === "office") return { kind: "open", path: office };
-  if (product === "reporting") return { kind: "open", path: reporting };
+  // The explicit /access destination below remains the invitation gate.
+  if (product === "reporting") return { kind: "open", path: "/authority-service/review?authority=family#home" };
   const destination = familyDestination(normalizeAuthNextPath(next));
   return {
     kind: "open",

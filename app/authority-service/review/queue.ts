@@ -3,6 +3,9 @@ export const states = {
   ready: "Ready to review", asked: "Follow-up sent", done: "Reviewed", closed: "Closed"
 };
 export type State = keyof typeof states;
+export const familyStates: Record<State, string> = {
+  ...states, waiting: "Evidence requested", asked: "Reply needed", ready: "Submitted"
+};
 export type Case = {
   id: string; role: "officer" | "guardian"; learner: string; authority: string;
   state: State; submitted?: boolean; reviewed?: boolean; focus?: string; due?: string;

@@ -54,10 +54,24 @@ function JournalSelection({ familyId, learnerId, learners, momentId, revisitId, 
   }, [familyId, learnerId, momentId, revisitId, attempt]);
 
   const back = momentId && <nav className={styles.links}><Link href={day}>Back to My Day</Link><Link href={buildLearnerContextHref(portfolio, learnerId)}>My Portfolio</Link></nav>;
+  if (!momentId && (failed || !moments?.length)) {
+    return <section className={styles.journal} data-day="true" aria-label="From your family journal">
+      <header className={styles.heading}><h2>From your family journal</h2></header>
+      <div className={styles.card}>
+        {failed ? <div className={styles.copy}>
+          <p role="alert">Your journal couldn’t be loaded.</p>
+          <button onClick={() => { setFailed(false); setAttempt(n => n + 1); }}>Try again</button>
+        </div> : !moments ? <p className={styles.hint} role="status">Loading your journal…</p> :
+          <div className={styles.copy}><p className={styles.hint}>Your first moment will appear here.</p>
+            <div className={styles.links}><Link href={buildLearnerContextHref(portfolio, learnerId)}>My Portfolio</Link></div>
+          </div>}
+      </div>
+    </section>;
+  }
   if (failed) return <section className={styles.card}>{back}<p>Your journal couldn’t be loaded.</p><button onClick={() => { setFailed(false); setAttempt(n => n + 1); }}>Try again</button></section>;
-  if (!moments) return momentId ? <p role="status">Opening your moment…</p> : null;
+  if (!moments) return <p role="status">Opening your moment…</p>;
   const moment = moments[index];
-  if (!moment) return momentId ? <section className={styles.card}>{back}<p>This moment is unavailable in this Portfolio.</p></section> : <p className={styles.hint}>Your first moment will appear here.</p>;
+  if (!moment) return <section className={styles.card}>{back}<p>This moment is unavailable in this Portfolio.</p></section>;
 
   const { evidence, followupCount } = moment;
   const title = evidence.title || evidence.whatHappened.split("\n")[0];
@@ -66,7 +80,7 @@ function JournalSelection({ familyId, learnerId, learners, momentId, revisitId, 
   const link = journalMomentHref(portfolio, learnerId, evidence.id);
   const Heading = momentId ? "h1" : "h3";
   const label = buildEvidenceLearnerLabel(evidence, learners);
-  return <section className={styles.journal} aria-label={momentId ? "Portfolio moment" : "From your family journal"}>
+  return <section className={styles.journal} data-day={!momentId} aria-label={momentId ? "Portfolio moment" : "From your family journal"}>
     {back}
     {!momentId && <header className={styles.heading}><h2>From your family journal</h2>
       {moments.length > 1 && <button onClick={() => setIndex(n => (n + 1) % moments.length)}>Show another moment</button>}
@@ -83,7 +97,7 @@ function JournalSelection({ familyId, learnerId, learners, momentId, revisitId, 
             {followupCount > 0 && <Link href={journalMomentHref(portfolio, learnerId, evidence.id, true)}>{followupCount} follow-up{followupCount === 1 ? "" : "s"}</Link>}
           </div>}
         </div>
-        {image && <EvidenceThumbnail image={image} mediaClassName={styles.media} />}
+        {image && <div className={styles.media}><EvidenceThumbnail image={image} mediaClassName={styles.thumbnail} /></div>}
       </div>
     </article>
     {momentId && <Followups evidenceId={evidence.id} focus={Boolean(showFollowups)} />}

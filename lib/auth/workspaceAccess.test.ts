@@ -17,7 +17,7 @@ it("keeps staff behind the office gate even on a family return path", () => {
 it("distinguishes authority reporting without assuming a staff or homeschool role", () => {
   expect(decideWorkspace(report, "/my-day")).toEqual({
     kind: "open",
-    path: "/authority-service/access",
+    path: "/authority-service/review?authority=family#home",
   });
   expect(decideWorkspace({ ...both, guardian: true }, "/my-day")).toEqual({
     kind: "choose",

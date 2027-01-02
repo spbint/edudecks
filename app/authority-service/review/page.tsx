@@ -9,7 +9,7 @@ import { getServerAuthClient } from "@/lib/auth/serverRouteAuth";
 import { reviewBackend } from "@/lib/authority-enrolment/review-backend";
 import ReviewDesk from "./ReviewDesk";
 
-export const metadata = { title: "Evidence review | MyLearna Governance", robots: { index: false, follow: false }, referrer: "no-referrer" as const };
+export const metadata = { title: "Reporting and reviews | MyLearna", robots: { index: false, follow: false }, referrer: "no-referrer" as const };
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 
@@ -21,8 +21,9 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
   if (!user) redirect(requested && requested !== "family" ? "/authority-service/access?next=office" : "/authority-service/access");
   const {data,error} = await client.rpc("authority_my_workspaces");
   if (error || typeof data?.staff_mfa_required !== "boolean" || !Array.isArray(data.authorities) || !Array.isArray(data.guardian_enrolments))
-    return <GovernanceFrame><p role="alert">Unable to check your review access. <a href="/authority-service/access">Return to sign-in</a></p></GovernanceFrame>;
+    return <GovernanceFrame shared={requested==="family"}><p role="alert">Unable to check your review access. <a href="/authority-service/access">Return to sign-in</a></p></GovernanceFrame>;
   if (data.staff_mfa_required) redirect("/authority-service/office");
+  if (requested==="family" && !data.guardian_enrolments.length) redirect("/authority-service/access");
   if (!data.authorities?.length && !data.guardian_enrolments?.length) notFound();
   const authorities:Authority[]=data.authorities;
   const family=Boolean(data.guardian_enrolments?.length);
@@ -53,6 +54,18 @@ export default async function Reviews({searchParams}:{searchParams:Promise<{auth
     if (actor.error || actor.data.user?.id!==userId) return denied;
     const membership=await db.rpc("authority_my_workspaces");
     if (membership.error || !membership.data) return denied;
+    if(op==="family_home"){
+      const m=membership.data;
+      if(authority!==null || m.staff_mfa_required!==false || !Array.isArray(m.guardian_enrolments) || !m.guardian_enrolments.length)return denied;
+      // Use the same membership snapshot for both cards and scoped status rows.
+      const queue=await runScopedReview(m,null,"queue",{},async(name,values)=>{
+        const result=await db.rpc(name,values);
+        return result.error?{data:null,error:{code:result.error.code}}:{data:result.data,error:null};
+      });
+      if(queue.error)return {data:null,error:{code:queue.error.code}};
+      const enrolments=m.guardian_enrolments.map(({id,learner_label,authority_name}:{id:string;learner_label:string;authority_name:string})=>({id,learner_label,authority_name}));
+      return {data:{enrolments,rows:queue.data},error:null};
+    }
     if(op==="workflow"){
       const m=membership.data;
       const current=m.authorities?.find((o:Authority)=>o.id===authority);

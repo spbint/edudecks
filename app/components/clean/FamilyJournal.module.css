@@ -25,3 +25,30 @@
   .withPhoto { grid-template-columns: minmax(0, 1fr); }
   .withPhoto .copy, .withPhoto .media { grid-area: auto; }
 }
+
+/* My Day reserves space before the journal and its private photo arrive.
+   The Portfolio detail keeps the full-size media and all text can grow. */
+.journal[data-day=true] { --preview-height: 9rem; }
+.journal[data-day=true] .heading { min-block-size: 44px; }
+.journal[data-day=true] .card {
+  padding: 1rem;
+  min-block-size: calc(var(--preview-height) + 2rem + 2px);
+  align-content: center;
+}
+.thumbnail { min-width: 0; }
+.journal[data-day=true] .media,
+.journal[data-day=true] .thumbnail img { height: var(--preview-height); }
+.journal[data-day=true] .withPhoto { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem; }
+@media (max-width: 720px) {
+  .journal[data-day=true] { --preview-height: 10rem; }
+  .journal[data-day=true] .withPhoto { grid-template-columns: minmax(0, 1fr); gap: .6rem; }
+  .journal[data-day=true] .withPhoto .copy { grid-area: 1/1; }
+  .journal[data-day=true] .media { grid-area: 1/1; align-self: start; justify-self: end; width: 3.5rem; }
+  .journal[data-day=true] .media,
+  .journal[data-day=true] .thumbnail img { height: 3.5rem; }
+  .journal[data-day=true] .withPhoto :is(.meta,h3) { padding-inline-end: 4rem; }
+}
+@media (max-width: 500px) {
+  .journal[data-day=true] .heading { display: grid; min-block-size: 5.25rem; align-content: center; }
+  .journal[data-day=true] .heading button { justify-self: start; padding: 0; }
+}

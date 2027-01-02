@@ -28,7 +28,7 @@ export default function WorkspacePicker({ authorities, selected, role, family = 
     </a>}
   </div>;
   if (!active && !role) return <nav className={s.options} aria-label="Governance workspace">{choices}</nav>;
-  return <nav className={s.picker} aria-label="Governance workspace">
+  return <nav className={s.picker} data-family={!active} aria-label={active ? "Governance workspace" : "Family reporting workspace"}>
     <div className={s.context}>
       <span className={s.icon}><DeskIcon name={active ? "office" : "files"} /></span>
       <strong>{active?.name ?? "Family reporting"}</strong>

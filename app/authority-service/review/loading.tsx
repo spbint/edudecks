@@ -1,5 +1,5 @@
 import { GovernanceLoading } from "../GovernanceFrame";
 
 export default function Loading() {
-  return <GovernanceLoading />;
+  return <GovernanceLoading shared />;
 }

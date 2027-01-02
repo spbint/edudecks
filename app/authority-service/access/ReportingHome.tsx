@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DeskIcon } from "../GovernanceFrame";
 import { useFamilyReviewStatus } from "../review/FamilyAccess";
-import { dayKey, prepareQueue, states, type State } from "../review/queue";
+import type { ReviewAction } from "../workspace";
+import { dayKey, prepareQueue, familyStates as labels, type Case } from "../review/queue";
 import s from "./reporting-home.module.css";
 
 type Enrolment = { id: string; authority_name: string; learner_label: string };
-const review = "/authority-service/review?authority=family";
 const resources = [
   [
     "requests",
@@ -23,12 +23,41 @@ const resources = [
   ],
   ["messages", "chat", "Messages", "Read correspondence and reply"],
 ] as const;
-const labels: Record<State, string> = {
-  ...states,
-  waiting: "Evidence requested",
-  asked: "Reply needed",
-  ready: "Submitted",
-};
+type Snapshot = { enrolments: Enrolment[]; rows: Case[] };
+
+// The signed-in desk rechecks the guardian's links on every refresh. Keep
+// navigation available even if the summary is still loading or unavailable.
+export function FamilyDashboard({ action }: { action: ReviewAction }) {
+  const [snapshot, setSnapshot] = useState<Snapshot | null>();
+  const [revision, retry] = useState(0);
+  useEffect(() => {
+    let version = 0;
+    async function load() {
+      const current = ++version;
+      if (document.hidden) { setSnapshot(undefined); return; }
+      try {
+        const { data, error } = await action("family_home", {});
+        if (current !== version) return;
+        const result = data as Snapshot;
+        if (error || !Array.isArray(result?.enrolments) || !Array.isArray(result?.rows) ||
+            !result.enrolments.length || !result.enrolments.every(e => e && typeof e.learner_label === "string" &&
+              typeof e.authority_name === "string" && typeof e.id === "string")) throw Error();
+        setSnapshot(result);
+      } catch { if (current === version) setSnapshot(null); }
+    }
+    void load();
+    const timer = window.setInterval(load, 30000);
+    document.addEventListener("visibilitychange", load);
+    return () => {
+      version++;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", load);
+    };
+  }, [action, revision]);
+  return <ReportingCards embedded enrolments={snapshot?.enrolments ?? []}
+    result={snapshot ?? undefined} failed={snapshot === null}
+    retry={() => { setSnapshot(undefined); retry(v => v+1); }} />;
+}
 
 // Review data may arrive before a membership refresh. Only show the intersection
 // with the active guardian enrolments returned for the current signed-in user.
@@ -40,6 +69,19 @@ export default function ReportingHome({
   enrolments: Enrolment[];
 }) {
   const result = useFamilyReviewStatus(userId);
+  return <ReportingCards enrolments={enrolments} result={result} />;
+}
+
+function ReportingCards({ enrolments, result, embedded = false, failed, retry }: {
+  enrolments: Enrolment[];
+  result?: { rows: Case[] | null };
+  embedded?: boolean;
+  failed?: boolean;
+  retry?: () => void;
+}) {
+  const review = embedded ? "" : "/authority-service/review?authority=family";
+  const Heading = embedded ? "h1" : "h2";
+  const Subheading = embedded ? "h2" : "h3";
   const [filter, setFilter] = useState<"all" | "action">("all");
   const byId = new Map(enrolments.map((e) => [e.id, e]));
   const now = new Date();
@@ -54,7 +96,7 @@ export default function ReportingHome({
   );
   const summaries = new Map(cases.map((item) => [item.row.id, item]));
   const pending = cases.filter((item) => item.action);
-  const complete = summaries.size === byId.size;
+  const complete = !!result && byId.size > 0 && summaries.size === byId.size;
   const ordered = [
     ...summaries.keys(),
     ...enrolments.filter((e) => !summaries.has(e.id)).map((e) => e.id),
@@ -66,7 +108,7 @@ export default function ReportingHome({
   return (
     <section className={s.home} aria-labelledby="reporting-title">
       <div className={s.title}>
-        <h2 id="reporting-title">Reports and requests</h2>
+        <Heading id="reporting-title">Reports and requests</Heading>
         <p>Respond to your authority and follow each learner’s progress.</p>
       </div>
       <nav className={s.resources} aria-label="Family reporting">
@@ -84,7 +126,7 @@ export default function ReportingHome({
         ))}
       </nav>
       <div className={s.heading}>
-        <h3>Your learners</h3>
+        <Subheading>Your learners</Subheading>
         {complete && (
           <div role="group" aria-label="Filter learners">
             <button
@@ -104,14 +146,15 @@ export default function ReportingHome({
           </div>
         )}
       </div>
-      {!complete && (
+      {failed && <p role="alert">We couldn’t check your learners. <button type="button" onClick={retry}>Try again</button></p>}
+      {!failed && !complete && (
         <p role="status">
           {!result
             ? "Checking your requests…"
             : "Some statuses are unavailable. Open Evidence requests to check for updates."}
         </p>
       )}
-      {!visible.length && (
+      {complete && !visible.length && (
         <p role="status">No evidence requests need a response right now.</p>
       )}
       <ul className={s.learners}>

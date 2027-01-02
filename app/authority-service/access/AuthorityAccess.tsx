@@ -265,13 +265,13 @@ export default function AuthorityAccess({ openOffice, stagingAccountLogin = fals
   }, []);
 
   return <main className={styles.portal} data-ml-ui="access" data-reporting={!!user && !toOffice}>
-    <header className={styles.header}><MyLearnaIdentity descriptor={false} /><h1>{user && !toOffice ? "Family reporting" : "Governance"}</h1></header>
+    <header className={styles.header}><MyLearnaIdentity descriptor={false} /><h1>{toOffice ? "Governance" : user ? "Family reporting" : "Account access"}</h1></header>
     {invitation?.invalid && <p role="alert" className={styles.error}>This invitation link is incomplete. Ask your authority to resend it.</p>}
     {!hasSupabaseEnv ? <p role="status">Authority sign-in is currently unavailable.</p>
       : !invitation || user === undefined ? <p role="status">Opening secure sign-in…</p>
       : user ? <SignedIn key={user.id + (user.email ?? "")} user={user} token={invitation.token} openOffice={openOffice} clearToken={clearToken} />
       : liveBackend || stagingAccountLogin ? <section className={styles.card}>
-        <h2>{toOffice ? "Opening staff sign-in…" : "Sign in to Governance"}</h2>
+        <h2>{toOffice ? "Opening staff sign-in…" : "Sign in to MyLearna"}</h2>
         {!toOffice && <p>Use the email address linked to your authority account. Use fictional learner records only.</p>}
         <a className={styles.primary} href={accountLogin}>Continue to MyLearna sign-in</a>
       </section>

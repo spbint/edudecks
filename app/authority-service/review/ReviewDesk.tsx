@@ -25,7 +25,8 @@ import { Planning,Management } from "./Operations";
 import s from "./review.module.css";
 
 import { DeskIcon } from "../GovernanceFrame";
-import { states, dayKey, prepareQueue, type Case, type State } from "./queue";
+import { FamilyDashboard } from "../access/ReportingHome";
+import { states, familyStates, dayKey, prepareQueue, type Case, type State } from "./queue";
 type Params = Record<string, unknown>;
 type Sample = { title:string; body:string; observed_on:string };
 type Item = Sample & { id:string; updated_at:string };
@@ -56,7 +57,7 @@ async function rpc<T>(name:string, args:Params={},action?:ReviewAction): Promise
   return data as T;
 }
 const errorMessage=(e:unknown)=>e instanceof ReviewError?e.message:failure;
-function Tag({state}:{state:State}){return <span data-state={state} className={s.pill}>{states[state]}</span>}
+function Tag({state,staff}:{state:State;staff:boolean}){return <span data-state={state} className={s.pill}>{(staff?states:familyStates)[state]}</span>}
 function Work({sample}:{sample:Sample}){return <article className={s.sample}><small>{date(sample.observed_on)}</small><h3>{sample.title}</h3><p>{sample.body}</p></article>}
 
 type Preview = { input:Params; sample:Sample; statement:string; files:EvidenceFile[];extra:Sample[] };
@@ -245,7 +246,7 @@ function Current({detail,send,busy,reviewAction,framework}:{framework?:Framework
   </details>:<small>Earlier revision · no integrity fingerprint</small>;
   const history=[...r.enrolment_events,...r.events].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
   return <>
-    <div className={s.title}><div><h1>{r.learner}</h1><p>{r.authority} · {officer?"Assigned to you":"Family response"}</p></div><Tag state={r.state}/></div>
+    <div className={s.title}><div><h1>{r.learner}</h1><p>{r.authority} · {officer?"Assigned to you":"Family response"}</p></div><Tag state={r.state} staff={officer}/></div>
     <div className={s.columns}><div className={s.stack}>
       {r.state==="new"&&!officer&&<section className={s.card}><h2>Waiting for the first request</h2><p>Your enrolment is linked. Nothing in your personal portfolio has been shared.</p></section>}
       {!officer&&r.state!=="closed"&&<Connection key={r.id} id={r.id} name={r.learner}/>}
@@ -309,7 +310,8 @@ function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boole
   const percent=count("active")?Math.round(100*count("done")/count("active")):0;
   const stats=staff?[["outstanding","Open reviews","◉"],["ready","Responses to review","✓"],["soon","Due within 7 days","◷"],["late","Overdue","!"]]
     :[["action","Your next steps","→"],["done","Reviewed","✓"],["soon","Due within 7 days","◷"],["late","Overdue","!"]];
-  const labels: Record<string,string>={...states,submitted:"Submitted evidence",outcomes:"Review outcomes",deadlines:"Reporting deadlines",all:"All reviews",outstanding:"Open reviews",active:"Active learners",action:"Your next steps",awaiting:"Awaiting family",late:"Overdue",soon:"Due within 7 days"};
+  const status=staff?states:familyStates;
+  const labels: Record<string,string>={...status,submitted:"Submitted evidence",outcomes:"Review outcomes",deadlines:"Reporting deadlines",all:staff?"All reviews":"All requests",outstanding:"Open reviews",active:"Active learners",action:"Your next steps",awaiting:"Awaiting family",late:"Overdue",soon:"Due within 7 days"};
   return <>
     <div className={s.title}><div><h1>{staff?"Review dashboard":"Your evidence requests"}</h1>
       <p>{staff?"Your assigned reviews":"Select a learner to see their request and submitted copy."}</p></div>
@@ -318,24 +320,24 @@ function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boole
     <div className={s.stats}>{stats.map(([key,label,icon])=>
       <button key={key} aria-pressed={key===filter} onClick={()=>select(key)}><span aria-hidden="true">{icon}</span><div><b>{count(key)}</b><small>{label}</small></div></button>)}</div>
     <div className={s.columns}><section className={s.card}>
-      <div className={s.title}><h2>Review queue</h2><button className={s.link} onClick={reset}>View all</button></div>
-      <label>Search reviews<input type="search" placeholder="Learner, authority or focus" value={query} onChange={e=>{setQuery(e.target.value);setLimit(25)}}/></label>
+      <div className={s.title}><h2>{staff?"Review queue":"Requests by learner"}</h2><button className={s.link} onClick={reset}>View all</button></div>
+      <label>{staff?"Search reviews":"Search requests"}<input type="search" placeholder="Learner, authority or focus" value={query} onChange={e=>{setQuery(e.target.value);setLimit(25)}}/></label>
       <div className={s.title}><strong aria-live="polite">{labels[filter]} · {shown.length}</strong><small>Priority first</small></div>
-      {!shown.length&&<p>{items.length?"No reviews match this filter.":"There are no reviews to show yet."}</p>}
+      {!shown.length&&<p>{staff?(items.length?"No reviews match this filter.":"There are no reviews to show yet."):(items.length?"No requests match this filter.":"There are no requests to show yet.")}</p>}
       {shown.slice(0,limit).map(({row:x,action,late,soon,deadline})=><button className={s.row} key={x.id} onClick={()=>open(x.id)}>
         <span className={s.avatar} aria-hidden="true">{x.learner.trim().split(/\s+/).slice(0,2).map(v=>v[0]).join("").toUpperCase()}</span>
-        <div><strong>{x.learner}</strong><small>{x.authority}</small><small>{x.focus||states[x.state]}{deadline?" · Due "+date(deadline):""}</small>
+        <div><strong>{x.learner}</strong><small>{x.authority}</small><small>{x.focus||status[x.state]}{deadline?" · Due "+date(deadline):""}</small>
           {(late||soon)&&<small className={late?s.overdue:s.next}>{late?"Overdue":deadline===dayKey(now)?"Due today":"Due soon"}</small>}
-        </div><span className={s.status}><Tag state={x.state}/>{action&&<small className={s.next}>{action} →</small>}</span></button>)}
+        </div><span className={s.status}><Tag state={x.state} staff={staff}/>{action&&<small className={s.next}>{action} →</small>}</span></button>)}
       {shown.length>limit&&<button className={s.link} onClick={()=>setLimit(v=>v+25)}>Show more ({shown.length-limit} remaining)</button>}
     </section><aside className={s.stack}>
       <section className={s.card}><h2>Needs attention</h2>
         {(staff?["new","waiting","asked","ready","late","soon"]:["action","late","soon"]).map(k=><button key={k} className={s.legend} aria-pressed={filter===k} onClick={()=>select(k)}><span>{labels[k]}</span><b>{count(k)}</b></button>)}
         <small>Deadlines use your local date and apply to the first submission.</small>
       </section>
-      <section className={s.card}><h2>Review progress</h2>
+      <section className={s.card}><h2>{staff?"Review progress":"Request status"}</h2>
         {staff&&<div className={s.progress} style={{"--done":percent+"%"} as CSSProperties}><div><strong>{percent}%</strong><small>reviewed</small></div></div>}
-        {Object.entries(states).map(([k,l])=><button className={s.legend} key={k} aria-pressed={filter===k} onClick={()=>select(k)}><span>{l}</span><b>{count(k)}</b></button>)}</section>
+        {Object.entries(status).map(([k,l])=><button className={s.legend} key={k} aria-pressed={filter===k} onClick={()=>select(k)}><span>{l}</span><b>{count(k)}</b></button>)}</section>
       <p className={s.note}>This pilot uses fictional records only. Findings apply to individual evidence requests.</p></aside>
     </div></>;
 }
@@ -348,7 +350,12 @@ const sectionIcons: Record<string, React.ComponentProps<typeof DeskIcon>["name"]
 export default function ReviewDesk({office,userId,registrar=false,offices=[],authority,picker,reviewAction,frameworks,registrations=false}:{registrations?:boolean;frameworks?:Framework[]|null;
   authority?:Authority;picker?:React.ReactNode;reviewAction:ReviewAction;offices?:Office[];registrar?:boolean;office:boolean;userId:string}){
   const [versions,saveVersions]=useState(frameworks);
-  const [view,setView]=useState(registrar?"overview":"queue");
+  const familyDesk=!office && registrations;
+  const [view,setView]=useState(familyDesk?"opening":registrar?"overview":"queue");
+  const [signedOut,hideWorkspace]=useState(false);
+  const [restoreKey,restorePanels]=useState(0);
+  const activeHash=useRef("");
+  const edited=useRef<HTMLFormElement|null>(null);
   const [menuOpen,setMenuOpen]=useState(false);
   const main=useRef<HTMLElement>(null);
   const sections=[
@@ -374,6 +381,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
   const retry=useRef<{data:string;key:string}|null>(null);
   const open=useCallback(async(id?:string)=>{
     setNotice("");setChanged(false);setOffline(false);setChecked(null);
+    edited.current=null;
     const n=++epoch.current;setDetail(null);setRows(null);setError("");setBusy(false);pending.current=false;retry.current=null;
     try{
       const loaded=id?await readReview(id,reviewAction):await rpc<Case[]>("queue",{},reviewAction);
@@ -382,32 +390,58 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
       if(Array.isArray(loaded))setRows(loaded);else setDetail(loaded);
     } catch(e){if(n===epoch.current)setError(errorMessage(e))}
   },[reviewAction]);
+  // Family sections share the verified desk. Only requests and individual
+  // records need the review reader. Ignore late responses after navigation.
+  const followFamily=useCallback((hash:string)=>{
+    const target=/^#case=([a-f0-9-]{36})$/i.exec(hash)?.[1];
+    activeHash.current=hash;
+    edited.current=null;
+    setMenuOpen(false);
+    if(["#home","#messages","#registrations"].includes(hash)){
+      ++epoch.current;
+      setView(hash.slice(1));setDetail(null);setRows(null);setError("");
+      setNotice("");setChecked(null);setChanged(false);setOffline(false);
+      setBusy(false);pending.current=false;retry.current=null;
+    }else{
+      setView("queue");
+      void open(target);
+    }
+  },[open]);
   useEffect(()=>{
-    const target=/^#case=([a-f0-9-]{36})$/i.exec(location.hash)?.[1];
-    if(target)setView("queue");
-    else if(!office && registrations && ["#registrations","#messages"].includes(location.hash))setView(location.hash.slice(1));
-    void open(target);
+    if(familyDesk)followFamily(location.hash);
+    else void open(/^#case=([a-f0-9-]{36})$/i.exec(location.hash)?.[1]);
     const {data}=supabase.auth.onAuthStateChange((type,session)=>{
-      if(type==="SIGNED_OUT"||session?.user.id!==userId){epoch.current++;setDetail(null);setRows(null);location.replace("/authority-service/access")}
+      if(type==="SIGNED_OUT"||session?.user.id!==userId){
+        epoch.current++;hideWorkspace(true);setDetail(null);setRows(null);location.replace("/authority-service/access");
+      }
     });
-    const restore=(e:PageTransitionEvent)=>{if(e.persisted)void open()};
+    const restore=(e:PageTransitionEvent)=>{
+      if(!e.persisted)return;
+      if(familyDesk){restorePanels(k=>k+1);followFamily(location.hash)}
+      else void open();
+    };
     window.addEventListener("pageshow",restore);
     return ()=>{epoch.current++;data.subscription.unsubscribe();window.removeEventListener("pageshow",restore)};
-  },[userId,open,office,registrations]);
-  // A family shortcut may be opened in a tab already showing the review desk.
-  // Never replace an open evidence draft when just the fragment changes.
+  },[userId,open,familyDesk,followFamily]);
+  const canLeave=useCallback(()=>{
+    if(pending.current)return false;
+    return !edited.current?.isConnected || window.confirm("Leave this section and discard your unsaved changes?")===true;
+  },[]);
   useEffect(()=>{
-    if(office || !registrations || !rows || detail)return;
+    if(!familyDesk)return;
     function follow(){
-      const hash=location.hash;
-      if(hash==="#messages"||hash==="#registrations"){setView(hash.slice(1));return}
-      const target=/^#case=([a-f0-9-]{36})$/i.exec(hash)?.[1];
-      if(target){setView("queue");void open(target)}
-      else if(hash==="#requests"||!hash)setView("queue");
+      if(location.hash===activeHash.current)return;
+      if(!canLeave()){
+        history.replaceState(null,"",location.pathname+location.search+activeHash.current);
+        return;
+      }
+      followFamily(location.hash);
+      main.current?.focus({preventScroll:true});
+      window.scrollTo(0,0);
     }
     window.addEventListener("hashchange",follow);
     return ()=>window.removeEventListener("hashchange",follow);
-  },[office,registrations,rows,detail,open]);
+  },[familyDesk,followFamily,canLeave]);
   // Poll only the signed-in user's existing views. Never reload an editable form
   // in the background or fetch attachment bytes just to check a revision.
   useEffect(()=>{
@@ -439,7 +473,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
         }else{
           const next=await rpc<Case[]>("queue",{},reviewAction);
           if(!valid())return;
-          if(JSON.stringify(rows)!==JSON.stringify(next))setNotice("Your review queue has changed.");
+          if(JSON.stringify(rows)!==JSON.stringify(next))setNotice(office?"Your review queue has changed.":"Your evidence requests have changed.");
           setRows(next);
         }
         setOffline(false);
@@ -455,7 +489,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
     document.addEventListener("visibilitychange",check);
     window.addEventListener("focus",check);
     return ()=>{stopped=true;window.clearInterval(timer);document.removeEventListener("visibilitychange",check);window.removeEventListener("focus",check)};
-  },[rows,detail,open,reviewAction]);
+  },[rows,detail,open,reviewAction,office]);
   const send:Send=async(kind,values)=>{
     if(!detail||pending.current)return;
     const n=epoch.current, r=detail.record, data=JSON.stringify([r.id,r.version,kind,values]);
@@ -474,14 +508,24 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
       if(n===epoch.current){const msg=errorMessage(e);setError(msg);if(msg===integrityError||msg===safeError||msg===stale){setDetail(null);retry.current=null}}
     }finally{if(n===epoch.current){pending.current=false;setBusy(false)}}
   };
-  const dashboard=()=>{history.replaceState(null,"",location.pathname+location.search);void open()};
+  const goFamily=(hash:string)=>{
+    if(!canLeave())return;
+    if(hash!==location.hash)history.pushState(null,"",location.pathname+location.search+hash);
+    followFamily(hash);
+    main.current?.focus({preventScroll:true});
+    window.scrollTo(0,0);
+  };
+  const dashboard=()=>{
+    if(familyDesk){goFamily("#requests");return}
+    history.replaceState(null,"",location.pathname+location.search);void open();
+  };
   const home=office?"/authority-service/office?authority="+encodeURIComponent(authority?.id??""):"/authority-service/access";
   const leave=async()=>{epoch.current++;setRows(null);setDetail(null);retry.current=null;
     const {error}=await supabase.auth.signOut({scope:"local"});
     if(error)setError("Unable to sign out. Return to your account and try again.");else location.replace("/authority-service/access")};
   const product = office ? "Governance" : "Family reporting";
   const navigateSection=(key:string)=>{
-    if (!office && registrations) history.replaceState(null,"",location.pathname+location.search+(key==="queue"?"":"#"+key));
+    if(familyDesk){goFamily(key==="queue"?"#requests":"#"+key);return}
     setView(key);
     setMenuOpen(false);
     main.current?.focus({preventScroll:true});
@@ -493,6 +537,8 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
     <button type="button" key={key} aria-pressed={view===key} onClick={()=>navigateSection(key)}>
       <DeskIcon name={sectionIcons[key]}/>{label}
     </button>);
+  if(signedOut)return <p role="status">Checking your account…</p>;
+  const familySection=familyDesk && ["home","messages","registrations"].includes(view);
   return <div className={s.wrap} data-ml-ui={office?"officer":"reporting"}>
     <div className={s.workspace}>
       <header className={s.bar}>
@@ -507,15 +553,16 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
         <div><MyLearnaIdentity descriptor={false}/><strong>{product}</strong></div>
         <nav aria-label="Workspace sections">
           <span className={s.group}>{office?"Casework":"Family"}</span>
-          {!office&&<a href={home}><DeskIcon name="overview"/>Family dashboard</a>}
-          {rows ? sectionButtons(primary) : <button type="button" disabled={busy} onClick={()=>{
+          {familyDesk&&<button type="button" aria-pressed={view==="home"} onClick={()=>navigateSection("home")}><DeskIcon name="overview"/>Family dashboard</button>}
+          {!office&&!familyDesk&&<a href={home}><DeskIcon name="overview"/>Family dashboard</a>}
+          {familyDesk||rows ? sectionButtons(primary) : <button type="button" disabled={busy} onClick={()=>{
             setMenuOpen(false);setView(registrar?"overview":"queue");dashboard();
           }}><DeskIcon name="overview"/>Back to reviews</button>}
           {office&&<a href={home}><DeskIcon name="register"/>Learner register</a>}
           {rows&&management.length>0&&<>
             <span className={s.group}>Management</span>{sectionButtons(management)}
           </>}
-          {rows&&registrations&&<>
+          {(familyDesk||rows)&&registrations&&<>
             <span className={s.group}>Other services</span>
             <a href="/authority-service/tasmania"><DeskIcon name="office"/>{office?"Tasmania cases":"Tasmania applications"}</a>
             {registrar&&authority&&<><a href="/authority-service/review/demo"><DeskIcon name="book"/>Guided demonstration</a>
@@ -523,7 +570,13 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
           </>}
         </nav>
       </aside>
-      <main className={s.main} ref={main} tabIndex={-1}>{picker}{(detail||error)&&<button type="button" className={s.link} onClick={dashboard}>Back to dashboard</button>}
+      <main className={s.main} ref={main} tabIndex={-1} onChangeCapture={e=>{
+          if(familyDesk && e.target instanceof HTMLElement){
+            const form=e.target.closest("form");
+            if(form)edited.current=form;
+          }
+        }}>{picker}{(detail||error)&&<button type="button" className={s.link} disabled={busy} onClick={dashboard}>{familyDesk?"Back to evidence requests":"Back to dashboard"}</button>}
+        {familyDesk&&view==="home"&&<FamilyDashboard key={restoreKey} action={reviewAction}/>}
         {error&&<div className={s.alert} role="alert">{error} <button className={s.link} onClick={()=>void open(detail?.record.id)}>Refresh</button></div>}
         {checked&&(detail||rows&&view==="queue")&&<div className={s.updates}>
           <small role="status">{offline?"Updates paused. Retrying automatically.":notice||"Automatic updates on"}</small>
@@ -534,8 +587,8 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
         {rows&&authority&&office&&view==="workflow"&&<Workflow key={authority.id} action={reviewAction}
           navigate={setView} review={id=>void open(id)}/>}
         {rows&&authority&&office&&view==="cases"&&<CaseDesk rows={rows} action={reviewAction}/>}
-        {rows&&registrations&&view==="messages"&&<Messages action={reviewAction} staff={office}/>}
-        {rows&&registrations&&<Registrations action={reviewAction} visible={view==="registrations"} open={()=>setView("registrations")}/>}
+        {(familyDesk||rows)&&registrations&&view==="messages"&&<Messages key={restoreKey} action={reviewAction} staff={office}/>}
+        {registrations&&(rows||familyDesk&&view==="registrations")&&<Registrations key={"registration-"+restoreKey} action={reviewAction} visible={view==="registrations"} open={()=>navigateSection("registrations")}/>}
         {rows&&registrar&&view==="overview"&&<Overview reviewAction={reviewAction} register={home} manage={()=>setView("assign")}/>}
         {rows&&authority&&office&&view==="visits"&&<Visits name={authority.name} action={reviewAction}
           guidance={versions?.[0]?.policy?.visit} allocate={registrar?()=>setView("assign"):undefined}/>}
@@ -546,6 +599,6 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
           <p role="alert">Frameworks unavailable. Reload the page to check access.</p>)}
         {rows&&office&&view==="staff"&&offices.map(o=><Administration key={o.id} office={o} refresh={()=>void open()}/>)}
         {rows&&registrar&&authority&&view==="assign"&&<Management authority={authority}/>}
-        {detail?<Current framework={versions?.[0]} reviewAction={reviewAction} key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?view==="queue"&&<Dashboard home={home} rows={rows} office={office} open={id=>void open(id)}/>:!error&&<p role="status">Checking your access…</p>}
+        {detail?<Current framework={versions?.[0]} reviewAction={reviewAction} key={detail.record.id+"-"+detail.record.version} detail={detail} send={send} busy={busy}/>:rows?view==="queue"&&<Dashboard home={home} rows={rows} office={office} open={id=>familyDesk?goFamily("#case="+encodeURIComponent(id)):void open(id)}/>:!error&&!familySection&&<p role="status">{familyDesk?(view==="opening"?"Opening Family reporting…":"Loading evidence requests…"):"Checking your access…"}</p>}
       </main></div></div>;
 }
