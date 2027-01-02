@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import DayBoard from "./DayBoard";
 import FamilyJournal from "./FamilyJournal";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Sentry from "@sentry/nextjs";
@@ -17,6 +18,7 @@ import {
 import {
   createCleanCalendarItem,
   listCleanCalendarItems,
+  movePlannedActivity,
   updateCleanCalendarItem,
 } from "@/lib/clean/calendar/client";
 import type { CleanCalendarItem } from "@/lib/clean/calendar/types";
@@ -37,6 +39,7 @@ import type {
 import { listCleanLearningPeriods } from "@/lib/clean/terms/client";
 import {
   buildCleanPlanningCacheKey,
+  clearCleanPlanningCacheForFamily,
   clearCleanPlanningCalendarItemsRequest,
   getOrCreateCleanPlanningCalendarItemsRequest,
   readCleanPlanningCalendarItems,
@@ -874,6 +877,7 @@ type MobileTodayContentProps = {
   quickCaptureHref: string;
   journalSection: React.ReactNode;
   planAction: React.ReactNode;
+  renderBoard: (list: React.ReactNode) => React.ReactNode;
   selectedLearnerId: string;
   selectedLearnerLabel: string | null;
   setupNextAction: { href: string; label: string } | null;
@@ -937,6 +941,7 @@ function MobileTodayContent({
   quickCaptureHref,
   journalSection,
   planAction,
+  renderBoard,
   selectedLearnerId,
   selectedLearnerLabel,
   setupNextAction,
@@ -1044,7 +1049,6 @@ function MobileTodayContent({
             {planAction}
             <Link href={calendarHref}>View calendar</Link>
           </div>
-          {journalSection}
           <section aria-labelledby="mobile-today-learning-title" style={{ display: "grid", gap: 10 }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
               <h2 id="mobile-today-learning-title" style={{ margin: 0, color: "#17204b", fontSize: 16, letterSpacing: "0.06em", textTransform: "uppercase" }}>
@@ -1067,7 +1071,7 @@ function MobileTodayContent({
               </section>
             ) : null}
 
-            {!itemsLoading && !itemsError && hasItems ? items.map((item) => {
+            {!itemsLoading && !itemsError && renderBoard(hasItems ? items.map((item) => {
               const learnerLabel = learnerLabelById.get(item.learnerId ?? "") || "Whole family";
               const completed = Boolean(item.completedAt);
               const updating = completionUpdatingIds.has(item.id);
@@ -1100,9 +1104,10 @@ function MobileTodayContent({
                   {completionError?.itemId === item.id ? <span role="alert" style={{ color: "#b91c1c", fontSize: 13 }}>{completionError.message}</span> : null}
                 </article>
               );
-            }) : null}
+            }) : null)}
           </section>
 
+          {journalSection}
           <RecoverMyWeekSection
             items={recoverItems}
             onDeckItems={recoverOnDeckItems}
@@ -2363,10 +2368,49 @@ function CleanDayWorkspaceBody() {
     );
   }
 
+  async function moveOneActivity(item: CleanCalendarItem, day: string) {
+    const generation = dayRequestGenerationRef.current;
+    const familyId = workspace.profile?.id;
+    if (!dayDataResolved || !familyId || item.familyId !== familyId || completionPendingIdsRef.current.has(item.id)) {
+      throw Error("Refresh the planner");
+    }
+    completionPendingIdsRef.current.add(item.id);
+    try {
+      const saved = await movePlannedActivity(familyId, item, day);
+      clearCleanPlanningCacheForFamily(familyId);
+      // A guardian may have changed dates while the update was in flight.
+      // Never inject the previous family's activity into the new scope.
+      if (dayRequestGenerationRef.current === generation) {
+        setItems(current => saved.plannedDate === selectedDate
+          ? [...current.filter(row => row.id !== saved.id), saved]
+          : current.filter(row => row.id !== saved.id));
+      } else {
+        setDayReloadNonce(n => n + 1);
+      }
+      return saved;
+    } finally {
+      completionPendingIdsRef.current.delete(item.id);
+    }
+  }
+
+  function renderDayBoard(list: React.ReactNode) {
+    if (!dayDataResolved) return null;
+    return (
+      <DayBoard key={JSON.stringify([dayPrimaryKey, selectedLearnerId])}
+        items={sortedVisibleItems} date={selectedDate} learners={learnerOptions}
+        onMove={moveOneActivity} onToggle={item => void handleCompletionToggle(item)}
+        busy={completionUpdatingIds} failure={completionError}
+        capture={mobileCompanion ? buildMobileItemCaptureHref : item => buildCaptureHref(item, evidenceByCalendarItemId.get(item.id)?.id)}>
+        {list}
+      </DayBoard>
+    );
+  }
+
   if (mobileCompanion) {
     return (
       <div style={shellStyle}>
         <MobileTodayContent
+          renderBoard={renderDayBoard}
           calendarHref={calendarPathBase}
           completionError={completionError}
           completionUpdatingIds={completionUpdatingIds}
@@ -2796,7 +2840,6 @@ function CleanDayWorkspaceBody() {
                 </header>
                 {myDayPresentationState !== "READY_FOR_FIRST_VALUE" && renderQuickAddForm()}
                 {planReceipt}
-                {myDayPresentationState !== "READY_FOR_FIRST_VALUE" && myDayPresentationState !== "SETUP_INCOMPLETE" && journalSection}
                 <div
                   className="mylearna-day-overview-card"
                   style={{
@@ -3095,7 +3138,7 @@ function CleanDayWorkspaceBody() {
                   </div>
                 ) : null}
 
-                {!itemsLoading && visibleItems.length ? (
+                {renderDayBoard(visibleItems.length ? (
                 <div
                   style={{
                     display: "grid",
@@ -3335,7 +3378,8 @@ function CleanDayWorkspaceBody() {
                     );
                   })}
                 </div>
-              ) : null}
+              ) : null)}
+                {myDayPresentationState !== "READY_FOR_FIRST_VALUE" && myDayPresentationState !== "SETUP_INCOMPLETE" && journalSection}
                 <details className="mylearna-day-secondary-actions" style={{ borderTop: "1px solid #e2e8f0", paddingTop: 12 }}>
                   <summary style={{ width: "fit-content", minHeight: 40, display: "flex", alignItems: "center", color: "#334155", cursor: "pointer", fontSize: 14, fontWeight: 800 }}>
                     Plan and organise

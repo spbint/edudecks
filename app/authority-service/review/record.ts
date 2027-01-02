@@ -1,3 +1,4 @@
+import {isCalendarSample} from "./calendarSample";
 import {sourceLabel} from "./integrity";
 import type {Detail} from "./ReviewDesk";
 import {jsPDF} from "jspdf";
@@ -64,7 +65,7 @@ export async function saveRecord({record:r,receipts}:Detail){
    else if(e.action==="submit"||(e.action==="reply"&&d.samples)){
      paragraph(sourceLabel(receipts[e.version]?.integrity),22,500,slate);
      paragraph(e.action==="reply"?"Guardian reply":"Guardian statement",30,800);paragraph(d.statement||d.text);
-     for(const sample of d.samples){paragraph(sample.title+"   ·   "+sample.observed_on,28,700);paragraph(sample.body)}
+     for(const sample of d.samples){paragraph(sample.title+"   ·   "+(isCalendarSample(sample.body)?"Planned ":"")+sample.observed_on,28,700);paragraph(sample.body)}
      for(const [i,file] of (receipts[e.version]?.files??[]).entries()){
        paragraph("Attachment "+(i+1)+"   ·   "+file.kind.toUpperCase()+"   ·   SHA-256 "+file.digest,21,500,slate);
        if(file.kind==="png"){

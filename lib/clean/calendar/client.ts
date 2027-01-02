@@ -1,3 +1,4 @@
+import { dateChange } from "./reschedule";
 import { supabase } from "@/lib/supabaseClient";
 import {
   getCurrentCleanUserId,
@@ -339,6 +340,32 @@ export async function createCleanCalendarItems(
   );
   if (items.length) requestCoachStateRefresh("weekly-block-created");
   return items;
+}
+
+// A drag is a versioned edit of one existing record. Never recreate a task or
+// overwrite a change made by another guardian after this board was loaded.
+export async function movePlannedActivity(familyId: string, item: CleanCalendarItem, day: string) {
+  if (!familyId || familyId !== item.familyId || !item.updatedAt) throw Error("Refresh the planner");
+  const change = dateChange(item, day);
+  const update = {
+    planned_date: day,
+    ...(change.startsAt ? { starts_at: change.startsAt } : {}),
+    ...(change.endsAt ? { ends_at: change.endsAt } : {}),
+  };
+  const { data, error } = await supabase.from("calendar_items")
+    .update(update)
+    .eq("family_id", familyId)
+    .eq("id", item.id)
+    .eq("updated_at", item.updatedAt)
+    .eq("planned_date", item.plannedDate)
+    .eq("source_type", "manual")
+    .is("completed_at", null)
+    .select("id,planned_date,starts_at,ends_at,updated_at")
+    .maybeSingle();
+  if (error || !data || data.id !== item.id || data.planned_date !== day || !data.updated_at)
+    throw Error("Unable to confirm the move");
+  requestCoachStateRefresh("weekly-block-updated");
+  return { ...item, plannedDate: day, startsAt: data.starts_at, endsAt: data.ends_at, updatedAt: data.updated_at } as CleanCalendarItem;
 }
 
 export async function updateCleanCalendarItem(

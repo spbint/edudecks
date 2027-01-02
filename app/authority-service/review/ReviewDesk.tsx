@@ -3,6 +3,7 @@ import type {Authority,ReviewAction} from "../workspace";
 import {integrityError,sourceLabel,matchesSeal,type Integrity} from "./integrity";
 import {Connection} from "./Connection";
 import {Checklist,Reflections,makeRequest,withNotes} from "./Requirements";
+import {isCalendarSample} from "./calendarSample";
 import { liveBackend } from "@/lib/authority-enrolment/review-backend";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import {prepareFile, ReviewError, type EvidenceFile} from "./shareFiles";
@@ -56,7 +57,7 @@ async function rpc<T>(name:string, args:Params={},action?:ReviewAction): Promise
 }
 const errorMessage=(e:unknown)=>e instanceof ReviewError?e.message:failure;
 function Tag({state}:{state:State}){return <span data-state={state} className={s.pill}>{states[state]}</span>}
-function Work({sample}:{sample:Sample}){return <article className={s.sample}><small>{date(sample.observed_on)}</small><h3>{sample.title}</h3><p>{sample.body}</p></article>}
+function Work({sample}:{sample:Sample}){return <article className={s.sample}><small>{isCalendarSample(sample.body)?"Planned ":""}{date(sample.observed_on)}</small><h3>{sample.title}</h3><p>{sample.body}</p></article>}
 
 type Preview = { input:Params; sample:Sample; statement:string; files:EvidenceFile[];extra:Sample[] };
 type Send = (kind:string, values:Params)=>Promise<void>;
@@ -232,9 +233,10 @@ function Current({detail,send,busy,reviewAction,framework}:{framework?:Framework
     const work=ev.data.samples??[];
     const planned=work.filter(x=>x.body.startsWith("Calendar · planned only")).length;
     const reports=work.filter(x=>x.body.startsWith("Reviewed PDF")).length;
-    const n=work.length-planned-reports;
+    const checked=work.filter(x=>x.body.startsWith("Calendar · marked complete")).length;
+    const n=work.length-planned-reports-checked;
     const attachments=receipts[ev.version]?.files.length??0;
-    return [n+" learning example"+(n===1?"":"s"),planned?planned+" planned":null,reports?reports+" report":null,
+    return [n+" learning example"+(n===1?"":"s"),planned?planned+" planned":null,checked?checked+" checked off":null,reports?reports+" report":null,
       ev.action==="reply"?"1 guardian reply":"1 guardian statement",attachments+" attachment"+(attachments===1?"":"s")].filter(Boolean).join(" · ");
   };
   const integrity=(version:number)=>r.seals?.[version]?<details>
@@ -308,7 +310,7 @@ function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boole
   const percent=count("active")?Math.round(100*count("done")/count("active")):0;
   const stats=staff?[["outstanding","Open reviews","◉"],["ready","Responses to review","✓"],["soon","Due within 7 days","◷"],["late","Overdue","!"]]
     :[["action","Your next steps","→"],["done","Reviewed","✓"],["soon","Due within 7 days","◷"],["late","Overdue","!"]];
-  const labels: Record<string,string>={...states,submitted:"Submitted evidence",outcomes:"Review outcomes",deadlines:"Reporting deadlines",all:"All reviews",outstanding:"Open reviews",active:"Active learners",action:"Your next steps",awaiting:"Awaiting family",late:"Overdue",soon:"Due within 7 days"};
+  const labels: Record<string,string>={...states,submitted:"Submitted evidence",outcomes:"Review outcomes",deadlines:"Reporting deadlines",all:"All reviews",outstanding:"Open reviews",active:"Active learners",action:staff?"My next actions":"Your next steps",awaiting:"Awaiting family",late:"Overdue",soon:"Due within 7 days"};
   return <>
     <div className={s.title}><div><h1>{staff?"Review dashboard":"Your evidence requests"}</h1>
       <p>{staff?"Your assigned reviews":"Select a learner to see their request and submitted copy."}</p></div>
@@ -318,11 +320,15 @@ function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boole
       <button key={key} aria-pressed={key===filter} onClick={()=>select(key)}><span aria-hidden="true">{icon}</span><div><b>{count(key)}</b><small>{label}</small></div></button>)}</div>
     <div className={s.columns}><section className={s.card}>
       <div className={s.title}><h2>Review queue</h2><button className={s.link} onClick={reset}>View all</button></div>
+      {staff&&<div className={s.quickFilters} role="group" aria-label="Officer workload">
+        {["action","awaiting"].map(key=><button type="button" key={key} aria-pressed={filter===key}
+          onClick={()=>select(filter===key?"all":key)}>{labels[key]} <b>{count(key)}</b></button>)}
+      </div>}
       <label>Search reviews<input type="search" placeholder="Learner, authority or focus" value={query} onChange={e=>{setQuery(e.target.value);setLimit(25)}}/></label>
       <div className={s.title}><strong aria-live="polite">{labels[filter]} · {shown.length}</strong><small>Priority first</small></div>
       {!shown.length&&<p>{items.length?"No reviews match this filter.":"There are no reviews to show yet."}</p>}
-      {shown.slice(0,limit).map(({row:x,action,late,soon,deadline})=><button className={s.row} key={x.id} onClick={()=>open(x.id)}>
-        <span className={s.avatar} aria-hidden="true">{x.learner.trim().split(/\s+/).slice(0,2).map(v=>v[0]).join("").toUpperCase()}</span>
+      {shown.slice(0,limit).map(({row:x,action,late,soon,deadline})=><button className={s.row} data-urgency={late?"late":soon?"soon":action?"action":"normal"} key={x.id} onClick={()=>open(x.id)}>
+        <span className={s.avatar} aria-hidden="true" data-colour={Array.from(x.id).reduce((a,c)=>(31*a+c.charCodeAt(0))%3,0)}>{x.learner.trim().split(/\s+/).slice(0,2).map(v=>v[0]).join("").toUpperCase()}</span>
         <div><strong>{x.learner}</strong><small>{x.authority}</small><small>{x.focus||states[x.state]}{deadline?" · Due "+date(deadline):""}</small>
           {(late||soon)&&<small className={late?s.overdue:s.next}>{late?"Overdue":deadline===dayKey(now)?"Due today":"Due soon"}</small>}
         </div><span className={s.status}><Tag state={x.state}/>{action&&<small className={s.next}>{action} →</small>}</span></button>)}

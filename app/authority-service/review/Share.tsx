@@ -8,6 +8,7 @@ import {liveBackend,reviewBackend} from "@/lib/authority-enrolment/review-backen
 import {prepareFile, ReviewError, type EvidenceFile} from "./shareFiles";
 import {choices,sample,type Source} from "./selection";
 import {Checklist,Reflections,withNotes} from "./Requirements";
+import {isCalendarSample} from "./calendarSample";
 import type {Review} from "./ReviewDesk";
 import type {Case} from "./queue";
 import s from "./share.module.css";
@@ -176,7 +177,7 @@ function Compose({id,source,busy,lock,finish}:{id:string;source:Source;busy:bool
           {rows.map(x=><article key={x.id}>
             <label><input type="checkbox" checked={checked.includes(x.id)} disabled={checked.length>=4&&!checked.includes(x.id)}
               onChange={e=>setChecked(e.target.checked?[...checked,x.id]:checked.filter(k=>k!==x.id))}/>
-              {x.title} · {x.date} · {x.kind}</label>
+              {x.title} · {isCalendarSample(x.kind)?x.kind:x.date+" · "+x.kind}</label>
             {checked.includes(x.id)&&<><p>{x.body}</p>
               {x.area&&<label><input name={x.id} value="area" type="checkbox"/>Curriculum · {x.area}</label>}
               {x.parent&&<label><input name={x.id} value="parent" type="checkbox"/>Include parent reflection</label>}
@@ -192,8 +193,9 @@ function Compose({id,source,busy,lock,finish}:{id:string;source:Source;busy:bool
     </form>
     {proof&&<form onSubmit={e=>{e.preventDefault();void submit(review.version,proof)}}>
       <h3 ref={heading} tabIndex={-1}>What the officer will receive</h3>
+      {proof.samples.some(x=>isCalendarSample(x.body))&&<p>Calendar entries show the planned date. A check-off records when you ticked the activity, without confirming attendance or hours.</p>}
       <Checklist review={review} draft={proof}/><p>{proof.statement}</p>
-      {proof.samples.map((x,i)=><article key={i}><strong>{x.title} · {x.observed_on}</strong><p>{x.body}</p></article>)}
+      {proof.samples.map((x,i)=><article key={i}><strong>{x.title} · {isCalendarSample(x.body)?"Planned ":""}{x.observed_on}</strong><p>{x.body}</p></article>)}
       {proof.files.map((f,i)=>f.kind==="png"?<Image key={i} unoptimized src={"data:image/png;base64,"+f.content} width={480} height={360} alt={"Attached photo "+(i+1)}/>:<a key={i} target="_blank" rel="noopener noreferrer" href={source.report?.url}>Open the entire PDF to check every page</a>)}
       <label><input type="checkbox" required/>I confirm {label} is {review.learner} and I want to send this copy to {review.authority}. Later edits will not update it.</label>
       <button type="button" disabled={busy} onClick={()=>{setProof(undefined);setError("")}}>Edit selection</button>

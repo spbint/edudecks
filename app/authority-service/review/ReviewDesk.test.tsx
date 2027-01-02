@@ -67,3 +67,15 @@ it("opens the linked guardian question, previews a sample and reloads its receip
    expect(await screen.findByText(/Reply received · Revision 4/)).toBeTruthy();
  }finally{history.replaceState(null,"",location.pathname)}
 });
+it("filters assigned officer work without updating a case or exposing a guardian row",async()=>{
+ rpc.mockResolvedValue({data:[row,{...row,id:"other",learner:"Pending family",state:"waiting"},{...row,id:"hidden",learner:"Private",role:"guardian"}]});
+ render(<ReviewDesk reviewAction={(name,args)=>rpc("authority_review_"+name,args)} userId="one" office/>);
+ await screen.findByText("Test learner");
+ fireEvent.click(screen.getByRole("button",{name:/My next actions/}));
+ expect(screen.queryByText("Pending family")).toBeNull();
+ fireEvent.click(screen.getByRole("button",{name:/Awaiting family/}));
+ expect(screen.getByText("Pending family")).toBeTruthy();
+ expect(screen.queryByText("Test learner")).toBeNull();
+ expect(screen.queryByText("Private")).toBeNull();
+ expect(rpc.mock.calls.every(([name])=>name==="authority_review_queue")).toBe(true);
+});

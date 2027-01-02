@@ -73,3 +73,11 @@ it("revokes only the displayed connection and refreshes its state",async()=>{
  expect(await screen.findByText(/No verified connection/)).toBeTruthy();
  expect(rpc.mock.calls[1]).toEqual(["authority_revoke_pairing",{p_enrolment:"case",p_proposal:"v1"}]);
 });
+it("does not use a planned date as proof of learning inside a requested period",()=>{
+ const before=JSON.stringify(review);
+ for(const body of ["Calendar · marked complete","Calendar · marked complete · planned for 2026-12-15 · checked off 2026-12-20 UTC","Calendar · planned only · planned for 2026-12-15"]){
+   expect(coverage(review,{samples:[{...sample,body}]})[0].met).toBe(false);
+ }
+ expect(coverage(review,{samples:[{...sample,body:"Portfolio\\n\\nCounted in tens"}]})[0].met).toBe(true);
+ expect(JSON.stringify(review)).toBe(before);
+});

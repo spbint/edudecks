@@ -1,3 +1,4 @@
+import {isCalendarSample} from "./calendarSample";
 import type {Review} from "./ReviewDesk";
 type Sample={observed_on:string;body:string};
 type Response={samples?:Sample[];statement?:string;text?:string};
@@ -26,7 +27,7 @@ export function coverage(review:Review,draft?:Response){
  const supplied:Response[]=review.events.filter(e=>e.version>req.version&&["submit","reply"].includes(e.action)).map(e=>e.data);
  if(draft)supplied.push(draft);
  const work=supplied.flatMap(e=>e.samples||[]);
- const eligible=work.filter(x=>!x.body.startsWith("Reviewed PDF")&&!x.body.startsWith("Calendar · planned only")&&(!req.start||x.observed_on>=req.start&&x.observed_on<=req.end));
+ const eligible=work.filter(x=>!x.body.startsWith("Reviewed PDF")&&!isCalendarSample(x.body)&&(!req.start||x.observed_on>=req.start&&x.observed_on<=req.end));
  const text=[...supplied.map(e=>e.statement||e.text),...eligible.map(x=>x.body)].join("\n");
  const rows=[{label:eligible.length+" of "+req.count+" examples"+(req.start?" · "+req.start+" to "+req.end:""),met:eligible.length>=req.count}];
  if(req.parent)rows.push({label:"Parent reflection",met:/^Parent reflection:[ \t]*\S/im.test(text)});
@@ -38,7 +39,7 @@ export function Checklist({review,draft}:{review:Review;draft?:Response}){
  if(!rows.length)return null;
  return <div><h3>{draft?"Including this submission":"Evidence checklist"}</h3>
   {rows.map(x=><p key={x.label}><strong>{x.met?"Included":"Outstanding"}</strong> · {x.label}</p>)}
-  <small>Based on dates and labelled text. Check PDFs and photos manually. The officer decides whether the evidence is sufficient.</small></div>
+  <small>Calendar dates show plans. Only observations count towards the examples requested. A tick does not verify hours. Check PDFs and photos manually. The officer decides whether the evidence is sufficient.</small></div>
 }
 export function Reflections({review}:{review:Review}){
  const req=requirements(review);

@@ -35,7 +35,12 @@ export function choices(source:Source, learner:string):Choice[] {
     if(c.familyId!==source.family || c.learnerId!==learner) continue;
     out.push({id:"c"+c.id,updatedAt:c.updatedAt,date:c.plannedDate,title:clean(c.title)||"Calendar activity",
       body:clean(c.description||""),area:clean(c.learningArea||""),parent:"",student:"",
-      kind:c.completedAt?"Calendar · marked complete":"Calendar · planned only"});
+      // observed_on remains the checked source key. A check-off records a
+      // family action, never an attendance claim or a verified observation.
+      kind:c.completedAt
+        ? "Calendar · marked complete · planned for "+c.plannedDate+
+          (Number.isFinite(Date.parse(c.completedAt))?" · checked off "+new Date(c.completedAt).toISOString().slice(0,10)+" UTC":"")
+        : "Calendar · planned only · planned for "+c.plannedDate});
   }
   return out.sort((a,b)=>b.date.localeCompare(a.date));
 }

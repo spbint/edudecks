@@ -60,3 +60,23 @@ it("stops if the learner is no longer available",async()=>{
   await waitFor(()=>expect(screen.getByRole("alert")).toBeTruthy());
   expect(rpc.mock.calls.some(c=>c[0]==="authority_review_share")).toBe(false);
 });
+it("labels a calendar date and a later check-off separately in a confirmed submission",async()=>{
+ const calendar=source.calendar!.map(row=>({...row,completedAt:"2026-12-06T03:16:00Z"}));
+ render(<Share {...source} calendar={calendar}/>);
+ fireEvent.click(await screen.findByText("Submit to Authority"));
+ fireEvent.change(screen.getByLabelText(/Choose the authority/),{target:{value:"request"}});
+ fireEvent.change(await screen.findByLabelText(/Matching Homeschool/),{target:{value:"sky"}});
+ fireEvent.click(screen.getByLabelText(/Cooking/));
+ fireEvent.change(screen.getByLabelText(/Your statement/),{target:{value:"Our plan"}});
+ fireEvent.click(screen.getByText("Preview submission"));
+ await screen.findByText("What the officer will receive");
+ expect(screen.getByText(/without confirming attendance/)).toBeTruthy();
+ expect(rpc.mock.calls.some(c=>c[0]==="authority_review_share")).toBe(false);
+ fireEvent.click(screen.getByLabelText(/I confirm/));
+ fireEvent.click(screen.getByText("Send to authority"));
+ await screen.findByText("Evidence submitted");
+ const sample=rpc.mock.calls.find(c=>c[0]==="authority_review_share")?.[1].p_samples[0];
+ expect(sample.observed_on).toBe("2026-12-02");
+ expect(sample.body).toContain("planned for 2026-12-02 · checked off 2026-12-06 UTC");
+ expect(sample.body).not.toContain("03:16");
+});
