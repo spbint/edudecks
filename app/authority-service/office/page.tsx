@@ -2,7 +2,7 @@ import {cookies} from "next/headers";
 import WorkspacePicker from "../WorkspacePicker";
 import {selectedAuthority,type Authority} from "../workspace";
 import React from "react";
-import Image from "next/image";
+import { MyLearnaWordmark } from "@/app/components/MyLearnaIdentity";
 import { notFound, redirect } from "next/navigation";
 import { authorityEnrolmentEnabled } from "@/lib/authority-enrolment/feature";
 import { getServerAuthClient } from "@/lib/auth/serverRouteAuth";
@@ -49,8 +49,8 @@ export default async function AuthorityOffice({ searchParams }: { searchParams: 
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <Image src="/branding/mylearna-wordmark.png" width={129} height={29} alt="MyLearna" />
-        <span>Governance</span>
+        <MyLearnaWordmark />
+        <span className={styles.product}>Governance</span>
         {workspaces && <a href="/sign-out">Sign out</a>}
       </header>
       <main className={styles.main}>

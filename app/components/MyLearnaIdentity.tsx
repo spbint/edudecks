@@ -1,6 +1,26 @@
 import Image from "next/image";
 
-/** The approved Open turn symbol and wordmark from the identity prototype. */
+/** Use the same Nunito face and tracking as the workspace headings. */
+export function MyLearnaWordmark() {
+  return (
+    <span
+      style={{
+        display: "inline-block",
+        fontFamily: "var(--ml-font, Nunito, system-ui, sans-serif)",
+        fontSize: "var(--ml-wordmark-size, 1.43em)",
+        fontWeight: 700,
+        lineHeight: 0.92,
+        letterSpacing: "-.038em",
+        color: "var(--ml-heading, #17204B)",
+        whiteSpace: "nowrap",
+        textTransform: "none",
+      }}
+    >
+      MyLearna
+    </span>
+  );
+}
+
 export default function MyLearnaIdentity({
   compact = false,
   descriptor = true,
@@ -13,6 +33,7 @@ export default function MyLearnaIdentity({
       style={{
         display: "inline-flex",
         alignItems: "center",
+        fontFamily: "var(--ml-font, Nunito, system-ui, sans-serif)",
         gap: ".48em",
         fontSize: compact ? 13 : "var(--ml-identity-size, 16px)",
         color: "#17204B",
@@ -32,13 +53,7 @@ export default function MyLearnaIdentity({
         }}
       />
       <span style={{ display: "grid", gap: ".18em" }}>
-        <Image
-          src="/branding/mylearna-wordmark.png"
-          alt="MyLearna"
-          width={707}
-          height={150}
-          style={{ display: "block", width: "6.1em", height: "auto" }}
-        />
+        <MyLearnaWordmark />
         {descriptor ? (
           <span
             style={{

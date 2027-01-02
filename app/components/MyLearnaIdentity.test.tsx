@@ -7,7 +7,7 @@ vi.mock("next/image", () => ({
   default: ({ src, alt }: { src: string; alt: string }) => <span role="img" aria-label={alt} data-src={src} />,
 }));
 
-import MyLearnaIdentity from "./MyLearnaIdentity";
+import MyLearnaIdentity, { MyLearnaWordmark } from "./MyLearnaIdentity";
 
 describe("approved MyLearna identity", () => {
   afterEach(cleanup);
@@ -15,9 +15,23 @@ describe("approved MyLearna identity", () => {
   it("uses the approved symbol and wordmark with an optional descriptor", () => {
     const { container, rerender } = render(<MyLearnaIdentity compact />);
     expect(container.querySelector('[data-src="/branding/open-turn.png"]')).toBeTruthy();
-    expect(container.querySelector('[data-src="/branding/mylearna-wordmark.png"]')).toBeTruthy();
+    expect(screen.getByText("MyLearna").tagName).toBe("SPAN");
+    expect(container.querySelectorAll("[data-src]")).toHaveLength(1);
     expect(screen.getByText("Homeschool")).toBeTruthy();
     rerender(<MyLearnaIdentity descriptor={false} />);
     expect(screen.queryByText("Homeschool")).toBeNull();
+    expect(screen.getByText("MyLearna")).toBeTruthy();
+    rerender(<MyLearnaIdentity descriptor="Governance" />);
+    expect(screen.getByText("Governance")).toBeTruthy();
+    expect(screen.getByText("MyLearna")).toBeTruthy();
+  });
+
+  it("uses shared Nunito heading typography for the standalone office name", () => {
+    render(<MyLearnaWordmark />);
+    const name = screen.getByText("MyLearna");
+    expect(name.style.fontFamily).toContain("--ml-font");
+    expect(name.style.fontFamily).toContain("Nunito");
+    expect(name.style.fontWeight).toBe("700");
+    expect(name.style.whiteSpace).toBe("nowrap");
   });
 });
