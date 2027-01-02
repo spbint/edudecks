@@ -35,7 +35,7 @@ export default function FamilyWalkthrough({ view }: { view?: string }) {
   }
   function reset() { setChoice(0); go(0); }
   return <main className={styles.demo}>
-    <header><BrandHomeLink href="/" compact /><span>Australian family demo</span></header>
+    <header><BrandHomeLink href="/" compact /><span>Australian family demo</span><a href="/homeschool" style={{textDecoration:"underline",paddingBlock:10}}>Exit demo</a></header>
     <p>Alex is fictional. Try the examples without an account. Refreshing clears your choices.</p>
     <nav aria-label="Demo steps">{steps.map((label, i) =>
       <button type="button" key={label} aria-current={step === i ? "step" : undefined} onClick={() => go(i)}>{label}</button>

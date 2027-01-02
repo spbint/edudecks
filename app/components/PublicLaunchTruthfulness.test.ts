@@ -5,6 +5,10 @@ import { describe, expect, it } from "vitest";
 const publicLaunchSources = [
   "app/components/PublicSiteShell.tsx",
   "app/page.tsx",
+  "app/homeschool/page.tsx",
+  "app/governance/page.tsx",
+  "app/components/public/ProductShell.tsx",
+  "app/components/public/SignInPicker.tsx",
   "app/about/page.tsx",
   "app/get-started/page.tsx",
   "app/privacy/page.tsx",
@@ -31,16 +35,16 @@ describe("public launch truthfulness", () => {
   });
 
   it("leads with everyday capture and a fictional demo while registrations are paused", () => {
-    const homepage = read("app/page.tsx");
+    const homepage = read("app/homeschool/page.tsx");
     const brand = read("app/lib/publicBrand.ts");
     expect(brand).toContain("Capture everyday learning.");
     expect(brand).toContain("See their story grow.");
     expect(homepage).toContain("New registrations remain paused");
     expect(homepage).toContain("January 2027 Australian reopening");
     expect(homepage).toContain('href="/demo?source=home-primary-demo&view=capture"');
-    expect(homepage).toContain('href: "/demo?source=home-final-demo"');
-    expect(homepage).toContain('href: "/login"');
-    expect(homepage).not.toContain('href: "/start-free');
+    expect(homepage).toContain('href="/demo?source=home-final-demo"');
+    expect(homepage).toContain('href="/login"');
+    expect(homepage).not.toContain('href="/start-free');
     expect(homepage).not.toContain('label: "Create your family space"');
     expect(homepage).not.toContain('label: "Start free"');
     expect(homepage).not.toContain("Plan your week, capture learning as it happens");
@@ -82,10 +86,14 @@ describe("public launch truthfulness", () => {
     expect(emailAuth).not.toMatch(/\bOTP\b/i);
   });
 
-  it("keeps root metadata useful for homeschool search", () => {
+  it("identifies both products and keeps their own canonical pages", () => {
     const layout = read("app/layout.tsx");
-    expect(layout).toContain("MyLearna Homeschool | Capture everyday learning");
-    expect(layout).toContain("[captureHeadline, captureFollowup, captureDescription]");
+    expect(layout).toContain("MyLearna | Homeschool and Governance");
+    const homeschool = read("app/homeschool/page.tsx");
+    expect(homeschool).toContain("MyLearna Homeschool | Capture everyday learning");
+    expect(homeschool).toContain("[captureHeadline, captureFollowup, captureDescription]");
+    expect(homeschool).toContain('path: "/homeschool"');
+    expect(read("app/governance/page.tsx")).toContain('path: "/governance"');
     expect(layout).toContain("metadataBase");
     expect(layout).toContain("p:domain_verify");
     expect(layout).toContain("msvalidate.01");
@@ -111,7 +119,11 @@ describe("public launch truthfulness", () => {
     expect(robots).toContain('"/my-*"');
     expect(robots).toContain('"/reports"');
     expect(robots).toContain('"/reports/"');
-    expect(sitemap).toContain('"/demo"');
+    for (const path of ["/homeschool", "/governance", "/demo"]) {
+      expect(sitemap).toContain(JSON.stringify(path));
+      expect(robots).toContain(JSON.stringify(path));
+    }
+    expect(sitemap).not.toContain("/authority-service");
     expect(sitemap).toContain('"/homeschool-learning-evidence"');
     expect(robots).toContain('"/homeschool-answers"');
     expect(sitemap).toContain('"/homeschool-answers"');
@@ -125,7 +137,7 @@ describe("public launch truthfulness", () => {
   });
 
   it("does not expand public positioning into authenticated or unbuilt product claims", () => {
-    const homepage = read("app/page.tsx");
+    const homepage = ["app/page.tsx", "app/homeschool/page.tsx", "app/governance/page.tsx"].map(read).join("\n");
     expect(homepage).not.toMatch(/educational intelligence|adaptive diagnostics|LMS|analytics engine/i);
     expect(homepage).not.toMatch(/bulk upload|CSV functionality|second approver/i);
     expect(read("app/privacy/page.tsx")).toContain("Account and sign-in information");

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 const read = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
 
 describe("Homeschool Learning Intelligence product pivot", () => {
-  const homepage = read("app/page.tsx");
+  const homepage = read("app/homeschool/page.tsx");
   const learnerHub = read("app/components/clean/CleanMyLearnaWorkspace.tsx");
   const positioning = read("docs/product/homeschool-learning-intelligence-positioning-v1.md");
 
@@ -35,8 +35,8 @@ describe("Homeschool Learning Intelligence product pivot", () => {
 
   it("keeps registration paused and uses demo or sign-in actions", () => {
     expect(homepage).toContain("New registrations remain paused");
-    expect(homepage).not.toContain('href: "/start-free');
-    expect(homepage).toContain('href: "/login"');
+    expect(homepage).not.toContain('href="/start-free');
+    expect(homepage).toContain('href="/login"');
     expect(homepage).toContain('/demo?source=home-primary-demo');
   });
 
@@ -47,8 +47,8 @@ describe("Homeschool Learning Intelligence product pivot", () => {
   });
 
   it("uses fluid grids suitable for phone through desktop widths", () => {
-    const styles = read("app/publicCapture.module.css");
-    expect(styles).toContain("@media (max-width: 760px)");
+    const styles = read("app/components/public/products.module.css");
+    expect(styles).toMatch(/@container\s*\(max-width:\s*690px\)/);
     expect(styles).toContain("grid-template-columns: minmax(0, 1fr)");
     expect(learnerHub).toContain("minmax(min(100%, 130px), 1fr)");
     expect(learnerHub).toContain("overflow-wrap: anywhere");

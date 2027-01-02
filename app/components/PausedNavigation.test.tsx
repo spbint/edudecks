@@ -16,6 +16,8 @@ describe.each([false, true])("paused registration, mobile=%s", (compact) => {
     mobile.value = compact;
     const html = renderToStaticMarkup(<Page />);
     expect(html).toContain('href="/demo?source=');
+    expect(html).toContain('href="/homeschool"');
+    expect(html).toContain('href="/governance"');
     expect(html).not.toMatch(/start free|href="\/(start-free|signup)/i);
   });
   it("offers email without collecting or discarding messages", () => {

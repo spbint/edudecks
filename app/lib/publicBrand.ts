@@ -5,3 +5,6 @@ export const captureDescription =
 export const placeValuePhoto = "/images/learning/place-value-34.webp";
 export const placeValueAlt =
   "A child points to a wooden unit beside three tens rods and four ones on a notebook showing 34.";
+
+export const siteDescription =
+  "Families can document everyday learning. Education authorities can review the evidence families share.";

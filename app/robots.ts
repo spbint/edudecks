@@ -4,6 +4,8 @@ const SITE_URL = "https://www.mylearna.com";
 
 const PUBLIC_ALLOW_PATHS = [
   "/",
+  "/homeschool",
+  "/governance",
   "/demo",
   "/get-started",
   "/pricing",

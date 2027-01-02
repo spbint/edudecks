@@ -6,7 +6,7 @@ import "./mylearna.css";
 
 import ApplicationSurface from "@/app/components/ApplicationSurface";
 import { GuidancePendingTourLauncher } from "@/app/components/clean/guidance/GuidanceToggle";
-import { captureDescription, captureFollowup, captureHeadline } from "@/app/lib/publicBrand";
+import { siteDescription } from "@/app/lib/publicBrand";
 import { buildPublicMetadata, PUBLIC_SITE_URL } from "@/app/lib/publicMetadata";
 
 const PUBLIC_STRUCTURED_DATA = {
@@ -24,7 +24,7 @@ const PUBLIC_STRUCTURED_DATA = {
       "@id": `${PUBLIC_SITE_URL}#website`,
       name: "MyLearna",
       url: PUBLIC_SITE_URL,
-      description: captureDescription,
+      description: siteDescription,
       publisher: {
         "@id": `${PUBLIC_SITE_URL}#organization`,
       },
@@ -34,7 +34,7 @@ const PUBLIC_STRUCTURED_DATA = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(PUBLIC_SITE_URL),
-  applicationName: "MyLearna Homeschool",
+  applicationName: "MyLearna",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -62,8 +62,8 @@ export const metadata: Metadata = {
     telephone: false,
   },
   ...buildPublicMetadata({
-    title: "MyLearna Homeschool | Capture everyday learning",
-    description: [captureHeadline, captureFollowup, captureDescription].join(" "),
+    title: "MyLearna | Homeschool and Governance",
+    description: siteDescription,
     path: "/",
   }),
   other: {

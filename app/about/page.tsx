@@ -14,10 +14,10 @@ export default function AboutPage() {
     <PublicSiteShell
       eyebrow="Why MyLearna exists"
       heroTitle="About MyLearna"
-      heroText="MyLearna gives families one connected place to plan learning, follow the day, capture evidence, build portfolios and prepare homeschool reports."
+      heroText="MyLearna helps families document home education and education authorities review the evidence families choose to share."
       heroBadges={["Calm", "Evidence-led", "Family-first", "Built to grow"]}
-      primaryCta={{ label: "Explore the demo", href: "/demo?source=about-primary" }}
-      secondaryCta={{ label: "See how it works", href: "/get-started" }}
+      primaryCta={{ label: "Explore Homeschool", href: "/homeschool" }}
+      secondaryCta={{ label: "Explore Governance", href: "/governance" }}
       asideTitle="What this is"
       asideText="MyLearna is not just a planner, a portfolio, or a report builder on its own. It is a connected family learning workflow designed to reduce overwhelm and build confidence over time."
     >
@@ -410,7 +410,7 @@ export default function AboutPage() {
                 maxWidth: 760,
               }}
             >
-              {!familyRegistrationOpen() && "New registrations are paused. "}Explore the fictional Carter family’s workflow in the demo.
+              {!familyRegistrationOpen() && "New registrations are paused. "}Follow Alex’s learning in the fictional family demo.
             </div>
           </div>
 

@@ -104,6 +104,7 @@ export default function DemoShell({ initialView }: { initialView?: "capture" | "
             <BrandHomeLink href="/" compact />
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <span style={{ borderRadius: 999, padding: "6px 10px", background: "#eff6ff", color: demoColors.blue, fontSize: 12, fontWeight: 900 }}>Fictional Carter Family</span>
+              <a href="/homeschool" style={{ textDecoration: "underline", paddingBlock: 10 }}>Exit demo</a>
               <button type="button" onClick={resetDemo} style={{ ...demoSecondaryButton, minHeight: 40, padding: "8px 12px", fontSize: 13 }}>Reset demo</button>
             </div>
           </div>

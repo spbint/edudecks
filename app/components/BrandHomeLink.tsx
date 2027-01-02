@@ -7,6 +7,7 @@ import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
 type BrandHomeLinkProps = {
   href?: string;
   compact?: boolean;
+  descriptor?: boolean;
   height?: number;
   width?: number;
   style?: React.CSSProperties;
@@ -15,6 +16,7 @@ type BrandHomeLinkProps = {
 export default function BrandHomeLink({
   href = "/my-day",
   compact = false,
+  descriptor = true,
   height,
   width,
   style,
@@ -34,7 +36,7 @@ export default function BrandHomeLink({
         ...style,
       }}
     >
-      <MyLearnaIdentity compact={compact} />
+      <MyLearnaIdentity compact={compact} descriptor={descriptor} />
     </Link>
   );
 }

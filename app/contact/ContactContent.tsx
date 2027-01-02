@@ -8,9 +8,9 @@ export default function ContactContent({ status }: { status: "email" | "shared" 
     <PublicSiteShell
       eyebrow="Questions and feedback"
       heroTitle="Contact MyLearna"
-      heroText="Ask about planning, learning records, reports or access to an existing account."
-      primaryCta={{ label: "Explore the demo", href: "/demo?source=contact-primary" }}
-      secondaryCta={{ label: "Sign in", href: "/login" }}
+      heroText="Ask about Homeschool, Governance or access to an existing account."
+      primaryCta={{ label: "Explore Homeschool", href: "/homeschool" }}
+      secondaryCta={{ label: "Explore Governance", href: "/governance" }}
     >
       <section aria-labelledby="contact-email" style={publicCardStyle()}>
         <p><a style={{textDecoration:"underline"}} href="/get-started#help">Find answers about setup, missing notes and reports</a></p>
