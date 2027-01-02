@@ -56,8 +56,8 @@ describe("public launch truthfulness", () => {
 
   it("makes the demo the shared public acquisition action", () => {
     const shell = read("app/components/PublicSiteShell.tsx");
-    expect(shell).toContain('{ href: "/demo?source=public-header-demo", label: "Explore MyLearna" }');
-    expect(shell).toContain('primaryCta = { label: "Explore MyLearna", href: "/demo?source=public-header-demo" }');
+    expect(shell).toContain('{ href: "/demo?source=public-header-demo", label: "Explore Homeschool demo" }');
+    expect(shell).toContain('primaryCta = { label: "Explore Homeschool demo", href: "/demo?source=public-header-demo" }');
     expect(shell).not.toContain('{ href: "/start-free", label: "Start free" }');
   });
 

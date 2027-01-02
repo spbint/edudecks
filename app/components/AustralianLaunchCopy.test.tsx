@@ -5,6 +5,7 @@ import Contact from "../contact/page";
 import About from "../about/page";
 import Guide from "../get-started/page";
 import Pricing from "../pricing/page";
+vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 vi.mock("./useIsMobile", () => ({ default: () => false }));
 afterEach(() => vi.unstubAllEnvs());

@@ -8,6 +8,7 @@ import Privacy from "../privacy/page";
 import Terms from "../terms/page";
 
 const mobile = vi.hoisted(() => ({ value: false }));
+vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 vi.mock("./useIsMobile", () => ({ default: () => mobile.value }));
 

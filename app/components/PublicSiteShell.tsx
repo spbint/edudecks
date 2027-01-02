@@ -42,7 +42,7 @@ const NAV_ITEMS = [
   { href: "/about", label: "About" },
   { href: "/learn", label: "Learning Library" },
   { href: "/homeschool-answers", label: "Homeschool Answers" },
-  { href: "/demo?source=public-header-demo", label: "Explore MyLearna" },
+  { href: "/demo?source=public-header-demo", label: "Explore Homeschool demo" },
 ];
 
 const FOOTER_LINKS = [
@@ -238,9 +238,9 @@ export default function PublicSiteShell({
   heroBadges = [],
   asideItems = [],
   navItems,
-  primaryCta = { label: "Explore MyLearna", href: "/demo?source=public-header-demo" },
+  primaryCta = { label: "Explore Homeschool demo", href: "/demo?source=public-header-demo" },
   secondaryCta = { label: "See How It Works", href: "/get-started" },
-  headerAction = { label: "Sign in", href: "/login" },
+  headerAction = { label: "Family sign-in", href: "/login" },
   headerPrimaryAction = null,
   footerPrimaryCta = primaryCta,
   footerSecondaryCta = { label: "Contact", href: "/contact" },

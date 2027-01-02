@@ -16,7 +16,7 @@ export function buildPublicMetadata({
 }: PublicMetadataInput): Metadata {
   const url = new URL(path, PUBLIC_SITE_URL).toString();
 
-  const family = path !== "/" && path !== "/governance";
+  const family = !["/", "/governance", "/about", "/contact"].includes(path);
   const image = family
     ? {
         url: PUBLIC_OG_IMAGE_URL,
