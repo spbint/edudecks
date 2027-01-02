@@ -27,7 +27,7 @@ import {
 import { getEmailAuthDelivery } from "@/lib/authEmailMode";
 import { markPendingProductEntry, resetAuthAttempt, trackAuthEvent } from "@/lib/authAnalytics";
 import { resolveWorkspace, type EntryPrompt, type Product } from "@/lib/auth/workspaceAccess";
-import WorkspaceChoice from "./WorkspaceChoice";
+import WorkspaceChoice, { WorkspaceSwitcher } from "./WorkspaceChoice";
 import { completeFamilySignOut } from "@/lib/familySignOut";
 import { readSignupPrefill } from "@/lib/signupPrefill";
 import {
@@ -361,6 +361,10 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
   );
   const staff = nextPath === "/authority-service/office";
   const governance = !isSignup && (staff || nextPath === "/authority-service/access");
+  const workspaceSwitch = !isSignup && !searchParams.has("next") && searchParams.get("workspaces") === "1";
+  const [recentCode, setRecentCode] = useState<{address:string; sentAt:number} | null>(null);
+  const canResume = !isSignup && !showPasswordFallbackUi && recentCode !== null &&
+    recentCode.address === safe(email).toLowerCase() && resendRemainingMs > 0;
   const emailValid = useMemo(() => isValidEmail(email), [email]);
   const passwordValid = useMemo(() => safe(password).length > 0, [password]);
   const confirmPasswordValid = useMemo(
@@ -571,7 +575,9 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
     if (sessionSwitchBusy || redirectStarted.current) return;
     setSessionSwitchBusy(true);
     setSessionSwitchError(null);
-    const decision = await resolveWorkspace(nextPath,selection);
+    const decision = workspaceSwitch && !selection
+      ? await resolveWorkspace("/my-day", undefined, true)
+      : await resolveWorkspace(nextPath,selection);
     if (decision.kind === "open") return enter(decision.path);
     setPrompt(decision);
     setSessionSwitchBusy(false);
@@ -937,14 +943,17 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
   if (sessionSwitchBusy || isRedirecting || (isBusy && user)) {
     return <GovernanceLoading shared={!governance} message={governance ? "Opening Governance…" : "Checking your workspace access…"} />;
   }
-  if (prompt) return <WorkspaceChoice prompt={prompt} onChoose={handleContinueExistingSession} />;
+  if (prompt) return <WorkspaceChoice email={user?.email} prompt={prompt} onChoose={handleContinueExistingSession} />;
   if (!isSignup) {
     if (authUserLoading) return <GovernanceLoading shared={!governance} message="Checking your sign-in…" />;
+    if (user && workspaceSwitch) return <WorkspaceSwitcher key={user.id} email={user.email} onChoose={handleContinueExistingSession}/>;
     const link = emailDelivery === "magic-link";
-    const verifying = codeEntryActive || (saveState === "saving" && (!!verificationCode || resendRemainingMs > 0) && !showPasswordFallbackUi && !link);
+    const verifying = codeEntryActive || (saveState === "saving" && !!verificationCode && !showPasswordFallbackUi && !link);
     const resetCode = () => {
       setVerificationCode("");
-      setResendRemainingMs(0);
+      const sentAt = Number(window.sessionStorage.getItem("mylearna.auth.sentAt"));
+      setRecentCode(!link && sentAt && resendRemainingMs > 0 ? {address:safe(email).toLowerCase(),sentAt} : null);
+      if (link) setResendRemainingMs(0);
       for (const field of ["email","journey","nextPath","sentAt"]) window.sessionStorage.removeItem("mylearna.auth." + field);
       resetAuthAttempt();
       clearFeedback();
@@ -971,9 +980,15 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
           {sessionSwitchError && <p role="alert">{sessionSwitchError}</p>}
         </> : verifying ? <>
           <div><h1>Check your email</h1><p>Enter the six-digit code sent to <strong>{maskedEmail(email)}</strong>.</p></div>
-          <form method="post" onSubmit={event => { event.preventDefault(); if (verificationCode.length === 6) void handleVerifyCode(); }}>
-            <label>Sign-in code<input type="text" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}"
+          <form key="verify-email-code" method="post" autoComplete="off" onSubmit={event => { event.preventDefault(); if (verificationCode.length === 6) void handleVerifyCode(); }}>
+            <label>Sign-in code<input id="mylearna-sign-in-code" type="text" autoComplete="one-time-code" enterKeyHint="go" inputMode="numeric" pattern="[0-9]{6}"
               maxLength={6} autoFocus required disabled={isBusy} value={verificationCode}
+              onPaste={event => {
+                const value = event.clipboardData.getData("text").replace(/[\s-]/g, "");
+                event.preventDefault();
+                if (/^[0-9]{6}$/.test(value)) { setVerificationCode(value); setMessage(""); }
+                else { setVerificationCode(""); setStatus("code-entry","We could not verify that code","Paste the six digits from your most recent email.","email-link"); }
+              }}
               onChange={event => { setVerificationCode(event.target.value.replace(/\D/g, "").slice(0,6)); setMessage(""); }} /></label>
             {feedback}
             <button disabled={isBusy || verificationCode.length !== 6}>{isBusy ? "Verifying…" : "Verify code"}</button>
@@ -988,18 +1003,29 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
               link ? "We’ll email a secure link to your account." : governance
                 ? "We’ll send a one-time code to the email linked to your authority account."
                 : "Use your email for Governance or Homeschool. We’ll send you a one-time code."}</p></div>
-          <form method="post" onSubmit={event => {
+          <form key={showPasswordFallbackUi ? "password" : "request-email-code"} method="post" onSubmit={event => {
             event.preventDefault();
+            if (canResume && recentCode && !link) {
+              // Changing back to the same address during cooldown must not mint a second code.
+              window.sessionStorage.setItem("mylearna.auth.email",recentCode.address);
+              window.sessionStorage.setItem("mylearna.auth.journey",mode);
+              window.sessionStorage.setItem("mylearna.auth.nextPath",nextPath);
+              window.sessionStorage.setItem("mylearna.auth.sentAt",String(recentCode.sentAt));
+              setStatus("code-entry","Enter your sign-in code","","email-link");
+              setRecentCode(null);
+              return;
+            }
+            setRecentCode(null);
             if (showPasswordFallbackUi) void handlePasswordSignIn();
             else void handleEmailLink();
           }}>
-            <label>Email address<input type="email" value={email} autoComplete="username" autoCapitalize="none"
+            <label>Email address<input type="email" value={email} autoComplete={showPasswordFallbackUi ? "username" : "email"} autoCapitalize="none"
               maxLength={254} required disabled={isBusy} onChange={event => { setEmail(event.target.value); clearFeedback(); }} /></label>
             {showPasswordFallbackUi && <label>Password<input type="password" value={password} autoComplete="current-password"
               required disabled={isBusy} onChange={event => { setPassword(event.target.value); clearFeedback(); }} /></label>}
             {feedback}
             <button disabled={!hasSupabaseEnv || !emailValid || isBusy || (showPasswordFallbackUi && !passwordValid)}>
-              {isBusy ? "Please wait…" : showPasswordFallbackUi ? "Sign in" : link ? "Send sign-in link" : "Send sign-in code"}
+              {isBusy ? "Please wait…" : showPasswordFallbackUi ? "Sign in" : link ? "Send sign-in link" : canResume ? "Enter existing code" : "Send sign-in code"}
             </button>
           </form>
           <div className={entry.links}>

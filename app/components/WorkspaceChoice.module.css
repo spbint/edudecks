@@ -137,3 +137,29 @@
   color: #07554d;
   background: transparent;
 }
+.account {
+  margin: 24px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: center;
+  justify-content: center;
+  color: #475875;
+  font-size: 0.95rem;
+  text-align: center;
+}
+.account button {
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--ml-action);
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.tiles:has(> :only-child) {
+  max-width: 380px;
+  margin-inline: auto;
+}

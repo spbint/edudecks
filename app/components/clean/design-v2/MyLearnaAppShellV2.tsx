@@ -1351,6 +1351,10 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
               </div>
             </div>
             <div className="mylearna-v2-header-actions" style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <a href="/login?workspaces=1" className="mylearna-v2-desktop-help"
+                style={{ color: v2Tokens.navy, fontSize: 15, fontWeight: 700, minHeight: 44, display: "inline-flex", alignItems: "center" }}>
+                Switch workspace
+              </a>
               <Link
                 href={buildShellLearnerHref("/my-community", shellLearnerId)}
                 className="mylearna-v2-desktop-help"
@@ -1408,6 +1412,11 @@ export default function MyLearnaAppShellV2({ children }: { children: React.React
             </button>
           </div>
           <div className="mylearna-v2-mobile-sheet-grid">
+            <a href="/login?workspaces=1" className="mylearna-v2-mobile-sheet-link"
+              style={{ background: "#ffffff", color: v2Tokens.navy }}>
+              <ShellIcon name="learner" size={19} />
+              <span>Switch workspace</span>
+            </a>
             <MyPlanNavGroup pathname={pathname} learnerId={shellLearnerId} id="mylearna-mobile-my-plan-navigation" onNavigate={() => closeMobileMore(false)} />
             {finalProductNavSections.map((section) => (
               <div key={section.label} style={{ display: "grid", gap: 5 }}>

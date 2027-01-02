@@ -5,7 +5,7 @@
   --blue: var(--ml-accent);
   --pale: var(--ml-tint);
   --line: var(--ml-line);
-  --side: 236px;
+  --side: 256px;
   --gap: 22px;
   --pad: clamp(22px, 2.6vw, 42px);
   --inset: 23px;
@@ -60,7 +60,7 @@
   margin: -5px 0 0 53px;
   line-height: 1.25;
 }
-.rail nav { display: grid; gap: 4px; margin: 24px 0 auto; }
+.rail nav {display:grid;gap:3px;margin:0 0 auto}
 .rail :is(nav a,button), .bar :is(a,button) {
   display: flex;
   align-items: center;
@@ -75,15 +75,12 @@
   color: #364968;
 }
 .rail :is(nav a,button):hover, .bar :is(a,button):hover { background: #f2f5fb; }
-.rail :is(.active,[aria-current="page"]), .bar .active { color: var(--blue); background: var(--pale); }
-.rail > small {
-  padding: 14px;
-  border-radius: 13px;
-  border: 1px solid #dee8f9;
-  background: #f7faff;
-}
+.rail :is([aria-pressed=true],[aria-current="page"]), .bar .menu[aria-expanded=true] { color: var(--blue); background: var(--pale); }
+ .rail nav :is(a,button) {padding:9px 11px;font-size:.93rem;min-height:44px;line-height:1.3}
+.rail nav svg {width:19px;height:19px;color:var(--blue)}
+.rail .group {display:block;padding:17px 11px 5px;letter-spacing:.095em;color:#52627b;text-transform:uppercase;font-weight:750;font-size:.76rem}
 .workspace { min-width: 0; }
-.rail + .workspace { margin-left: var(--side); }
+.workspace { margin-left: var(--side); }
 .bar {
   background: white;
   min-height: 74px;
@@ -95,8 +92,8 @@
   gap: 14px;
   color: #304066;
 }
-.bar > :first-child { margin-right: auto; min-width: 0; }
-.bar > :is(a,button) { display: none; }
+.bar {justify-content:flex-start}
+.bar > .menu,.mobileBrand {display:none}
 .main { margin: auto; max-width: 1550px; padding: 32px var(--pad) 46px; }
 .title, .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .title { justify-content: space-between; margin: 0 0 26px; gap: 16px; }
@@ -271,9 +268,16 @@
 }
 @media (max-width: 1060px) {
   .wrap { --side: 0px; }
-  .rail { display: none; }
+  .rail {display:none}
+  .rail[data-expanded=true] {display:block;position:static;width:100%;height:auto;border-right:none;border-bottom:1px solid var(--line);padding:0 var(--pad) 14px}
+  .rail > :first-child,.bar .pilot {display:none}
+  .rail nav {grid-template-columns:repeat(auto-fit,minmax(min(100%,226px),1fr))}
+  .rail .group {grid-column:1/-1}
+  .bar .mobileBrand {display:flex;align-items:center;gap:10px;margin-right:auto}
+  .mobileBrand strong {border-left:1px solid var(--line);padding-left:10px;color:var(--blue)}
+  .bar {justify-content:space-between}
   .bar { flex-wrap: wrap; min-height: 68px; gap: 8px; }
-  .bar > :is(a,button) { display: inline-flex; }
+  .bar > .menu, .bar > :is(a,button) { display: inline-flex; }
   .bar :is(a,button) { color: var(--blue); font-size: .9rem; padding: 8px; min-height: 42px; }
   .main { padding-top: 25px; }
   .title { margin-bottom: 21px; }
@@ -289,7 +293,7 @@
 @media (max-width: 675px) {
   .wrap { --pad: 15px; --gap: 15px; }
   .bar { min-height: 62px; gap: 5px; font-size: .91rem; padding: 10px var(--pad); }
-  .bar > strong { flex: 1 1 115px; line-height: 1.23; }
+
   .bar :is(a,button) { font-size: .875rem; padding-inline: 6px; }
   .title { align-items: flex-start; gap: 13px; margin-bottom: 19px; }
 
@@ -337,3 +341,28 @@
 @media screen { .stack .card form { display: grid; gap: 1rem; min-width: 0; } }
 .stack .card form[hidden] { display: none; }
 .stack .card p { white-space: pre-line; overflow-wrap: anywhere; }
+
+.wrap[data-ml-ui=reporting] {
+  --ml-action:#66399d;
+  --ml-accent:#66399d;
+  --ml-tint:#f2edfc;
+  --blue:#66399d;
+  --pale:#f2edfc;
+}
+.rail nav svg,.bar svg {flex:none}
+.wrap[data-ml-ui=officer] {--blue:var(--ml-governance-teal);--pale:var(--ml-governance-tint);--ml-action:var(--ml-governance-teal);--ml-accent:#07574f;--ml-button-radius:12px;--ml-desk-radius:18px}
+.pilot {margin-right:auto;display:flex;align-items:center;gap:9px;font-size:.91rem;color:#485875;font-weight:650}
+.pilot::before {content:"";width:9px;height:9px;border-radius:50%;background:#df9d38}
+.bar a {color:var(--blue)}
+.bar > a svg {width:20px}
+.main:focus {outline:none}
+@media(min-width:1061px) and (max-width:1190px){.wrap {--side:230px}}
+@media print { .wrap .rail[data-expanded=true] {display:none} }
+@media (max-width:600px){
+  .bar .mobileBrand {flex-basis:100%;padding:4px 0}
+  .bar > a svg {display:none}
+  .bar > button svg {width:18px}
+  .bar > button {gap:6px}
+  .bar {gap:2px 6px}
+  .bar > :is(a,button) {min-height:44px}
+}

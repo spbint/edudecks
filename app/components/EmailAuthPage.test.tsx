@@ -378,4 +378,57 @@ describe("EmailAuthPage OTP login", () => {
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/authority-service/office"));
     expect(mocks.sendChallenge).not.toHaveBeenCalled();
   });
+
+  it("opens a single eligible workspace as an explicit choice without resending a code", async () => {
+    mocks.user={id:"signed-in",email:"example@example.test"};
+    mocks.searchParams=new URLSearchParams("workspaces=1");
+    render(<EmailAuthPage/>);
+    const home=await screen.findByRole("button",{name:"Homeschool"});
+    expect(screen.getByText("example@example.test")).toBeTruthy();
+    expect(screen.queryByRole("button",{name:"Governance"})).toBeNull();
+    expect(mocks.replace).not.toHaveBeenCalled();
+    fireEvent.click(home);
+    await waitFor(()=>expect(mocks.replace).toHaveBeenCalledWith("/my-day"));
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(mocks.sendChallenge).not.toHaveBeenCalled();
+  });
+
+  it("rechecks staff membership before switching and withholds revoked roles",async()=>{
+    mocks.user={id:"signed-in",email:"example@example.test"};
+    mocks.searchParams=new URLSearchParams("workspaces=1");
+    vi.mocked(fetch).mockResolvedValueOnce(response(true) as Response);
+    render(<EmailAuthPage/>);
+    fireEvent.click(await screen.findByRole("button",{name:"Governance"}));
+    await screen.findByRole("button",{name:"Homeschool"});
+    expect(screen.queryByRole("button",{name:"Governance"})).toBeNull();
+    expect(mocks.replace).not.toHaveBeenCalled();
+    expect(mocks.verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it("resumes the same challenge and accepts a formatted code without submitting it",async()=>{
+    render(<EmailAuthPage/>);
+    submitEmail();
+    const field=await screen.findByLabelText("Sign-in code");
+    expect(field.getAttribute("autocomplete")).toBe("one-time-code");
+    fireEvent.click(screen.getByRole("button",{name:"Change email"}));
+    fireEvent.click(screen.getByRole("button",{name:"Enter existing code"}));
+    const code=screen.getByLabelText<HTMLInputElement>("Sign-in code");
+    fireEvent.paste(code,{clipboardData:{getData:()=>"12x3456"}});
+    expect(code.value).toBe("");
+    fireEvent.paste(code,{clipboardData:{getData:()=>"123 456"}});
+    expect(code.value).toBe("123456");
+    expect(mocks.sendChallenge).toHaveBeenCalledOnce();
+    expect(mocks.verifyOtp).not.toHaveBeenCalled();
+    expect([...new FormData(code.closest("form")!).entries()]).toEqual([]);
+  });
+
+  it("allows a new challenge after correcting the address",async()=>{
+    render(<EmailAuthPage/>);
+    submitEmail();
+    fireEvent.click(await screen.findByRole("button",{name:"Change email"}));
+    submitEmail("corrected@example.test");
+    await screen.findByLabelText("Sign-in code");
+    expect(mocks.sendChallenge).toHaveBeenCalledTimes(2);
+    expect(sessionStorage.getItem("mylearna.auth.email")).toBe("corrected@example.test");
+  });
 });

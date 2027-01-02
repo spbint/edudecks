@@ -34,3 +34,21 @@
 .portal {--ml-action:var(--ml-governance-teal);--ml-accent:var(--ml-governance-teal);--ml-button-radius:12px;--ml-desk-radius:22px;grid-template-columns:minmax(0,1fr)}
 .portal h2 {letter-spacing:var(--ml-title-tracking);font-weight:var(--ml-heading-weight)}
 .portal .primary {min-height:46px;font-weight:700;text-align:center}
+
+.portal[data-reporting=true] {
+  --ml-action:#66399d;
+  --ml-accent:#66399d;
+  width:min(100% - 32px,1096px);
+  padding-top:clamp(20px,3vw,36px);
+  padding-bottom:48px;
+}
+.portal[data-reporting=true] .header h1 {color:var(--ml-action)}
+.portal .identity {border-bottom:1px solid #dbe2ed;padding-bottom:10px;color:#495a73;font-size:.95rem}
+.identity nav {display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap}
+.identity a,.regional {display:inline-flex;align-items:center;min-height:44px;color:var(--ml-action);font-weight:700;text-underline-offset:4px}
+.regional {justify-self:start}
+@media(max-width:600px) {
+  .portal[data-reporting=true] {gap:10px;--ml-identity-size:15px}
+  .identity nav {width:100%;justify-content:space-between}
+  .portal .identity {gap:0;padding-bottom:3px}
+}

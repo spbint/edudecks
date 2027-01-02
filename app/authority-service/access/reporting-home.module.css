@@ -1,0 +1,227 @@
+.home {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  overflow-wrap: anywhere;
+}
+.home .title h2 {
+  font-size: clamp(1.85rem, 4vw, 2.5rem);
+  line-height: 1.15;
+  font-weight: var(--ml-heading-weight);
+  letter-spacing: var(--ml-title-tracking);
+  margin: 8px 0;
+}
+.home p,
+.home small {
+  color: #4d5d76;
+}
+.home small {
+  font-size: 0.93rem;
+  line-height: 1.42;
+  display: block;
+  margin-top: 3px;
+}
+.resources,
+.learners {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.resources a,
+.learner {
+  text-decoration: none;
+  color: var(--ml-heading);
+  background: #fff;
+  border: 1px solid #dce2ee;
+  box-shadow: 0 5px 18px #19234e06;
+  border-radius: 20px;
+  padding: clamp(18px, 2vw, 24px);
+}
+.resources a {
+  --tone: #6939a2;
+  --soft: #f2eaff;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 16px 6px;
+}
+.resources a:nth-child(2) {
+  --tone: #2157bc;
+  --soft: #eaf1ff;
+}
+.resources a:nth-child(3) {
+  --tone: #09675e;
+  --soft: #def6ef;
+}
+.resources a > svg {
+  grid-area: 1/2;
+  color: var(--tone);
+}
+.resources a > span:nth-child(2) {
+  grid-column: 1/-1;
+}
+.icon,
+.avatar {
+  color: var(--tone);
+  background: var(--soft);
+  width: 46px;
+  height: 46px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+}
+.resources strong {
+  font-size: 1.16rem;
+  font-weight: 750;
+}
+.home .heading {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.heading h3 {
+  font-size: 1.55rem;
+  letter-spacing: -0.025em;
+}
+.heading > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.heading button {
+  border-radius: 12px;
+  padding: 8px 14px;
+  border: 1px solid #dce2ee;
+  color: #3b4564;
+  background: white;
+  font-size: 0.94rem;
+}
+.heading button:hover {
+  border-color: var(--ml-action);
+}
+.heading button[aria-pressed="true"] {
+  background: var(--ml-action);
+  color: white;
+  border-color: var(--ml-action);
+}
+.learners {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.learner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  gap: 18px;
+}
+.person,
+.note,
+.action {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.person strong {
+  font-size: 1.34rem;
+  letter-spacing: -0.02em;
+}
+.avatar {
+  font-weight: 750;
+  background: #eee8fd;
+  color: #5c399c;
+  border-radius: 50%;
+}
+.learners li:nth-child(even) .avatar {
+  background: #e3f4fc;
+  color: #205680;
+}
+.detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+}
+.state {
+  color: #255d59;
+  background: #e5f5ef;
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-weight: 700;
+  font-size: 0.87rem;
+}
+.state[data-urgent="true"] {
+  background: #fff1d6;
+  color: #7a4406;
+}
+.detail time {
+  font-size: 0.94rem;
+  color: #4c5471;
+}
+.detail .late {
+  font-weight: 700;
+  color: #9a3038;
+}
+.action {
+  margin-top: auto;
+  padding-top: 15px;
+  border-top: 1px solid #e1e4ec;
+  justify-content: space-between;
+  color: var(--ml-action);
+  font-weight: 750;
+}
+.resources a:is(:hover, :focus-visible),
+.learner:is(:hover, :focus-visible) {
+  border-color: var(--tone, var(--ml-action));
+  box-shadow: 0 6px 20px #19234e12;
+}
+.note {
+  font-size: 0.93rem;
+}
+.note svg {
+  flex: none;
+  color: var(--ml-action);
+}
+@media (max-width: 760px) {
+  .resources,
+  .learners {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .resources a {
+    grid-template-columns: auto 1fr auto;
+    gap: 12px;
+    padding: 15px;
+    border-radius: 16px;
+  }
+  .resources a > svg,
+  .resources a > span:nth-child(2) {
+    grid-area: auto;
+  }
+  .resources strong {
+    font-size: 1.04rem;
+  }
+  .resources small {
+    font-size: 0.88rem;
+  }
+  .heading button {
+    font-size: 0.88rem;
+    padding: 8px 10px;
+  }
+  .icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+  .home {
+    gap: 16px;
+  }
+  .note {
+    align-items: flex-start;
+  }
+}

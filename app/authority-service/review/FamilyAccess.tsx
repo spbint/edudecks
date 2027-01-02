@@ -4,12 +4,16 @@ import {reviewBackend} from "@/lib/authority-enrolment/review-backend";
 import {prepareQueue,type Case} from "./queue";
 import s from "./family.module.css";
 
-const review="/authority-service/review#";
+const review="/authority-service/review?authority=family#";
 const sections=[["requests","Requests and messages"],["submitted","Submitted evidence"],
   ["outcomes","Review outcomes"],["deadlines","Reporting deadlines"]] as const;
 
 export function useFamilyReviews(userId?:string){
-  const [result,set]=useState<{owner:string;rows:Case[]}>();
+  return useFamilyReviewStatus(userId)?.rows ?? [];
+}
+
+export function useFamilyReviewStatus(userId?:string){
+  const [result,set]=useState<{owner:string;rows:Case[] | null}>();
   useEffect(()=>{
     if(!userId||!reviewBackend)return;
     let active=true,sequence=0;
@@ -21,7 +25,7 @@ export function useFamilyReviews(userId?:string){
         const {data,error}=await supabase.rpc("authority_review_queue");
         if(error||!Array.isArray(data))throw Error();
         if(active&&token===sequence)set({owner:userId!,rows:data.filter((r:Case)=>r.role==="guardian"&&r.state!=="invite")});
-      }catch{if(active&&token===sequence)set(undefined)}
+      }catch{if(active&&token===sequence)set({owner:userId!,rows:null})}
     }
     function check(){if(!document.hidden)void refresh()}
     check();
@@ -30,7 +34,7 @@ export function useFamilyReviews(userId?:string){
     document.addEventListener("visibilitychange",check);
     return ()=>{active=false;clearInterval(timer);window.removeEventListener("focus",check);document.removeEventListener("visibilitychange",check)};
   },[userId]);
-  return result&&result.owner===userId?result.rows:[];
+  return result&&result.owner===userId?result:undefined;
 }
 
 export function AuthorityLinks({rows}:{rows:Case[]}){

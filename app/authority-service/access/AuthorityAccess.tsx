@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
 import { hasSupabaseEnv, supabase } from "@/lib/supabaseClient";
 import { liveBackend, reviewBackend } from "@/lib/authority-enrolment/review-backend";
+import ReportingHome from "./ReportingHome";
 import styles from "./access.module.css";
 
 const invitationKey = "mylearna.authority.pending-invitation";
@@ -184,7 +185,10 @@ function SignedIn({ user, token, clearToken, openOffice }: {
   return <>
     <div className={styles.identity}>
       <span>Signed in as <strong>{user.email}</strong></span>
-      <button type="button" className={styles.linkButton} disabled={busy} onClick={changeAccount}>Sign out</button>
+      <nav aria-label="MyLearna account">
+        <a href="/login?workspaces=1">Switch workspace</a>
+        <button type="button" className={styles.linkButton} disabled={busy} onClick={changeAccount}>Sign out</button>
+      </nav>
     </div>
     {notice && <p className={styles.notice} role="status">{notice}</p>}
     {actionError && <p className={styles.error} role="alert">{actionError}</p>}
@@ -205,19 +209,19 @@ function SignedIn({ user, token, clearToken, openOffice }: {
           </> : <p>Use the email your authority invited. If you already accepted, your enrolment appears below. Otherwise, ask the authority for a fresh invitation.</p>}
           <button type="button" className={styles.linkButton} disabled={busy} onClick={() => { clearToken(token); setActionError(""); }}>Dismiss invitation</button>
         </section>}
-        <section className={styles.card}>
-          <h2>Your authority enrolments</h2>
-          {reviewBackend && <p><a href="/authority-service/tasmania">Tasmania cases and THEAC referrals</a></p>}
-          {workspace.guardian_enrolments.length > 0 && reviewBackend && <p><a href="/authority-service/review?authority=family">Open registrations and reviews</a></p>}
-          {workspace.guardian_enrolments.length ? <ul className={styles.list}>
-            {workspace.guardian_enrolments.map(enrolment => <li key={enrolment.id}>
-              <h3>{enrolment.learner_label}</h3>
-              <p>Account holder · {enrolment.authority_name}</p>
-              <p>Your role · Authorised respondent</p>
-            </li>)}
-          </ul> : <p>No active enrolments are linked to this sign-in. Your authority can issue a personal invitation.</p>}
-          {(workspace.authorities.length > 0 || workspace.staff_mfa_required) && <a className={styles.secondary} href="/authority-service/office">Open the authority office</a>}
-        </section>
+        {reviewBackend && workspace.guardian_enrolments.length > 0 && !workspace.staff_mfa_required ?
+          <ReportingHome userId={user.id} enrolments={workspace.guardian_enrolments}/> :
+          <section className={styles.card}>
+            <h2>{workspace.staff_mfa_required ? "Verify your staff access" : "Your authority enrolments"}</h2>
+            {workspace.staff_mfa_required ? <p>Use your authenticator to continue to your authority workspace.</p> :
+              workspace.guardian_enrolments.length ? <ul className={styles.list}>
+                {workspace.guardian_enrolments.map(e => <li key={e.id}>
+                  <h3>{e.learner_label}</h3><p>Account holder · {e.authority_name}</p><p>Your role · Authorised respondent</p>
+                </li>)}
+              </ul> : <p>No active enrolments are linked to this sign-in. Your authority can issue a personal invitation.</p>}
+          </section>}
+        {(workspace.authorities.length > 0 || workspace.staff_mfa_required) && <a className={styles.secondary} href="/authority-service/office">Open the authority office</a>}
+        {reviewBackend && <a className={styles.regional} href="/authority-service/tasmania">Tasmania applications and referrals</a>}
       </>}
   </>;
 }
@@ -260,8 +264,8 @@ export default function AuthorityAccess({ openOffice, stagingAccountLogin = fals
     setInvitation(pending.current);
   }, []);
 
-  return <main className={styles.portal} data-ml-ui="access">
-    <header className={styles.header}><MyLearnaIdentity descriptor={false} /><h1>Governance</h1></header>
+  return <main className={styles.portal} data-ml-ui="access" data-reporting={!!user && !toOffice}>
+    <header className={styles.header}><MyLearnaIdentity descriptor={false} /><h1>{user && !toOffice ? "Family reporting" : "Governance"}</h1></header>
     {invitation?.invalid && <p role="alert" className={styles.error}>This invitation link is incomplete. Ask your authority to resend it.</p>}
     {!hasSupabaseEnv ? <p role="status">Authority sign-in is currently unavailable.</p>
       : !invitation || user === undefined ? <p role="status">Opening secure sign-in…</p>

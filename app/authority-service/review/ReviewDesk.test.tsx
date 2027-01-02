@@ -50,11 +50,15 @@ it("opens the linked guardian question, previews a sample and reloads its receip
      return {data:{version:4}};
    }
    if(name==="authority_review_files")return {data:{files:[],source:"direct"}};
+   if(name==="authority_review_registration")return {data:{items:[],role:"guardian",today:"2027-01-02"}};
    return {data:submitted?{...asked,state:"ready",version:4,events:[...asked.events,{version:4,role:"guardian",at,action:"reply",data:{text:"Progress",samples:[]}}]}:asked};
  });
  try{
-   render(<ReviewDesk reviewAction={(name,args)=>rpc("authority_review_"+name,args)} userId="guardian" office={false}/>);
+   render(<ReviewDesk reviewAction={(name,args)=>rpc("authority_review_"+name,args)} userId="guardian" registrations office={false}/>);
    fireEvent.change(await screen.findByLabelText("Your reply"),{target:{value:"Progress"}});
+   history.replaceState(null,"","#messages");
+   fireEvent(window,new HashChangeEvent("hashchange"));
+   expect(screen.getByLabelText<HTMLTextAreaElement>("Your reply").value).toBe("Progress");
    fireEvent.click(screen.getByLabelText(/Attach evidence to this reply/));
    fireEvent.change(screen.getByLabelText("Sample title"),{target:{value:"Maths"}});
    fireEvent.change(screen.getByLabelText("Observation date"),{target:{value:"2026-12-15"}});
@@ -65,5 +69,19 @@ it("opens the linked guardian question, previews a sample and reloads its receip
    fireEvent.click(screen.getByLabelText(/I confirm/));
    fireEvent.click(screen.getByText("Send reply with evidence"));
    expect(await screen.findByText(/Reply received · Revision 4/)).toBeTruthy();
+ }finally{history.replaceState(null,"",location.pathname)}
+});
+it("routes family shortcuts within the same tab and keeps staff tools out of the menu",async()=>{
+ history.replaceState(null,"","#messages");
+ const action=async (name:string)=>({error:null,data:name==="queue"?[]:{items:[],role:"guardian",today:"2027-01-02"}});
+ try{
+  render(<ReviewDesk reviewAction={action} userId="family" registrations office={false}/>);
+  expect(await screen.findByRole("heading",{name:"Messages"})).toBeTruthy();
+  expect(screen.queryByText("Learner register")).toBeNull();
+  expect(screen.queryByText("Compliance reports")).toBeNull();
+  expect(screen.getByRole("link",{name:"Switch workspace"}).getAttribute("href")).toBe("/login?workspaces=1");
+  history.replaceState(null,"","#registrations");
+  fireEvent(window,new HashChangeEvent("hashchange"));
+  expect(await screen.findByRole("heading",{name:"Registrations"})).toBeTruthy();
  }finally{history.replaceState(null,"",location.pathname)}
 });

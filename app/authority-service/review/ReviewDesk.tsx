@@ -19,11 +19,12 @@ import {CaseDesk} from "./CaseDesk";
 import {Messages} from "./Messages";
 import {Visits} from "./Visits";
 import {Reporting} from "./Reporting";
-import a from "./overview.module.css";
+
 import {Administration,type Office} from "./Administration";
 import { Planning,Management } from "./Operations";
 import s from "./review.module.css";
 
+import { DeskIcon } from "../GovernanceFrame";
 import { states, dayKey, prepareQueue, type Case, type State } from "./queue";
 type Params = Record<string, unknown>;
 type Sample = { title:string; body:string; observed_on:string };
@@ -339,10 +340,17 @@ function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boole
     </div></>;
 }
 
+const sectionIcons: Record<string, React.ComponentProps<typeof DeskIcon>["name"]> = {
+  overview:"overview", workflow:"workflow", cases:"files", queue:"reviews", registrations:"calendar",
+  messages:"chat", visits:"location", reporting:"reports", assurance:"shield", assign:"swap", framework:"book", staff:"team"
+};
+
 export default function ReviewDesk({office,userId,registrar=false,offices=[],authority,picker,reviewAction,frameworks,registrations=false}:{registrations?:boolean;frameworks?:Framework[]|null;
   authority?:Authority;picker?:React.ReactNode;reviewAction:ReviewAction;offices?:Office[];registrar?:boolean;office:boolean;userId:string}){
   const [versions,saveVersions]=useState(frameworks);
   const [view,setView]=useState(registrar?"overview":"queue");
+  const [menuOpen,setMenuOpen]=useState(false);
+  const main=useRef<HTMLElement>(null);
   const sections=[
     ...(registrar?[["overview","Authority overview"]]:[]),
     ...(authority&&office&&registrations?[["workflow","Workflow"],["cases","Learner cases"]]:[]),
@@ -377,6 +385,7 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
   useEffect(()=>{
     const target=/^#case=([a-f0-9-]{36})$/i.exec(location.hash)?.[1];
     if(target)setView("queue");
+    else if(!office && registrations && ["#registrations","#messages"].includes(location.hash))setView(location.hash.slice(1));
     void open(target);
     const {data}=supabase.auth.onAuthStateChange((type,session)=>{
       if(type==="SIGNED_OUT"||session?.user.id!==userId){epoch.current++;setDetail(null);setRows(null);location.replace("/authority-service/access")}
@@ -384,7 +393,21 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
     const restore=(e:PageTransitionEvent)=>{if(e.persisted)void open()};
     window.addEventListener("pageshow",restore);
     return ()=>{epoch.current++;data.subscription.unsubscribe();window.removeEventListener("pageshow",restore)};
-  },[userId,open]);
+  },[userId,open,office,registrations]);
+  // A family shortcut may be opened in a tab already showing the review desk.
+  // Never replace an open evidence draft when just the fragment changes.
+  useEffect(()=>{
+    if(office || !registrations || !rows || detail)return;
+    function follow(){
+      const hash=location.hash;
+      if(hash==="#messages"||hash==="#registrations"){setView(hash.slice(1));return}
+      const target=/^#case=([a-f0-9-]{36})$/i.exec(hash)?.[1];
+      if(target){setView("queue");void open(target)}
+      else if(hash==="#requests"||!hash)setView("queue");
+    }
+    window.addEventListener("hashchange",follow);
+    return ()=>window.removeEventListener("hashchange",follow);
+  },[office,registrations,rows,detail,open]);
   // Poll only the signed-in user's existing views. Never reload an editable form
   // in the background or fetch attachment bytes just to check a revision.
   useEffect(()=>{
@@ -456,15 +479,51 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
   const leave=async()=>{epoch.current++;setRows(null);setDetail(null);retry.current=null;
     const {error}=await supabase.auth.signOut({scope:"local"});
     if(error)setError("Unable to sign out. Return to your account and try again.");else location.replace("/authority-service/access")};
-  return <div className={s.wrap}>
-    <aside className={s.rail}><div><MyLearnaIdentity descriptor={false}/><strong>Governance</strong></div>
-      <nav><button className={s.active} onClick={()=>{setView(registrar?"overview":"queue");dashboard()}}>{registrar?"Authority dashboard":"Review dashboard"}</button>
-        <a href={home}>{office?"Learner register":"My enrolments"}</a></nav>
-      {!office&&<a href="/my-day">Back to My Day</a>}
-      <small>Private pilot · Fictional records</small><button onClick={()=>void leave()}>Sign out</button></aside>
-    <div className={s.workspace}><header className={s.bar}><strong>MyLearna Governance</strong><a href={home}>{office?"Register":"Account"}</a>
-      <button className={s.link} onClick={()=>void leave()}>Sign out</button></header>
-      <main className={s.main}>{picker}{(detail||error)&&<button type="button" className={s.link} onClick={dashboard}>Back to dashboard</button>}
+  const product = office ? "Governance" : "Family reporting";
+  const navigateSection=(key:string)=>{
+    if (!office && registrations) history.replaceState(null,"",location.pathname+location.search+(key==="queue"?"":"#"+key));
+    setView(key);
+    setMenuOpen(false);
+    main.current?.focus({preventScroll:true});
+    window.scrollTo(0,0);
+  };
+  const primary=sections.filter(([key])=>["overview","workflow","cases","queue","registrations","messages","visits"].includes(key));
+  const management=sections.filter(item=>!primary.includes(item));
+  const sectionButtons=(items:string[][])=>items.map(([key,label])=>
+    <button type="button" key={key} aria-pressed={view===key} onClick={()=>navigateSection(key)}>
+      <DeskIcon name={sectionIcons[key]}/>{label}
+    </button>);
+  return <div className={s.wrap} data-ml-ui={office?"officer":"reporting"}>
+    <div className={s.workspace}>
+      <header className={s.bar}>
+        <div className={s.mobileBrand}><MyLearnaIdentity compact descriptor={false}/><strong>{product}</strong></div>
+        <span className={s.pilot}>Private pilot · Fictional records</span>
+        <button type="button" className={s.menu} aria-controls="review-nav" aria-expanded={menuOpen}
+          onClick={()=>setMenuOpen(v=>!v)}><DeskIcon name="menu"/>{menuOpen?"Close":"Menu"}</button>
+        <a href="/login?workspaces=1"><DeskIcon name="swap"/>Switch workspace</a>
+        <button type="button" disabled={busy} onClick={()=>void leave()}>Sign out</button>
+      </header>
+      <aside id="review-nav" className={s.rail} data-expanded={menuOpen}>
+        <div><MyLearnaIdentity descriptor={false}/><strong>{product}</strong></div>
+        <nav aria-label="Workspace sections">
+          <span className={s.group}>{office?"Casework":"Family"}</span>
+          {!office&&<a href={home}><DeskIcon name="overview"/>Family dashboard</a>}
+          {rows ? sectionButtons(primary) : <button type="button" disabled={busy} onClick={()=>{
+            setMenuOpen(false);setView(registrar?"overview":"queue");dashboard();
+          }}><DeskIcon name="overview"/>Back to reviews</button>}
+          {office&&<a href={home}><DeskIcon name="register"/>Learner register</a>}
+          {rows&&management.length>0&&<>
+            <span className={s.group}>Management</span>{sectionButtons(management)}
+          </>}
+          {rows&&registrations&&<>
+            <span className={s.group}>Other services</span>
+            <a href="/authority-service/tasmania"><DeskIcon name="office"/>{office?"Tasmania cases":"Tasmania applications"}</a>
+            {registrar&&authority&&<><a href="/authority-service/review/demo"><DeskIcon name="book"/>Guided demonstration</a>
+              <a href="/authority-service/review/demo/tasmania"><DeskIcon name="location"/>Tasmania pilot</a></>}
+          </>}
+        </nav>
+      </aside>
+      <main className={s.main} ref={main} tabIndex={-1}>{picker}{(detail||error)&&<button type="button" className={s.link} onClick={dashboard}>Back to dashboard</button>}
         {error&&<div className={s.alert} role="alert">{error} <button className={s.link} onClick={()=>void open(detail?.record.id)}>Refresh</button></div>}
         {checked&&(detail||rows&&view==="queue")&&<div className={s.updates}>
           <small role="status">{offline?"Updates paused. Retrying automatically.":notice||"Automatic updates on"}</small>
@@ -472,12 +531,6 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
           {changed&&detail&&<button className={s.link} disabled={busy} onClick={()=>void open(detail.record.id)}>Load update</button>}
           {notice&&rows&&<button className={s.link} onClick={()=>setNotice("")}>Dismiss</button>}
         </div>}
-        {rows&&sections.length>1&&<nav aria-label="Workspace sections" className={a.tabs}>
-          {registrar&&authority&&<a className={s.link} href="/authority-service/review/demo">Guided demonstration</a>}
-          {registrar&&authority&&<a className={s.link} href="/authority-service/review/demo/tasmania">Tasmania pilot</a>}
-          <a className={s.link} href="/authority-service/tasmania">Tasmania cases</a>
-          {sections.map(([key,label])=><button key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}
-        </nav>}
         {rows&&authority&&office&&view==="workflow"&&<Workflow key={authority.id} action={reviewAction}
           navigate={setView} review={id=>void open(id)}/>}
         {rows&&authority&&office&&view==="cases"&&<CaseDesk rows={rows} action={reviewAction}/>}

@@ -27,13 +27,14 @@ export function decideWorkspace(
   access: WorkspaceAccess,
   next: string,
   selection?: Product,
+  showChoices = false,
 ): EntryDecision {
   const products: Product[] = [];
   if (access.staff) products.push("office");
   if (access.family !== "none") products.push("family");
   if (access.guardian) products.push("reporting");
   if (!products.length) return { kind: "unassigned" };
-  if ((selection && !products.includes(selection)) || (!selection && products.length > 1)) {
+  if ((selection && !products.includes(selection)) || (!selection && (showChoices || products.length > 1))) {
     return { kind: "choose", products };
   }
   const product = selection ?? products[0];
@@ -49,7 +50,7 @@ export function decideWorkspace(
 // The probe verifies the cookie session on the server before we leave the login page.
 // Explicit, separately protected destinations (including invitation acceptance) retain
 // their own access gates. General and family entry always use verified memberships.
-export async function resolveWorkspace(next: string, selection?: Product): Promise<EntryDecision> {
+export async function resolveWorkspace(next: string, selection?: Product, showChoices = false): Promise<EntryDecision> {
   const path = normalizeAuthNextPath(next);
   const direct =
     path === office || path === reporting || path === "/founder" || path.startsWith("/founder?");
@@ -74,7 +75,7 @@ export async function resolveWorkspace(next: string, selection?: Product): Promi
           !["ready", "settings", "none"].includes(access.family)
         )
           break;
-        return decideWorkspace(access, path, selection);
+        return decideWorkspace(access, path, selection, showChoices);
       }
       if (response.status !== 401) break;
       await new Promise((resolve) => setTimeout(resolve, 250));

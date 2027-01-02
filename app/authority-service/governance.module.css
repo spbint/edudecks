@@ -66,3 +66,10 @@
 }
 .header a:first-child {text-decoration:none}
 .frame[data-ml-ui="signin"] .panel a {color:var(--ml-action);font-weight:700;text-underline-offset:4px}
+.panel input[id="mylearna-sign-in-code"] { font-size:1.4rem; letter-spacing:.24em; font-variant-numeric:tabular-nums; text-align:center; }
+.header .account {display:flex;align-items:center;flex-wrap:wrap;gap:6px 22px}
+.account a {gap:9px;text-decoration:none}
+.account a:hover {text-decoration:underline}
+@media(max-width:560px){
+  .header:has(.account a + a) .account {width:100%;justify-content:space-between;border-top:1px solid #e5e9ef;padding-top:6px}
+}

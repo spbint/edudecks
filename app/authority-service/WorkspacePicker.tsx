@@ -35,7 +35,7 @@ export default function WorkspacePicker({ authorities, selected, role, family = 
       {role && <span className={s.role}>{role}</span>}
     </div>
     {(authorities.length > 1 || family) && <details>
-      <summary>Switch workspace</summary>
+      <summary>{family ? "Change reporting role or authority" : "Switch authority"}</summary>
       {choices}
     </details>}
   </nav>;
