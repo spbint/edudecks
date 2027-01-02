@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { useAuthorityFormReady } from "@/lib/authority-enrolment/form-ready";
+import { useRouter } from "next/navigation";
 import MyLearnaIdentity from "@/app/components/MyLearnaIdentity";
 import { hasSupabaseEnv, supabase } from "@/lib/supabaseClient";
 import { liveBackend, reviewBackend } from "@/lib/authority-enrolment/review-backend";
@@ -221,7 +222,8 @@ function SignedIn({ user, token, clearToken, openOffice }: {
   </>;
 }
 
-export default function AuthorityAccess({ openOffice }: { openOffice: boolean }) {
+export default function AuthorityAccess({ openOffice, stagingAccountLogin = false }: { openOffice: boolean; stagingAccountLogin?: boolean }) {
+  const router = useRouter();
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const [invitation, setInvitation] = useState<{ token: string; invalid: boolean } | null>(null);
   const pending = useRef<{ token: string; invalid: boolean } | null>(null);
@@ -243,6 +245,14 @@ export default function AuthorityAccess({ openOffice }: { openOffice: boolean })
       subscription.unsubscribe();
     };
   }, []);
+  // Resolve tab-local invitations before continuing to the staff login.
+  const toOffice = openOffice && !!invitation && !invitation.token && !invitation.invalid;
+  const accountLogin = toOffice ? "/login?next=%2Fauthority-service%2Foffice" : "/login?next=%2Fauthority-service%2Faccess";
+  useEffect(() => {
+    if (hasSupabaseEnv && (stagingAccountLogin || liveBackend) && toOffice && user === null) {
+      router.replace(accountLogin);
+    }
+  }, [accountLogin, router, stagingAccountLogin, toOffice, user]);
   const clearToken = useCallback((expectedToken: string) => {
     if (pending.current?.token !== expectedToken) return;
     try { sessionStorage.removeItem(invitationKey); } catch { /* Storage may be disabled. */ }
@@ -250,18 +260,16 @@ export default function AuthorityAccess({ openOffice }: { openOffice: boolean })
     setInvitation(pending.current);
   }, []);
 
-  return <main className={styles.portal}>
+  return <main className={styles.portal} data-ml-ui="access">
     <header className={styles.header}><MyLearnaIdentity descriptor={false} /><h1>Governance</h1></header>
     {invitation?.invalid && <p role="alert" className={styles.error}>This invitation link is incomplete. Ask your authority to resend it.</p>}
     {!hasSupabaseEnv ? <p role="status">Authority sign-in is currently unavailable.</p>
       : !invitation || user === undefined ? <p role="status">Opening secure sign-in…</p>
       : user ? <SignedIn key={user.id + (user.email ?? "")} user={user} token={invitation.token} openOffice={openOffice} clearToken={clearToken} />
-      : liveBackend ? <section className={styles.card}>
-        <h2>Sign in with MyLearna</h2>
-        <p>This private trial uses existing MyLearna accounts. Use your assigned email address. Only fictional learner records are permitted.</p>
-        <a className={styles.primary} href={openOffice && !invitation.token
-          ? "/login?next=%2Fauthority-service%2Foffice"
-          : "/login?next=%2Fauthority-service%2Faccess"}>Continue to MyLearna sign-in</a>
+      : liveBackend || stagingAccountLogin ? <section className={styles.card}>
+        <h2>{toOffice ? "Opening staff sign-in…" : "Sign in to Governance"}</h2>
+        {!toOffice && <p>Use the email address linked to your authority account. Use fictional learner records only.</p>}
+        <a className={styles.primary} href={accountLogin}>Continue to MyLearna sign-in</a>
       </section>
       : <SignIn invitationToken={invitation.token} />}
   </main>;

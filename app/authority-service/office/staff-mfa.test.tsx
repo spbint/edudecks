@@ -31,7 +31,7 @@ describe("staff authenticator verification", () => {
     const form = input.closest("form")!;
     expect(form.method).toBe("post");
     expect(Array.from(new FormData(form).entries())).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: "Verify and open register" }));
+    fireEvent.click(screen.getByRole("button", { name: "Verify and continue" }));
     expect(await screen.findByText(/could not be verified/)).toBeTruthy();
     expect(mfa.challengeAndVerify).toHaveBeenCalledWith({ factorId: "existing-factor", code: "123456" });
     expect(mfa.enroll).not.toHaveBeenCalled();

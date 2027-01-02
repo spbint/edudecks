@@ -10,6 +10,8 @@ vi.mock("@/lib/supabaseClient", () => ({ hasSupabaseEnv: true, supabase: {} }));
 vi.mock("@/lib/auth/serverRouteAuth", () => ({
   getServerAuthClient: () => ({ auth: { getUser: mocks.user }, rpc: mocks.rpc }),
 }));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
+vi.mock("@/lib/authority-enrolment/review-backend", () => ({ reviewBackend:true }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: () => undefined }),
   notFound: () => { throw new Error("not found"); },
@@ -56,7 +58,7 @@ describe("authority enrolment office", () => {
   });
 
   it("renders only records in the selected assigned authority, and rejects an unknown authority", async () => {
-    mocks.rpc.mockResolvedValue({ data: { authorities: [{ id: "a", name: "North district" }, { id: "b", name: "East district" }], managed_enrolments: [
+    mocks.rpc.mockResolvedValue({ data: { staff_mfa_required:false, authorities: [{ id: "a", name: "North district" }, { id: "b", name: "East district" }], managed_enrolments: [
       { id: "1", learner_label: "North learner", authority_id: "a", status: "active" },
       { id: "2", learner_label: "East learner", authority_id: "b", status: "active" },
     ] } });
@@ -66,6 +68,30 @@ describe("authority enrolment office", () => {
     expect(html).toContain("East learner");
     expect(html).not.toContain("North learner");
     expect(await renderOffice("elsewhere")).not.toContain("East learner");
+  });
+
+  it("sends verified staff to the only assigned dashboard before loading a register", async () => {
+    mocks.rpc.mockResolvedValue({data:{staff_mfa_required:false,authorities:[{id:"north",name:"North"}],managed_enrolments:[]}});
+    await expect(renderOffice()).rejects.toThrow("redirect /authority-service/review?authority=north");
+    expect(mocks.rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("links the first workspace choice to dashboards and keeps the roster hidden", async () => {
+    mocks.rpc.mockResolvedValue({data:{staff_mfa_required:false,authorities:[{id:"a",name:"North"},{id:"b",name:"East"}],
+      managed_enrolments:[{authority_id:"a",learner_label:"Private learner"}]}});
+    const html=await renderOffice();
+    expect(html).toContain("Choose an authority");
+    expect(html).toContain('href="/authority-service/review?authority=a"');
+    expect(html).toContain('href="/authority-service/review?authority=b"');
+    expect(html).not.toContain("Private learner");
+    expect(html).not.toContain("Create enrolment");
+  });
+
+  it("fails closed on an incomplete membership response", async () => {
+    mocks.rpc.mockResolvedValue({data:{authorities:[{id:"north",name:"Hidden authority"}],managed_enrolments:[]}});
+    const html=await renderOffice();
+    expect(html).toContain("could not check");
+    expect(html).not.toContain("Hidden authority");
   });
 
   it("passes the same request identity to the database and does not echo a raw database error", async () => {

@@ -240,7 +240,7 @@ export default function PublicSiteShell({
   navItems,
   primaryCta = { label: "Explore Homeschool demo", href: "/demo?source=public-header-demo" },
   secondaryCta = { label: "See How It Works", href: "/get-started" },
-  headerAction = { label: "Family sign-in", href: "/login" },
+  headerAction = { label: "Sign in", href: "/login" },
   headerPrimaryAction = null,
   footerPrimaryCta = primaryCta,
   footerSecondaryCta = { label: "Contact", href: "/contact" },

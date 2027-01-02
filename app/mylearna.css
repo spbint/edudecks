@@ -2,6 +2,13 @@
   /* Shared MyLearna identity. Family pages use the roomier card variant. */
   --ml-font: Nunito, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --ml-heading: #17204b;
+  --ml-body-weight: 400;
+  --ml-control-weight: 650;
+  --ml-heading-weight: 700;
+  --ml-title-tracking: -.038em;
+  --ml-family-blue: #2055c7;
+  --ml-governance-teal: #08695f;
+  --ml-governance-tint: #e5f6f1;
   --ml-action: rgb(var(--text));
   --ml-accent: rgb(var(--primary2));
   --ml-tint: #eff6ff;
@@ -14,4 +21,16 @@
   --ml-desk-shadow: var(--shadow);
   --ml-button-radius: 999px;
   --ml-target: 44px;
+}
+
+/* Embedded viewers can override the body or form font. Apply only the face
+   directly to MyLearna UI, keeping code, authored content and icons intact. */
+:is([data-ml-ui], .mylearna-v2-shell, .mylearna-activity-focus-shell),
+:is([data-ml-ui], .mylearna-v2-shell, .mylearna-activity-focus-shell)
+  :where(header, main, footer, section, aside, article, nav, form, div, dialog,
+         h1, h2, h3, h4, h5, h6, p, span, a, b, strong, em, small, time, li,
+         summary, details, dt, dd, th, td, label, legend, button, input, select,
+         option, textarea):not(:where(pre *, code *, [contenteditable],
+         [contenteditable] *, [role="img"], [role="img"] *, svg *)) {
+  font-family: var(--ml-font) !important;
 }

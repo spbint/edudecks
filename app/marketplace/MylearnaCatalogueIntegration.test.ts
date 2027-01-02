@@ -35,7 +35,8 @@ describe("first-party MyLearna Marketplace catalogue", () => {
     expect(login).not.toContain("getAuthenticatedRouteUser");
     expect(login).not.toContain("redirect(");
     expect(emailAuth).toContain("handleContinueExistingSession");
-    expect(emailAuth).toContain("router.replace(await resolveFirstAppPath(nextPath))");
+    expect(emailAuth).toContain("resolveWorkspace(nextPath,selection)");
+    expect(authCallback).toContain("resolveWorkspace(requestedNextPath, selection)");
     expect(emailAuth).toContain("rememberPendingMarketplaceDestination");
     expect(emailAuth).toContain('nextPath.startsWith("/my-resources")');
     expect(emailAuth).toContain('"My Resource Cupboard"');

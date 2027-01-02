@@ -1,3 +1,4 @@
+import { compareFamilyMembership } from "./membershipOrder";
 import { supabase } from "@/lib/supabaseClient";
 import { beginCleanPlanningTiming } from "@/lib/clean/performance/planningTiming";
 import {
@@ -106,23 +107,7 @@ function toFamilyMember(row: FamilyMemberRow): FamilyMember {
 }
 
 function sortMembers(rows: FamilyMember[]) {
-  return [...rows].sort((left, right) => {
-    const leftRank = left.role === "owner" ? 0 : left.role === "parent" ? 1 : 2;
-    const rightRank = right.role === "owner" ? 0 : right.role === "parent" ? 1 : 2;
-
-    if (leftRank !== rightRank) return leftRank - rightRank;
-
-    const leftUpdated = Date.parse(left.updatedAt || left.createdAt || "");
-    const rightUpdated = Date.parse(right.updatedAt || right.createdAt || "");
-
-    if (!Number.isNaN(leftUpdated) || !Number.isNaN(rightUpdated)) {
-      if (Number.isNaN(leftUpdated)) return 1;
-      if (Number.isNaN(rightUpdated)) return -1;
-      if (leftUpdated !== rightUpdated) return rightUpdated - leftUpdated;
-    }
-
-    return left.id.localeCompare(right.id);
-  });
+  return [...rows].sort(compareFamilyMembership);
 }
 
 export function isCleanSchemaMissingError(error: unknown) {

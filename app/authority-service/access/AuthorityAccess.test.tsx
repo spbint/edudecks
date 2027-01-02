@@ -4,8 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AuthorityAccess from "./AuthorityAccess";
 
 const mocks = vi.hoisted(() => ({
-  onAuthStateChange: vi.fn(), verifyOtp: vi.fn(), signOut: vi.fn(), rpc: vi.fn(),
+  replace: vi.fn(), onAuthStateChange: vi.fn(), verifyOtp: vi.fn(), signOut: vi.fn(), rpc: vi.fn(),
 }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace }) }));
 vi.mock("@/lib/supabaseClient", () => ({
   hasSupabaseEnv: true,
   supabase: { rpc: mocks.rpc, auth: {
@@ -154,4 +155,47 @@ it("keeps live invitation credentials out of shared sign-in URLs", async () => {
     vi.doUnmock("@/lib/authority-enrolment/review-backend");
     vi.resetModules();
   }
+});
+
+describe("staging access through the normal account login", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.doUnmock("@/lib/authority-enrolment/feature");
+    vi.doUnmock("@/lib/authority-enrolment/mail.server");
+    vi.resetModules();
+  });
+  async function openPreview(next: string, mailReady = false) {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://owvxggviughmpursepof.supabase.co");
+    vi.doMock("@/lib/authority-enrolment/feature", () => ({ authorityEnrolmentEnabled: () => true }));
+    vi.doMock("@/lib/authority-enrolment/mail.server", () => ({ mailConfigurationReady: () => mailReady }));
+    const Page = (await import("./page")).default;
+    render(await Page({ searchParams: Promise.resolve({ next }) }));
+  }
+
+  it("routes an officer to the MFA-protected office when preview mail is unavailable", async () => {
+    window.history.replaceState(null, "", "/authority-service/access");
+    await openPreview("office");
+    const link = await screen.findByRole("link", {name: "Continue to MyLearna sign-in"});
+    expect(link.getAttribute("href")).toBe("/login?next=%2Fauthority-service%2Foffice");
+    expect(mocks.replace).toHaveBeenCalledWith(link.getAttribute("href"));
+    expect(screen.queryByRole("button", {name:"Send sign-in code"})).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps an invitation private and returns to family access even with an office hint", async () => {
+    await openPreview("/authority-service/office");
+    const link = await screen.findByRole("link", {name: "Continue to MyLearna sign-in"});
+    expect(link.getAttribute("href")).toBe("/login?next=%2Fauthority-service%2Faccess");
+    expect(window.location.hash).toBe("");
+    expect(document.body.textContent).not.toContain(token);
+    expect(mocks.replace).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("retains email codes on the configured pilot", async () => {
+    await openPreview("", true);
+    expect(await screen.findByRole("button", {name: "Send sign-in code"})).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
