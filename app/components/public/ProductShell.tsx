@@ -11,7 +11,7 @@ type Product = "Homeschool" | "Governance";
 export default function ProductShell({ product, children }: { product?: Product; children: ReactNode }) {
   const staffAccess = reviewBackend && authorityEnrolmentEnabled();
   return (
-    <div className={s.frame}>
+    <div className={s.frame} data-ml-ui="public">
       <a className={s.skip} href="#main">
         Skip to content
       </a>

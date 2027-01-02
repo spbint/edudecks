@@ -6,7 +6,7 @@
   gap: 12px;
   font: inherit;
   font-family: var(--ml-font, Nunito, system-ui, sans-serif);
-  font-weight: 400;
+  font-weight: var(--ml-body-weight, 400);
 }
 .shell *,
 .tray * {
@@ -29,7 +29,7 @@
   border: 1px solid #d5dfee;
   border-radius: 12px;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: var(--ml-control-weight, 650);
   text-decoration: none;
 }
 .shell button:disabled {
@@ -74,7 +74,7 @@
 .summary strong,
 .lane h3 b,
 .name b {
-  font-weight: 700;
+  font-weight: var(--ml-heading-weight, 700);
 }
 .summary progress {
   height: 8px;
@@ -134,7 +134,7 @@
   margin: 0 3px;
   color: #1e366e;
   font-size: 17px;
-  font-weight: 700;
+  font-weight: var(--ml-heading-weight, 700);
 }
 .lane h3 b {
   background: #fff;
@@ -194,7 +194,7 @@
 }
 .tile h4 {
   font: inherit;
-  font-weight: 700;
+  font-weight: var(--ml-heading-weight, 700);
   letter-spacing: -0.01em;
   line-height: 1.23;
   font-size: 19px;
@@ -212,7 +212,7 @@
 .name {
   color: var(--ink);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: var(--ml-heading-weight, 700);
 }
 .name b {
   border-radius: 50%;
@@ -268,8 +268,8 @@
 }
 .actions button {
   color: #fff;
-  background: #2256cf;
-  border-color: #2256cf;
+  background: var(--ml-family-blue, #2055c7);
+  border-color: var(--ml-family-blue, #2055c7);
 }
 .lane[data-lane="done"] .actions button {
   background: #f0f9f6;
@@ -282,7 +282,7 @@
   border-color: #11695c;
 }
 .notice {
-  font-weight: 650;
+  font-weight: var(--ml-control-weight, 650);
   font-size: 14px;
   color: #095e52;
   background: #effaf5;
@@ -329,7 +329,7 @@
 }
 .picker h3 {
   font-size: 21px;
-  font-weight: 700;
+  font-weight: var(--ml-heading-weight, 700);
   margin: 0;
 }
 .picker p {
@@ -345,7 +345,7 @@
 .picker label {
   display: grid;
   gap: 6px;
-  font-weight: 650;
+  font-weight: var(--ml-control-weight, 650);
 }
 .picker input,
 .picker button {
@@ -359,7 +359,7 @@
   text-align: center;
 }
 .picker button[type="submit"] {
-  background: #2256cf;
+  background: var(--ml-family-blue, #2055c7);
   color: white;
 }
 .tray {
@@ -382,7 +382,7 @@
   overflow: hidden;
   padding: 12px 16px;
   transform: translate(-50%, -120%) rotate(-2deg);
-  font-weight: 650;
+  font-weight: var(--ml-control-weight, 650);
 }
 .targets {
   position: absolute;
@@ -407,7 +407,7 @@
   text-align: center;
   color: #2046a4;
   background: #edf3ff;
-  font-weight: 650;
+  font-weight: var(--ml-control-weight, 650);
   font-size: 14px;
   padding: 6px;
   line-height: 1.28;

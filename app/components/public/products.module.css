@@ -78,7 +78,7 @@
 .items a {
   text-decoration: none;
   color: var(--txt);
-  font-weight: 650;
+  font-weight: var(--ml-control-weight, 650);
 }
 .items a:hover,
 .items a[aria-current] {
@@ -101,7 +101,7 @@
   text-align: center;
 }
 .frame nav .btn {
-  font-weight: 650;
+  font-weight: var(--ml-control-weight, 650);
 }
 .btn:hover {
   color: white;
@@ -131,12 +131,12 @@
 }
 .frame :is(h1, h2, h3) {
   font-family: var(--ml-font);
-  font-weight: 700;
+  font-weight: var(--ml-heading-weight, 700);
   text-wrap: balance;
 }
 .frame :where(h1) {
   line-height: 1.04;
-  letter-spacing: -0.045em;
+  letter-spacing: var(--ml-title-tracking, -.038em);
 }
 .frame :where(h2) {
   line-height: 1.12;
@@ -272,7 +272,7 @@
   border-radius: 20px;
   font-size: 0.8rem;
   padding: 4px 10px;
-  font-weight: 700;
+  font-weight: var(--ml-heading-weight, 700);
 }
 .foot {
   justify-content: space-between;
@@ -285,7 +285,7 @@
   color: var(--txt);
 }
 .foot a {
-  font-weight: 700;
+  font-weight: var(--ml-heading-weight, 700);
 }
 .foot .horiz {
   flex-wrap: wrap;
@@ -313,7 +313,7 @@
 .steps button {
   min-height: 60px;
   flex: 1;
-  font-weight: 650;
+  font-weight: var(--ml-control-weight, 650);
   color: var(--txt);
   border-bottom: 3px solid transparent;
   padding: 10px;
@@ -407,7 +407,7 @@
   flex-wrap: wrap;
 }
 .horiz a:not(.btn) {
-  font-weight: 700;
+  font-weight: var(--ml-heading-weight, 700);
 }
 .more {
   border-top: 1px solid var(--line);

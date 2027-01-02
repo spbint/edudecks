@@ -31,7 +31,8 @@ describe("approved MyLearna identity", () => {
     const name = screen.getByText("MyLearna");
     expect(name.style.fontFamily).toContain("--ml-font");
     expect(name.style.fontFamily).toContain("Nunito");
-    expect(name.style.fontWeight).toBe("700");
+    expect(name.style.fontWeight).toBe("var(--ml-heading-weight, 700)");
+    expect(name.style.letterSpacing).toBe("var(--ml-title-tracking, -.038em)");
     expect(name.style.whiteSpace).toBe("nowrap");
   });
 });

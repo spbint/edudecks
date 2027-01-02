@@ -250,7 +250,7 @@ export default function AuthorityAccess({ openOffice }: { openOffice: boolean })
     setInvitation(pending.current);
   }, []);
 
-  return <main className={styles.portal}>
+  return <main className={styles.portal} data-ml-ui="access">
     <header className={styles.header}><MyLearnaIdentity descriptor={false} /><h1>Governance</h1></header>
     {invitation?.invalid && <p role="alert" className={styles.error}>This invitation link is incomplete. Ask your authority to resend it.</p>}
     {!hasSupabaseEnv ? <p role="status">Authority sign-in is currently unavailable.</p>

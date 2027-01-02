@@ -47,7 +47,7 @@ export default async function AuthorityOffice({ searchParams }: { searchParams: 
   const policy=authority&&workspaces&&!workspaces.staff_mfa_required&&reviewBackend
     ? await (await getServerAuthClient()).rpc("authority_framework",{p_authority_id:authority.id}) : null;
   return (
-    <div className={styles.page}>
+    <div className={styles.page} data-ml-ui="office">
       <header className={styles.header}>
         <MyLearnaWordmark />
         <span className={styles.product}>Governance</span>

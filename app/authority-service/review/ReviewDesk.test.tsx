@@ -79,3 +79,40 @@ it("filters assigned officer work without updating a case or exposing a guardian
  expect(screen.queryByText("Private")).toBeNull();
  expect(rpc.mock.calls.every(([name])=>name==="authority_review_queue")).toBe(true);
 });
+
+it("retains deadline filtering and resets a search from All cases",async()=>{
+  const rows=[
+    row,
+    {...row,id:"2",state:"waiting",learner:"Overdue learner",due:"2001-01-01"},
+    {...row,id:"3",state:"ready",learner:"Response arrived"},
+    {...row,id:"4",role:"guardian",learner:"Outside this role"},
+  ];
+  rpc.mockResolvedValue({data:rows});
+  render(<ReviewDesk reviewAction={(name,args)=>rpc("authority_review_"+name,args)} userId="one" office/>);
+  const heading=await screen.findByRole("heading",{name:"Evidence reviews"});
+  expect(heading.closest('[data-ml-ui="officer"]')).toBeTruthy();
+  const filter=screen.getByRole("combobox",{name:"Filter cases"});
+  const all=screen.getByRole("button",{name:"All cases 3"});
+  expect(all.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.change(filter,{target:{value:"late"}});
+  expect(screen.getByText("Overdue learner")).toBeTruthy();
+  expect(screen.queryByText("Response arrived")).toBeNull();
+  fireEvent.change(screen.getByRole("searchbox"),{target:{value:"other"}});
+  fireEvent.click(all);
+  expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("");
+  expect(screen.getByText("Response arrived")).toBeTruthy();
+  expect(screen.queryByText("Outside this role")).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:"My next actions 2"}));
+  expect(screen.getByRole<HTMLSelectElement>("combobox").value).toBe("action");
+  expect(rpc.mock.calls.every(([name])=>name==="authority_review_queue")).toBe(true);
+});
+
+it("keeps officer controls out of family requests",async()=>{
+  rpc.mockResolvedValue({data:[row,{...row,id:"2",role:"guardian",learner:"Family learner",state:"waiting"}]});
+  render(<ReviewDesk reviewAction={(name,args)=>rpc("authority_review_"+name,args)} userId="family" office={false}/>);
+  const learner=await screen.findByText("Family learner");
+  expect(learner.closest('[data-ml-ui="family"]')).toBeTruthy();
+  expect(screen.queryByRole("group",{name:"Officer workload"})).toBeNull();
+  expect(screen.queryByRole("combobox",{name:"Filter cases"})).toBeNull();
+  expect(screen.queryByText("Test learner")).toBeNull();
+});

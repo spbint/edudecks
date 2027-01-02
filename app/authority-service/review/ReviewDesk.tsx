@@ -286,7 +286,7 @@ function Current({detail,send,busy,reviewAction,framework}:{framework?:Framework
       {pdfError&&<p role="alert">Refresh the review before downloading.</p>}</section>}
       {officer&&r.state!=="closed"&&<Planning framework={framework} reviewAction={reviewAction} id={r.id} apply={["done","new"].includes(r.state)?t=>{setTemplate(t);start(true)}:undefined}/>}
       <p className={s.note}>Only submitted material is shared with the assigned officer. Private journal entries and reflections stay with the family.</p>
-      <section className={s.card}><h2>File activity</h2>{history.map((x,i)=><div key={i} className={s.message}>
+      <section className={s.card}><h2>{officer?"Case history":"File activity"}</h2>{history.map((x,i)=><div key={i} className={s.message}>
         <strong>{actions[x.action]}</strong><small>{x.role} · {activityTime(x.at)}</small></div>)}</section>
     </aside></div>
   </>;
@@ -294,7 +294,7 @@ function Current({detail,send,busy,reviewAction,framework}:{framework?:Framework
 
 function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boolean;open:(id:string)=>void}){
   const tab=typeof window==="undefined"?"":location.hash.slice(1);
-  const familyTab=["requests","submitted","outcomes","deadlines"].includes(tab);
+  const familyTab=!office&&["requests","submitted","outcomes","deadlines"].includes(tab);
   const [filter,setFilter]=useState(familyTab&&tab!=="requests"?tab:"all");
   const [query,setQuery]=useState("");
   const [limit,setLimit]=useState(25);
@@ -308,22 +308,36 @@ function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boole
   const select=(key:string)=>{setFilter(key);setLimit(25)};
   const reset=()=>{setQuery("");select("all")};
   const percent=count("active")?Math.round(100*count("done")/count("active")):0;
-  const stats=staff?[["outstanding","Open reviews","◉"],["ready","Responses to review","✓"],["soon","Due within 7 days","◷"],["late","Overdue","!"]]
-    :[["action","Your next steps","→"],["done","Reviewed","✓"],["soon","Due within 7 days","◷"],["late","Overdue","!"]];
-  const labels: Record<string,string>={...states,submitted:"Submitted evidence",outcomes:"Review outcomes",deadlines:"Reporting deadlines",all:"All reviews",outstanding:"Open reviews",active:"Active learners",action:staff?"My next actions":"Your next steps",awaiting:"Awaiting family",late:"Overdue",soon:"Due within 7 days"};
+  const attention = staff
+    ? ["outstanding","ready","late","soon","new","waiting","asked"]
+    : ["action","late","soon"];
+  const familyStats=[["action","Your next steps","→"],["done","Reviewed","✓"],["soon","Due within 7 days","◷"],["late","Overdue","!"]];
+  const labels: Record<string,string>={...states,submitted:"Submitted evidence",outcomes:"Review outcomes",deadlines:"Reporting deadlines",all:staff?"All cases":"All reviews",outstanding:"Open reviews",active:"Active learners",action:staff?"My next actions":"Your next steps",awaiting:"Awaiting family",late:"Overdue",soon:"Due within 7 days"};
+  const labelFor=(key:string)=>staff&&key==="ready"?"Responses to review":labels[key];
   return <>
-    <div className={s.title}><div><h1>{staff?"Review dashboard":"Your evidence requests"}</h1>
+    <div className={s.title}><div><h1 className={staff?s.reviewHeading:undefined}>{staff?"Evidence reviews":"Your evidence requests"}</h1>
       <p>{staff?"Your assigned reviews":"Select a learner to see their request and submitted copy."}</p></div>
       {staff&&<a href={home} className={s.primary}>Register learner</a>}
     </div>
-    <div className={s.stats}>{stats.map(([key,label,icon])=>
-      <button key={key} aria-pressed={key===filter} onClick={()=>select(key)}><span aria-hidden="true">{icon}</span><div><b>{count(key)}</b><small>{label}</small></div></button>)}</div>
+    {staff ? (
+      <div className={s.workload} role="group" aria-label="Officer workload">
+        {["all","action","awaiting"].map(key => (
+          <button type="button" key={key} aria-pressed={filter===key}
+            onClick={() => key==="all" ? reset() : select(filter===key?"all":key)}>
+            <span>{labels[key]}</span>{" "}<b>{count(key)}</b>
+          </button>
+        ))}
+      </div>
+    ) : <div className={s.stats}>{familyStats.map(([key,label,icon])=>
+      <button key={key} aria-pressed={key===filter} onClick={()=>select(key)}><span aria-hidden="true">{icon}</span><div><b>{count(key)}</b><small>{label}</small></div></button>)}</div>}
     <div className={s.columns}><section className={s.card}>
       <div className={s.title}><h2>Review queue</h2><button className={s.link} onClick={reset}>View all</button></div>
-      {staff&&<div className={s.quickFilters} role="group" aria-label="Officer workload">
-        {["action","awaiting"].map(key=><button type="button" key={key} aria-pressed={filter===key}
-          onClick={()=>select(filter===key?"all":key)}>{labels[key]} <b>{count(key)}</b></button>)}
-      </div>}
+      {staff && <label className={s.mobileFilter}>Filter cases
+        <select value={filter} onChange={e=>select(e.target.value)}>
+          {Array.from(new Set(["all","action","awaiting",...attention,...Object.keys(states)])).map(key=>
+            <option key={key} value={key}>{labelFor(key)} ({count(key)})</option>)}
+        </select>
+      </label>}
       <label>Search reviews<input type="search" placeholder="Learner, authority or focus" value={query} onChange={e=>{setQuery(e.target.value);setLimit(25)}}/></label>
       <div className={s.title}><strong aria-live="polite">{labels[filter]} · {shown.length}</strong><small>Priority first</small></div>
       {!shown.length&&<p>{items.length?"No reviews match this filter.":"There are no reviews to show yet."}</p>}
@@ -331,11 +345,11 @@ function Dashboard({rows,office,open,home}:{home:string;rows:Case[];office:boole
         <span className={s.avatar} aria-hidden="true" data-colour={Array.from(x.id).reduce((a,c)=>(31*a+c.charCodeAt(0))%3,0)}>{x.learner.trim().split(/\s+/).slice(0,2).map(v=>v[0]).join("").toUpperCase()}</span>
         <div><strong>{x.learner}</strong><small>{x.authority}</small><small>{x.focus||states[x.state]}{deadline?" · Due "+date(deadline):""}</small>
           {(late||soon)&&<small className={late?s.overdue:s.next}>{late?"Overdue":deadline===dayKey(now)?"Due today":"Due soon"}</small>}
-        </div><span className={s.status}><Tag state={x.state}/>{action&&<small className={s.next}>{action} →</small>}</span></button>)}
+        </div><span className={s.status}><Tag state={x.state}/>{action&&<small className={s.next}>{action}<span className={s.arrow} aria-hidden="true"> →</span></small>}</span></button>)}
       {shown.length>limit&&<button className={s.link} onClick={()=>setLimit(v=>v+25)}>Show more ({shown.length-limit} remaining)</button>}
     </section><aside className={s.stack}>
       <section className={s.card}><h2>Needs attention</h2>
-        {(staff?["new","waiting","asked","ready","late","soon"]:["action","late","soon"]).map(k=><button key={k} className={s.legend} aria-pressed={filter===k} onClick={()=>select(k)}><span>{labels[k]}</span><b>{count(k)}</b></button>)}
+        {attention.map(k=><button key={k} className={s.legend} data-status={k} aria-pressed={filter===k} onClick={()=>select(k)}><span>{labelFor(k)}</span><b>{count(k)}</b></button>)}
         <small>Deadlines use your local date and apply to the first submission.</small>
       </section>
       <section className={s.card}><h2>Review progress</h2>
@@ -462,13 +476,15 @@ export default function ReviewDesk({office,userId,registrar=false,offices=[],aut
   const leave=async()=>{epoch.current++;setRows(null);setDetail(null);retry.current=null;
     const {error}=await supabase.auth.signOut({scope:"local"});
     if(error)setError("Unable to sign out. Return to your account and try again.");else location.replace("/authority-service/access")};
-  return <div className={s.wrap}>
+  return <div className={s.wrap} data-ml-ui={office?"officer":"family"}>
     <aside className={s.rail}><div><MyLearnaIdentity descriptor={false}/><strong>Governance</strong></div>
       <nav><button className={s.active} onClick={()=>{setView(registrar?"overview":"queue");dashboard()}}>{registrar?"Authority dashboard":"Review dashboard"}</button>
         <a href={home}>{office?"Learner register":"My enrolments"}</a></nav>
       {!office&&<a href="/my-day">Back to My Day</a>}
       <small>Private pilot · Fictional records</small><button onClick={()=>void leave()}>Sign out</button></aside>
-    <div className={s.workspace}><header className={s.bar}><strong>MyLearna Governance</strong><a href={home}>{office?"Register":"Account"}</a>
+    <div className={s.workspace}><header className={s.bar}>
+        <strong>MyLearna Governance</strong>
+        <div className={s.mobileIdentity}><MyLearnaIdentity compact descriptor="Governance" /></div><a href={home}>{office?"Register":"Account"}</a>
       <button className={s.link} onClick={()=>void leave()}>Sign out</button></header>
       <main className={s.main}>{picker}{(detail||error)&&<button type="button" className={s.link} onClick={dashboard}>Back to dashboard</button>}
         {error&&<div className={s.alert} role="alert">{error} <button className={s.link} onClick={()=>void open(detail?.record.id)}>Refresh</button></div>}

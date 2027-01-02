@@ -241,7 +241,7 @@ export default function DayBoard({
       : 5;
   if (!items.length && !moved && !message && !error && !moving) return null;
   return (
-    <div className={s.shell}>
+    <div className={s.shell} data-ml-ui="planner">
       {!!items.length && (
         <div className={s.header}>
           <div className={s.summary}>
@@ -472,7 +472,7 @@ export default function DayBoard({
       )}
       {drag &&
         createPortal(
-          <div ref={tray} className={s.tray} aria-hidden="true">
+          <div ref={tray} className={s.tray} data-ml-ui="planner" aria-hidden="true">
             <div className={s.ghost} style={{ left: drag.x, top: drag.y }}>
               {drag.item.title}
             </div>
