@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { buildPublicMetadata } from "@/app/lib/publicMetadata";
 
 export const metadata: Metadata = buildPublicMetadata({
-  title: "Why MyLearna Exists for Homeschool Record Keeping | MyLearna",
+  title: "About MyLearna | Homeschool and Governance",
   description:
-    "Learn why MyLearna was built for homeschooling families who want calmer record keeping, evidence tracking, curriculum planning, and report preparation.",
+    "See how families document learning and education authorities review the samples families share.",
   path: "/about",
 });
 

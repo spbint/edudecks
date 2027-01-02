@@ -32,16 +32,24 @@ type PublicSiteShellProps = {
   children: React.ReactNode;
 };
 
+const PRODUCT_LINKS = [
+  { href: "/homeschool", label: "For families", color: "#1646af", background: "#eef3ff" },
+  { href: "/governance", label: "For authorities", color: "#0b5b52", background: "#e1f5ef" },
+];
+
 const NAV_ITEMS = [
-  { href: "/#how-it-works", label: "How it works" },
+  { href: "/homeschool#how-it-works", label: "How it works" },
   { href: "/about", label: "About" },
   { href: "/learn", label: "Learning Library" },
   { href: "/homeschool-answers", label: "Homeschool Answers" },
-  { href: "/demo?source=public-header-demo", label: "Explore MyLearna" },
+  { href: "/demo?source=public-header-demo", label: "Explore Homeschool demo" },
 ];
 
 const FOOTER_LINKS = [
-  { href: "/pricing", label: "Pricing" },
+  { href: "/homeschool", label: "Homeschool" },
+  { href: "/governance", label: "Governance" },
+  { href: "/demo?source=public-footer-demo", label: "Family demo" },
+  { href: "/pricing", label: "Family pricing" },
   { href: "/learning-preview?studio=week", label: "Learning Studio" },
   { href: "/privacy", label: "Privacy" },
   { href: "/terms", label: "Terms" },
@@ -230,9 +238,9 @@ export default function PublicSiteShell({
   heroBadges = [],
   asideItems = [],
   navItems,
-  primaryCta = { label: "Explore MyLearna", href: "/demo?source=public-header-demo" },
+  primaryCta = { label: "Explore Homeschool demo", href: "/demo?source=public-header-demo" },
   secondaryCta = { label: "See How It Works", href: "/get-started" },
-  headerAction = { label: "Sign in", href: "/login" },
+  headerAction = { label: "Family sign-in", href: "/login" },
   headerPrimaryAction = null,
   footerPrimaryCta = primaryCta,
   footerSecondaryCta = { label: "Contact", href: "/contact" },
@@ -316,6 +324,7 @@ export default function PublicSiteShell({
             >
               <BrandHomeLink
                 href="/"
+                descriptor={false}
                 height={isMobile ? 40 : 50}
                 width={isMobile ? 148 : 184}
                 style={{
@@ -349,7 +358,7 @@ export default function PublicSiteShell({
             </div>
           </div>
 
-          {!isMobile && resolvedNavItems && resolvedNavItems.length > 0 ? (
+          {resolvedNavItems && resolvedNavItems.length > 0 && (!isMobile || navItems === undefined) ? (
             <nav
               style={{
                 display: "flex",
@@ -358,7 +367,14 @@ export default function PublicSiteShell({
                 alignItems: "center",
               }}
             >
-              {resolvedNavItems.map((item) => (
+              {navItems === undefined && PRODUCT_LINKS.map(({ href, label, color, background }) => (
+                <Link key={href} href={href} style={{
+                  ...shellNavStyle(false), color, background, borderColor: background,
+                  flex: isMobile ? 1 : undefined, minHeight: 44,
+                  whiteSpace: "normal", textAlign: "center",
+                }}>{label}</Link>
+              ))}
+              {!isMobile && resolvedNavItems.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -622,7 +638,7 @@ export default function PublicSiteShell({
                 maxWidth: 620,
               }}
             >
-              Plan learning, capture evidence, build portfolios, and create report-ready records.
+              Families can record learning. Education authorities can review the evidence families share.
             </div>
             <div
               style={{

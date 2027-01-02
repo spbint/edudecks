@@ -5,6 +5,8 @@ const SITE_URL = "https://www.mylearna.com";
 
 const PUBLIC_SITEMAP_PATHS = [
   "/",
+  "/homeschool",
+  "/governance",
   "/get-started",
   "/demo",
   "/homeschool-maths-worksheets",
