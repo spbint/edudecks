@@ -60,3 +60,9 @@
   .panel {gap:15px;border-radius:20px}
   .trial {font-size:.81rem}
 }
+
+.frame[data-ml-ui="signin"] {
+  background:linear-gradient(145deg,#e5f5f1 0%,transparent 53%),linear-gradient(318deg,#e8edff,transparent 50%),#f7f9fc
+}
+.header a:first-child {text-decoration:none}
+.frame[data-ml-ui="signin"] .panel a {color:var(--ml-action);font-weight:700;text-underline-offset:4px}

@@ -6,14 +6,9 @@ import Homeschool from "@/app/homeschool/page";
 import Governance from "@/app/governance/page";
 
 vi.mock("server-only", () => ({}));
-const backend = vi.hoisted(() => ({ reviewBackend: true, liveBackend: false }));
-vi.mock("@/lib/authority-enrolment/review-backend", () => backend);
-
 afterEach(() => {
   cleanup();
   vi.unstubAllEnvs();
-  backend.reviewBackend = true;
-  backend.liveBackend = false;
 });
 
 const link = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
@@ -29,50 +24,13 @@ it("gives both audiences a direct route from navigation and their own tile", () 
   expect(document.querySelector('a[href="/signup"]')).toBeNull();
 });
 
-it.each([
-  [false, "true", false],
-  [true, "false", false],
-  [true, "true", true],
-] as const)("offers staff sign-in only with backend %s and feature %s", (known, flag, enabled) => {
-  backend.reviewBackend = known;
-  vi.stubEnv("VERCEL_ENV", "preview");
-  vi.stubEnv("AUTHORITY_ENROLMENT_ENABLED", flag);
-  render(<Home />);
-  const dialog = document.querySelector("dialog")!;
-  dialog.showModal = () => dialog.setAttribute("open", "");
-  dialog.close = () => dialog.removeAttribute("open");
-  click("Sign in");
-  expect(screen.getByRole("dialog")).toBe(dialog);
-  expect(link("Family sign-in")).toBe("/login");
-  const staff = dialog.querySelector("a[href^='/authority-service']");
-  if (enabled) {
-    expect(staff?.getAttribute("href")).toBe("/authority-service/access?next=office");
-    expect(staff?.getAttribute("rel")).toBe("noreferrer");
-  } else {
-    expect(staff).toBeNull();
-    expect(link("Contact MyLearna")).toBe("/contact");
-  }
-  click("Close");
-  expect(dialog.open).toBe(false);
+it.each([Home, Homeschool, Governance])("uses one sign-in before choosing a workspace", (Page) => {
+  render(<Page/>);
+  expect(link("Sign in")).toBe("/login");
+  expect(document.querySelector("dialog")).toBeNull();
+  expect(document.querySelector('a[href^="/authority-service"]')).toBeNull();
+  expect(screen.queryByText("Choose your workspace")).toBeNull();
 });
-
-it.each([
-  [true, "main", "private-pilot", true],
-  [true, "main", "true", false],
-  [true, "preview", "private-pilot", false],
-  [false, "main", "private-pilot", false],
-] as const)(
-  "respects the production access gate for live=%s branch=%s flag=%s",
-  (live, branch, flag, expected) => {
-    backend.liveBackend = live;
-    vi.stubEnv("VERCEL_ENV", "production");
-    vi.stubEnv("VERCEL_GIT_COMMIT_REF", branch);
-    vi.stubEnv("AUTHORITY_ENROLMENT_ENABLED", flag);
-    render(<Governance />);
-    expect(!!document.querySelector("dialog a[href='/authority-service/access?next=office']")).toBe(expected);
-    expect(document.querySelector("main a[href^='/authority-service']")).toBeNull();
-  },
-);
 
 it.each([undefined, "paused", "open"])(
   "keeps production registration paused even if a staging flag is set to %s",

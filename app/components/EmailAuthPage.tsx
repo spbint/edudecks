@@ -26,8 +26,8 @@ import {
 } from "@/lib/authMagicLink";
 import { getEmailAuthDelivery } from "@/lib/authEmailMode";
 import { markPendingProductEntry, resetAuthAttempt, trackAuthEvent } from "@/lib/authAnalytics";
-import { loadCleanFamilyProfile } from "@/lib/clean/family/client";
-import { hasRequiredLearningSettings } from "@/lib/clean/setup/setupFlow";
+import { resolveWorkspace, type EntryPrompt, type Product } from "@/lib/auth/workspaceAccess";
+import WorkspaceChoice from "./WorkspaceChoice";
 import { completeFamilySignOut } from "@/lib/familySignOut";
 import { readSignupPrefill } from "@/lib/signupPrefill";
 import {
@@ -312,35 +312,6 @@ function nextPathLabel(nextPath: string) {
   return "MyLearna";
 }
 
-async function resolveFirstAppPath(requestedNextPath: string) {
-  // These routes enforce their own membership and MFA checks without a family profile.
-  if (requestedNextPath === "/authority-service/office" || requestedNextPath === "/authority-service/access") {
-    return requestedNextPath;
-  }
-  if (requestedNextPath === "/founder" || requestedNextPath.startsWith("/founder?")) {
-    return requestedNextPath;
-  }
-  try {
-    const familyState = await loadCleanFamilyProfile();
-    if (!familyState.profile) {
-      rememberPendingMarketplaceDestination(requestedNextPath);
-      return "/my-profile";
-    }
-    if (
-      !hasRequiredLearningSettings(familyState.profile) &&
-      requestedNextPath !== "/my-profile" &&
-      requestedNextPath !== "/my-settings"
-    ) {
-      rememberPendingMarketplaceDestination(requestedNextPath);
-      return "/my-settings";
-    }
-    return requestedNextPath;
-  } catch {
-    rememberPendingMarketplaceDestination(requestedNextPath);
-    return "/my-profile";
-  }
-}
-
 function buildAlternateAuthHref(mode: EmailAuthPageMode, nextPath: string) {
   const base = mode === "login" ? "/signup" : "/login";
   return nextPath ? `${base}?next=${encodeURIComponent(nextPath)}` : base;
@@ -352,43 +323,9 @@ function wait(milliseconds: number) {
   });
 }
 
-async function waitForServerSessionReadiness() {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  const startedAt = Date.now();
-  const timeoutMs = 5000;
-
-  while (Date.now() - startedAt < timeoutMs) {
-    try {
-      const response = await fetch(`/api/auth/session-ready?ts=${Date.now()}`, {
-        method: "GET",
-        cache: "no-store",
-        credentials: "same-origin",
-        headers: {
-          "x-mylearna-auth-probe": "1",
-        },
-      });
-
-      if (response.ok) {
-        return;
-      }
-    } catch {
-      // Ignore transient probe failures while the browser and server session catch up.
-    }
-
-    await wait(250);
-  }
-
-  throw new Error(
-    "Your sign-in was accepted, but MyLearna could not finish the secure handoff yet. Please try again.",
-  );
-}
-
 export default function EmailAuthPage({ mode = "login" }: EmailAuthPageProps) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<GovernanceLoading shared message="Checking your sign-in…" />}>
       <EmailAuthPageContent mode={mode} />
     </Suspense>
   );
@@ -412,6 +349,8 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
   const [resendRemainingMs, setResendRemainingMs] = useState(0);
   const [showPasswordFallbackUi, setShowPasswordFallbackUi] = useState(false);
   const redirectStarted = useRef(false);
+  const [prompt,setPrompt] = useState<EntryPrompt | null>(null);
+  const challenge = useRef("session");
   const signupPrefillChecked = useRef(false);
 
   const isSignup = mode === "signup";
@@ -599,31 +538,43 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
     );
     setIsRedirecting(true);
     await waitForBrowserSessionPropagation();
-    await waitForServerSessionReadiness();
-    trackAuthEvent("auth_session_ready", { journey: mode, challengeType, route: targetPath });
-    markPendingProductEntry({ journey: mode, challengeType, destination: targetPath });
-    resetAuthAttempt();
+    challenge.current = challengeType;
+    const decision = await resolveWorkspace(targetPath);
     window.sessionStorage.removeItem("mylearna.auth.email");
     window.sessionStorage.removeItem("mylearna.auth.journey");
     window.sessionStorage.removeItem("mylearna.auth.nextPath");
     window.sessionStorage.removeItem("mylearna.auth.sentAt");
+    if (decision.kind !== "open") {
+      setPassword("");
+      setVerificationCode("");
+      setPrompt(decision);
+      setIsRedirecting(false);
+      return;
+    }
+    enter(decision.path);
+  }
 
+  function enter(targetPath: string) {
     if (redirectStarted.current) return;
     redirectStarted.current = true;
+    if (targetPath === "/my-settings" && targetPath !== nextPath) {
+      rememberPendingMarketplaceDestination(nextPath);
+    }
+    const challengeType = challenge.current;
+    trackAuthEvent("auth_session_ready", { journey: mode, challengeType, route: targetPath });
+    markPendingProductEntry({ journey: mode, challengeType, destination: targetPath });
+    resetAuthAttempt();
     router.replace(targetPath);
   }
 
-  async function handleContinueExistingSession() {
-    if (sessionSwitchBusy) return;
+  async function handleContinueExistingSession(selection?:Product) {
+    if (sessionSwitchBusy || redirectStarted.current) return;
     setSessionSwitchBusy(true);
     setSessionSwitchError(null);
-
-    try {
-      router.replace(await resolveFirstAppPath(nextPath));
-    } catch {
-      setSessionSwitchError("We could not open MyLearna just now. Please try again.");
-      setSessionSwitchBusy(false);
-    }
+    const decision = await resolveWorkspace(nextPath,selection);
+    if (decision.kind === "open") return enter(decision.path);
+    setPrompt(decision);
+    setSessionSwitchBusy(false);
   }
 
   async function handleSignOutForDifferentEmail() {
@@ -633,8 +584,13 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
 
     try {
       await completeFamilySignOut();
-      router.replace(governance ? "/login?next=" + encodeURIComponent(nextPath) : "/start-free");
+      setPrompt(null);
+      setPassword("");
+      setEmail("");
+      clearFeedback();
+      router.replace(governance ? "/login?next=" + encodeURIComponent(nextPath) : "/login");
       router.refresh();
+      setSessionSwitchBusy(false);
     } catch {
       setSessionSwitchError("We could not sign you out just yet. Please try again.");
       setSessionSwitchBusy(false);
@@ -687,11 +643,10 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
         return;
       }
 
-      const resolvedPath = await resolveFirstAppPath(nextPath);
       await redirectAfterSession(
         "Signed in",
         "Signed in. Taking you to MyLearna...",
-        resolvedPath,
+        nextPath,
         "password",
       );
     } catch (error) {
@@ -754,11 +709,10 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
         return;
       }
 
-      const resolvedPath = await resolveFirstAppPath(nextPath);
       await redirectAfterSession(
         "Account created",
         "Account created. Taking you to your first setup step...",
-        resolvedPath,
+        nextPath,
         "password",
       );
     } catch (error) {
@@ -923,18 +877,17 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
       const session = (await supabase.auth.getSession()).data.session;
       if (!session?.user) throw new Error("session_not_ready");
       trackAuthEvent("auth_verification_succeeded", { journey: mode, challengeType: "otp_code", route: window.location.pathname });
-      const resolvedPath = await resolveFirstAppPath(nextPath);
       await redirectAfterSession(
         isSignup ? "Account created" : "Signed in",
         isSignup ? "Account created. Taking you to your first setup step..." : "Signed in. Taking you to MyLearna...",
-        resolvedPath,
+        nextPath,
         "otp_code",
       );
       resetAuthAttempt();
     } catch {
       setIsRedirecting(false);
-      if (governance && codeAccepted) {
-        setStatus("error", "Code accepted", "We could not finish opening your workspace. Check your connection and try again.", "email-link");
+      if (codeAccepted) {
+        setPrompt({kind:"unavailable"});
         return;
       }
       setSaveState("code-entry");
@@ -981,14 +934,17 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
     : { label: "Back to login", href: "/login" };
   const passwordStatusActive = authAction === "password" || authAction === "password-reset";
 
-  if (governance) {
-    if (authUserLoading || isRedirecting || (isBusy && user)) {
-      return <GovernanceLoading message={isRedirecting || user ? "Opening Governance…" : "Checking your sign-in…"} />;
-    }
+  if (sessionSwitchBusy || isRedirecting || (isBusy && user)) {
+    return <GovernanceLoading shared={!governance} message={governance ? "Opening Governance…" : "Checking your workspace access…"} />;
+  }
+  if (prompt) return <WorkspaceChoice prompt={prompt} onChoose={handleContinueExistingSession} />;
+  if (!isSignup) {
+    if (authUserLoading) return <GovernanceLoading shared={!governance} message="Checking your sign-in…" />;
     const link = emailDelivery === "magic-link";
-    const verifying = codeEntryActive || (saveState === "saving" && !!verificationCode);
+    const verifying = codeEntryActive || (saveState === "saving" && (!!verificationCode || resendRemainingMs > 0) && !showPasswordFallbackUi && !link);
     const resetCode = () => {
       setVerificationCode("");
+      setResendRemainingMs(0);
       for (const field of ["email","journey","nextPath","sentAt"]) window.sessionStorage.removeItem("mylearna.auth." + field);
       resetAuthAttempt();
       clearFeedback();
@@ -1001,10 +957,10 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
       onClick={() => void handleEmailLink()}>
       {resendRemainingMs > 0 ? "Resend in " + Math.ceil(resendRemainingMs / 1000) + "s" : link ? "Resend link" : "Resend code"}
     </button>;
-    return <GovernanceFrame>
-      <EntryPanel icon={verifying ? "mail" : "shield"} label={staff ? "Authority staff" : "Authority reporting"}>
+    return <GovernanceFrame shared={!governance}>
+      <EntryPanel icon={verifying ? "mail" : "shield"} label={governance ? staff ? "Authority staff" : "Authority reporting" : "Secure sign-in"}>
         {user ? <>
-          <div><h1>Continue to Governance</h1><p>Signed in as {user.email || "your MyLearna account"}</p></div>
+          <div><h1>Continue to {governance ? "Governance" : "MyLearna"}</h1><p>Signed in as {user.email || "your MyLearna account"}</p></div>
           {feedback}
           <button type="button" disabled={sessionSwitchBusy} onClick={() => void handleContinueExistingSession()}>
             {sessionSwitchBusy ? "Opening…" : "Continue"}
@@ -1025,11 +981,13 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
           <div className={entry.links}><button type="button" disabled={isBusy} onClick={resetCode}>Change email</button>{resend}</div>
         </> : saveState === "check-email" ? <>
           <h1>Check your email</h1>{feedback}
-          <div className={entry.links}><button type="button" onClick={resetCode}>Change email</button>{resend}</div>
+          <div className={entry.links}><button type="button" onClick={resetCode}>Back to sign-in</button>{authAction !== "password-reset" && resend}</div>
         </> : <>
-          <div><h1>{staff ? "Staff sign-in" : "Sign in to Governance"}</h1>
+          <div><h1>{staff ? "Staff sign-in" : governance ? "Sign in to Governance" : "Sign in to MyLearna"}</h1>
             <p>{showPasswordFallbackUi ? "Use the password for your existing account." :
-              link ? "We’ll email a secure link to your account." : "We’ll send a one-time code to the email linked to your authority account."}</p></div>
+              link ? "We’ll email a secure link to your account." : governance
+                ? "We’ll send a one-time code to the email linked to your authority account."
+                : "Use your email for Governance or Homeschool. We’ll send you a one-time code."}</p></div>
           <form method="post" onSubmit={event => {
             event.preventDefault();
             if (showPasswordFallbackUi) void handlePasswordSignIn();
@@ -1051,7 +1009,9 @@ function EmailAuthPageContent({ mode }: { mode: EmailAuthPageMode }) {
             {showPasswordFallbackUi && <button type="button" disabled={isBusy || !emailValid} onClick={() => void handleForgotPassword()}>Forgot password?</button>}
           </div>
         </>}
-        <small>{staff ? "Staff also verify their identity with an authenticator app." : "Use the address your authority invited."} Use fictional learner records only.</small>
+        {governance
+          ? <small>{staff ? "Staff also verify their identity with an authenticator app." : "Use the address your authority invited."} Use fictional learner records only.</small>
+          : <small>If you have more than one workspace, you can choose after sign-in.</small>}
       </EntryPanel>
     </GovernanceFrame>;
   }

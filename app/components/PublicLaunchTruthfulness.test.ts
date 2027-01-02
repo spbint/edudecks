@@ -64,7 +64,8 @@ describe("public launch truthfulness", () => {
   it("keeps new registrations paused and existing parents able to sign in", () => {
     const paused = read("app/signup/page.tsx");
     expect(paused).toContain("New registrations are temporarily paused");
-    expect(paused).toContain('redirect("/my-profile")');
+    expect(paused).toContain('redirect("/login")');
+    expect(paused).not.toContain('redirect("/my-profile")');
     expect(paused).not.toContain('mode="signup"');
     expect(paused).toContain('href: "/login"');
     expect(read("app/login/page.tsx")).toContain('<EmailAuthPage mode="login"');
